@@ -28,12 +28,14 @@ public class AdminSystemController {
     private final com.marketplace.backend.service.spec.SpecService specService;
     private final AdminSecurityService security;
     private final VnpayService vnpay;
+    private final com.marketplace.backend.service.EWalletGatewayService wallets;
     private final com.marketplace.backend.security.SocialLoginSettings socialLogin;
     private final com.marketplace.backend.service.shipping.CarrierGateways carrierGateways;
     private final com.marketplace.backend.service.search.ImageSearchService imageSearch;
     private final com.marketplace.backend.service.search.SemanticSearchService semanticSearch;
     private final com.marketplace.backend.service.ChatAnswerCache chatAnswerCache;
     private final com.marketplace.backend.service.spec.NluModelClient nluModel;
+    private final CustomerCareService customerCare;
 
     // ==================== AI ====================
 
@@ -68,6 +70,17 @@ public class AdminSystemController {
     @PutMapping("/api/admin/system/ai/config")
     public ResponseEntity<Map<String, Object>> updateAiConfig(@RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(aiOps.update(body));
+    }
+
+    // the shops' chat AI assistant: how many shops use it, and switch it on/off for every shop at once
+    @GetMapping("/api/admin/system/ai/shop-chat")
+    public ResponseEntity<Map<String, Object>> shopChatAi() {
+        return ResponseEntity.ok(customerCare.shopChatAiSummary());
+    }
+
+    @PostMapping("/api/admin/system/ai/shop-chat")
+    public ResponseEntity<Map<String, Object>> applyShopChatAi(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(customerCare.applyShopChatAi(body));
     }
 
     @PostMapping("/api/admin/system/ai/test")
@@ -233,6 +246,23 @@ public class AdminSystemController {
     @PutMapping("/api/admin/system/payment/vnpay")
     public ResponseEntity<Map<String, Object>> updateVnpay(@RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(vnpay.update(body));
+    }
+
+    // MoMo / ZaloPay: {provider} = momo | zalopay
+    @GetMapping("/api/admin/system/payment/wallet/{provider}")
+    public ResponseEntity<Map<String, Object>> walletConfig(@PathVariable String provider) {
+        return ResponseEntity.ok(wallets.config(provider));
+    }
+
+    // MoMo: { enabled, id, access, secret?, endpoint? }; ZaloPay: { enabled, id, secret? (key1), key2?, endpoint? }
+    @PutMapping("/api/admin/system/payment/wallet/{provider}")
+    public ResponseEntity<Map<String, Object>> updateWallet(@PathVariable String provider, @RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(wallets.update(provider, body));
+    }
+
+    @PostMapping("/api/admin/system/payment/wallet/{provider}/test")
+    public ResponseEntity<Map<String, Object>> testWallet(@PathVariable String provider) {
+        return ResponseEntity.ok(wallets.test(provider));
     }
 
     // ==================== social sign-in (Google, Facebook, GitHub) ====================

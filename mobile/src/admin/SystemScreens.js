@@ -1,6 +1,7 @@
 // System screens of the Shoppi Admin app, the same API as the web console:
 //  - AdminAiScreen: AI provider switch, connection test, this month's usage, Shoppi's own NLU models (PERM_SETTINGS)
 //  - AdminBroadcastScreen: a notification (and optionally an email) to every buyer / seller (PERM_BROADCAST)
+//  - AdminGatewaysScreen: VNPay / MoMo / ZaloPay / GHN / GHTK / SMTP status, connection tests, a test email (PERM_SETTINGS)
 // API keys are not shown or entered here: they stay on the web console.
 import React, { useState } from 'react'
 import { Alert, RefreshControl, ScrollView, Switch, Text, View } from 'react-native'
@@ -24,17 +25,18 @@ const pct = (v) => (v == null ? '—' : `${Math.round(v * 1000) / 10}`)
 export function AdminAiScreen() {
   const { data, error, reload, refreshing, refresh } = useLoad(async () => {
     const now = new Date()
-    const [config, usage, nlu] = await Promise.all([
+    const [config, usage, nlu, shopAi] = await Promise.all([
       get('/admin/system/ai/config'),
       get('/admin/system/ai/usage', { from: day(new Date(now.getFullYear(), now.getMonth(), 1)), to: day(now) }).catch(() => null),
-      get('/admin/system/nlu').catch(() => null)
+      get('/admin/system/nlu').catch(() => null),
+      get('/admin/system/ai/shop-chat').catch(() => null)
     ])
-    return { config, usage, nlu }
+    return { config, usage, nlu, shopAi }
   })
   const [busy, setBusy] = useState(false)
   const [test, setTest] = useState(null)
   if (!data) return error ? <Empty error={error} onRetry={reload} /> : <Loading />
-  const { config: c, usage, nlu } = data
+  const { config: c, usage, nlu, shopAi } = data
   const ready = c.status === 'READY'
   const model = MODEL_FIELD[c.provider] ? c[MODEL_FIELD[c.provider]] : 'Mô hình riêng'
   const keySource = c[KEY_FIELD[c.provider]]?.source
@@ -70,6 +72,26 @@ export function AdminAiScreen() {
     }
   }
 
+  // the shops' chat AI assistant, for every shop at once (each shop can still switch its own off)
+  function applyShopAi(enabled, mode) {
+    const what = enabled ? `Bật trợ lý AI chat (${mode === 'AWAY' ? 'chỉ ngoài giờ' : 'luôn trả lời'}) cho tất cả ${shopAi.totalShops} shop?` : 'Tắt trợ lý AI chat ở tất cả shop?'
+    Alert.alert('Xác nhận', what, [
+      { text: 'Hủy', style: 'cancel' },
+      { text: 'Đồng ý', onPress: async () => {
+        setBusy(true)
+        try {
+          const r = await post('/admin/system/ai/shop-chat', { enabled, mode })
+          await reload()
+          Alert.alert('Xong', enabled ? `Đã bật cho ${r.enabledShops} shop` : 'Đã tắt cho tất cả shop')
+        } catch (e) {
+          Alert.alert('Không áp dụng được', errorText(e))
+        } finally {
+          setBusy(false)
+        }
+      } }
+    ])
+  }
+
   const s = usage?.summary
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingVertical: 12 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
@@ -96,8 +118,18 @@ export function AdminAiScreen() {
             {test.ok ? <Text style={styles.muted}>{test.model} · {test.latencyMs} ms{test.tokens ? ` · ${test.tokens} token` : ''}</Text> : null}
           </View>
         ) : null}
-        <Text style={[styles.muted, { marginTop: 10, fontSize: 12 }]}>🔑 Khóa API và hạn mức chi phí nhập trên trang quản trị web (Hệ thống › Trí tuệ nhân tạo).</Text>
+        <Text style={[styles.muted, { marginTop: 10, fontSize: 12 }]}>🔑 Khóa API và hạn mức chi phí nhập trên trang quản trị web (Hệ thống › AI & chi phí LLM).</Text>
       </Section>
+
+      {shopAi ? (
+        <Section title="Trợ lý AI chat cho các shop" icon="💬">
+          <Text>Đang bật ở <Text style={{ fontWeight: '700' }}>{shopAi.enabledShops}</Text> / {shopAi.totalShops} shop{shopAi.awayShops ? ` (${shopAi.awayShops} shop chỉ trả lời ngoài giờ)` : ''}</Text>
+          <Text style={[styles.muted, { marginTop: 4, fontSize: 12 }]}>Trợ lý trả lời khách theo sản phẩm, tồn kho, chính sách và đơn hàng; khách bấm "Gặp người bán" là chuyển cho shop. Shop vẫn tự tắt được.</Text>
+          <Button title="Bật cho tất cả shop · luôn trả lời" disabled={busy} onPress={() => applyShopAi(true, 'ALWAYS')} style={{ marginTop: 10 }} />
+          <Button title="Bật cho tất cả shop · chỉ ngoài giờ" kind="ghost" disabled={busy} onPress={() => applyShopAi(true, 'AWAY')} style={{ marginTop: 8 }} />
+          <Button title="Tắt cho tất cả shop" kind="ghost" disabled={busy || !shopAi.enabledShops} onPress={() => applyShopAi(false)} style={{ marginTop: 8 }} />
+        </Section>
+      ) : null}
 
       {s ? (
         <Section title="Sử dụng tháng này" icon="📊">
@@ -232,6 +264,89 @@ export function AdminBroadcastScreen() {
           </View>
         ))}
       </Section>
+    </ScrollView>
+  )
+}
+
+// ==================== payment gateways, carriers and e-mail (web: AdminGatewaysView + AdminEmailView) ====================
+
+const SOURCE = { ADMIN: 'trang quản trị', ENV: 'biến môi trường', NONE: 'chưa cấu hình' }
+
+export function AdminGatewaysScreen() {
+  const { data, error, reload, refreshing, refresh } = useLoad(async () => {
+    const [vnpay, momo, zalopay, ghn, ghtk, email] = await Promise.all([
+      get('/admin/system/payment/vnpay').catch(() => null),
+      get('/admin/system/payment/wallet/momo').catch(() => null),
+      get('/admin/system/payment/wallet/zalopay').catch(() => null),
+      get('/admin/system/shipping/ghn').catch(() => null),
+      get('/admin/system/shipping/ghtk').catch(() => null),
+      get('/admin/system/email/config').catch(() => null)
+    ])
+    return { vnpay, momo, zalopay, ghn, ghtk, email }
+  })
+  const [results, setResults] = useState({})
+  const [busy, setBusy] = useState('')
+  const [to, setTo] = useState('')
+  if (!data) return error ? <Empty error={error} onRetry={reload} /> : <Loading />
+
+  async function test(id, path, body) {
+    setBusy(id)
+    try {
+      const r = await post(path, body)
+      setResults(x => ({ ...x, [id]: { ok: r.ok !== false, message: r.message || 'Kết nối thành công' } }))
+    } catch (e) {
+      setResults(x => ({ ...x, [id]: { ok: false, message: errorText(e) } }))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  // one gateway: status chip, where its keys come from, its test button and the last answer
+  const Gateway = ({ id, title, icon, c, offText, testPath }) => (
+    <Section title={title} icon={icon}>
+      {!c ? <Text style={styles.muted}>Không tải được cấu hình.</Text> : (
+        <>
+          <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+            <Chip text={c.ready ? (c.sandbox ? '● Đang hoạt động (sandbox)' : '● Đang hoạt động') : c.enabled ? `● Chưa đủ thông tin${offText ? ': ' + offText : ''}` : `● Đang tắt${offText ? ': ' + offText : ''}`}
+                  tone={c.ready ? 'green' : 'amber'} />
+            <Chip text={`Nguồn: ${SOURCE[c.source] || c.source}`} tone="grey" />
+          </Row>
+          {testPath && c.ready ? (
+            <Button title={busy === id ? 'Đang kiểm tra...' : 'Kiểm tra kết nối'} kind="ghost" disabled={!!busy} onPress={() => test(id, testPath)} style={{ marginTop: 10 }} />
+          ) : null}
+          {results[id] ? <Text style={{ marginTop: 8, color: results[id].ok ? C.green : C.danger }}>{results[id].ok ? '✓ ' : '✕ '}{results[id].message}</Text> : null}
+        </>
+      )}
+    </Section>
+  )
+
+  const e = data.email
+  const st = e?.stats || {}
+  return (
+    <ScrollView style={styles.page} contentContainerStyle={{ paddingVertical: 12 }} keyboardShouldPersistTaps="handled"
+                refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+      <Gateway id="vnpay" title="Cổng VNPay" icon="🏧" c={data.vnpay} offText="" />
+      <Gateway id="momo" title="Ví MoMo" icon="🟣" c={data.momo} offText="dùng ví mô phỏng" testPath="/admin/system/payment/wallet/momo/test" />
+      <Gateway id="zalopay" title="ZaloPay" icon="🔵" c={data.zalopay} offText="dùng ví mô phỏng" testPath="/admin/system/payment/wallet/zalopay/test" />
+      <Gateway id="ghn" title="Giao Hàng Nhanh (GHN)" icon="🚚" c={data.ghn} offText="vận chuyển mô phỏng" testPath="/admin/system/shipping/ghn/test" />
+      <Gateway id="ghtk" title="Giao Hàng Tiết Kiệm (GHTK)" icon="📦" c={data.ghtk} offText="vận chuyển mô phỏng" testPath="/admin/system/shipping/ghtk/test" />
+
+      <Section title="Máy chủ email (SMTP)" icon="✉️">
+        {!e ? <Text style={styles.muted}>Không tải được cấu hình.</Text> : (
+          <>
+            <Row style={{ gap: 8, flexWrap: 'wrap' }}>
+              <Chip text={e.configured ? `● ${e.host}:${e.port}` : '● Chưa cấu hình: email chỉ được lưu lại'} tone={e.configured ? 'green' : 'amber'} />
+              {e.configured ? <Chip text={e.from} tone="grey" /> : null}
+            </Row>
+            <Text style={[styles.muted, { marginTop: 8 }]}>7 ngày qua: {st.SENT || 0} đã gửi · {st.QUEUED || 0} đang chờ · {st.FAILED || 0} lỗi · {st.LOGGED || 0} chỉ lưu</Text>
+            <Field label="Gửi email thử đến" value={to} onChangeText={setTo} keyboardType="email-address" autoCapitalize="none" placeholder="ban@gmail.com" />
+            <Button title={busy === 'email' ? 'Đang gửi...' : 'Gửi email thử'} kind="ghost" disabled={!!busy || !to.trim()}
+                    onPress={() => test('email', '/admin/system/email/test', { to: to.trim() })} />
+            {results.email ? <Text style={{ marginTop: 8, color: results.email.ok ? C.green : C.danger }}>{results.email.ok ? '✓ ' : '✕ '}{results.email.message}</Text> : null}
+          </>
+        )}
+      </Section>
+      <Text style={[styles.muted, { marginHorizontal: 16, fontSize: 12 }]}>🔑 Khóa của các cổng và mật khẩu SMTP nhập trên trang quản trị web (Hệ thống › Thanh toán & vận chuyển, Hệ thống › Email).</Text>
     </ScrollView>
   )
 }

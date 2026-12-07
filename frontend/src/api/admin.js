@@ -155,6 +155,9 @@ export const exportPlatformReport = (params) => http.get('/admin/analytics/expor
 export const aiConfig = () => http.get('/admin/system/ai/config')
 export const saveAiConfig = (body) => http.put('/admin/system/ai/config', body)
 export const testAi = () => http.post('/admin/system/ai/test')
+// the shops' chat AI assistant: { totalShops, enabledShops, awayShops, aiProviderReady }; apply to every shop: { enabled, mode }
+export const shopChatAi = () => http.get('/admin/system/ai/shop-chat')
+export const applyShopChatAi = (body) => http.post('/admin/system/ai/shop-chat', body)
 // semantic search index: { engine: 'pgvector' | ..., indexed, activeProducts, model, dimensions, available }
 export const aiEmbeddings = () => http.get('/admin/system/ai/embeddings')
 // Shoppi's own language models (questions / descriptions): scores, policy, mode auto | off
@@ -194,6 +197,10 @@ export const socialLoginConfig = () => http.get('/admin/system/social-login')
 export const saveSocialLoginConfig = (body) => http.put('/admin/system/social-login', body)
 export const vnpayConfig = () => http.get('/admin/system/payment/vnpay')
 export const saveVnpayConfig = (body) => http.put('/admin/system/payment/vnpay', body) // { enabled, tmnCode, hashSecret?, payUrl?, apiUrl? }
+// MoMo / ZaloPay (provider: 'momo' | 'zalopay'); MoMo { enabled, id, access, secret?, endpoint? }, ZaloPay { enabled, id, secret?, key2?, endpoint? }
+export const walletGatewayConfig = (provider) => http.get(`/admin/system/payment/wallet/${provider}`)
+export const saveWalletGatewayConfig = (provider, body) => http.put(`/admin/system/payment/wallet/${provider}`, body)
+export const testWalletGateway = (provider) => http.post(`/admin/system/payment/wallet/${provider}/test`)
 export const ghnConfig = () => http.get('/admin/system/shipping/ghn')
 export const saveGhnConfig = (body) => http.put('/admin/system/shipping/ghn', body) // { enabled, shopId, token?, apiUrl? }
 export const testGhn = () => http.post('/admin/system/shipping/ghn/test')

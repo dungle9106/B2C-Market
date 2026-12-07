@@ -34,6 +34,7 @@ public class PaymentService {
     private static final String DECLINED_TEST_CARD = "4000000000000002";
 
     private final VnpayService vnpayService;
+    private final EWalletGatewayService walletGateway;
     private final PlatformConfig config;
     private final OrderRepository orderRepository;
     private final OrderService orderService;
@@ -50,6 +51,8 @@ public class PaymentService {
         r.put("checkoutCode", checkoutCode);
         r.put("method", payment.getMethod());
         r.put("provider", payment.getProvider());
+        // MoMo / ZaloPay connected to their real (sandbox) gateway: the buyer is sent there, no simulated button
+        r.put("gateway", payment.getMethod() == PaymentMethod.E_WALLET && walletGateway.available(payment.getProvider()));
         r.put("status", summaryStatus(orders));
         r.put("amount", amount);
         r.put("expiresAt", first.getCreatedAt().plusMinutes(config.paymentWindowMinutes()));
@@ -76,6 +79,9 @@ public class PaymentService {
         requireAwaiting(orders);
         Payment first = orders.get(0).getPayment();
         if (first.getMethod() == PaymentMethod.VNPAY) throw bad("Đơn hàng này thanh toán qua cổng VNPay");
+        if (first.getMethod() == PaymentMethod.E_WALLET && walletGateway.available(first.getProvider())) {
+            throw bad("Đơn hàng này thanh toán qua cổng " + ("MOMO".equals(first.getProvider()) ? "MoMo" : "ZaloPay"));
+        }
 
         String last4 = null;
         String brand = first.getProvider();
@@ -120,13 +126,16 @@ public class PaymentService {
         List<Order> stale = orderRepository.findByStatusAndCreatedAtBefore(
                 OrderStatus.AWAITING_PAYMENT, LocalDateTime.now().minusMinutes(config.paymentWindowMinutes()));
         if (stale.isEmpty()) return;
-        // a VNPay checkout may have been paid without us hearing back (no IPN): ask VNPay before cancelling
+        // a VNPay / MoMo / ZaloPay checkout may have been paid without us hearing back (no IPN): ask before cancelling
         stale = stale.stream().filter(o -> {
-            if (o.getPayment() == null || o.getPayment().getMethod() != PaymentMethod.VNPAY || o.getPayment().getGatewayTxnRef() == null) return true;
+            if (o.getPayment() == null || o.getPayment().getGatewayTxnRef() == null) return true;
+            PaymentMethod m = o.getPayment().getMethod();
+            if (m != PaymentMethod.VNPAY && m != PaymentMethod.E_WALLET) return true;
             try {
-                vnpayService.query(o);
+                if (m == PaymentMethod.VNPAY) vnpayService.query(o);
+                else walletGateway.query(o);
             } catch (Exception e) {
-                log.warn("VNPay query failed for {}: {}", o.getCode(), e.getMessage());
+                log.warn("Gateway query failed for {}: {}", o.getCode(), e.getMessage());
             }
             return o.getStatus() == OrderStatus.AWAITING_PAYMENT;
         }).toList();

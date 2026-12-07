@@ -23,15 +23,34 @@
           </label>
           <div class="hours">
             Giờ làm việc
-            <input v-model="settings.hoursStart" type="time" :disabled="!settings.awayEnabled" />
+            <input v-model="settings.hoursStart" type="time" :disabled="!hoursUsed" />
             –
-            <input v-model="settings.hoursEnd" type="time" :disabled="!settings.awayEnabled" />
+            <input v-model="settings.hoursEnd" type="time" :disabled="!hoursUsed" />
             <span v-if="settings.hoursStart && settings.hoursEnd" class="now" :class="{ open: settings.openNow }">
               {{ settings.openNow ? '● Đang trong giờ làm việc' : '● Đang ngoài giờ làm việc' }}
             </span>
           </div>
           <textarea v-model="settings.awayMessage" rows="2" maxlength="500" :disabled="!settings.awayEnabled"
                     placeholder="VD: Shop đã nghỉ, shop sẽ trả lời {ten_khach} vào 8h sáng mai nhé!"></textarea>
+        </div>
+        <!-- the shop's AI assistant (ShopChatAi) -->
+        <div class="auto-block ai-block">
+          <label class="switch-row">
+            <input v-model="settings.aiEnabled" type="checkbox" />
+            <span><strong>🤖 Trợ lý AI trả lời tin nhắn</strong> — tự trả lời khách dựa trên sản phẩm, tồn kho, chính sách và đơn hàng của shop</span>
+          </label>
+          <div class="ai-modes">
+            <label><input v-model="settings.aiMode" type="radio" value="ALWAYS" :disabled="!settings.aiEnabled" /> Trả lời mọi lúc</label>
+            <label><input v-model="settings.aiMode" type="radio" value="AWAY" :disabled="!settings.aiEnabled" /> Chỉ ngoài giờ làm việc (theo giờ ở trên)</label>
+          </div>
+          <textarea v-model="settings.aiNote" rows="2" maxlength="500" :disabled="!settings.aiEnabled"
+                    placeholder="Lưu ý cho trợ lý AI (không bắt buộc). VD: Shop nghỉ Chủ nhật; không hứa giao trong ngày; đơn trên 10 cái nhắn người bán."></textarea>
+          <ul class="ai-notes">
+            <li>Khi khách bấm <b>"Gặp người bán"</b> hoặc nhắn "cho mình gặp người bán", trợ lý AI dừng trả lời và báo cho bạn.</li>
+            <li>Câu hỏi cần bạn quyết định (khiếu nại, hàng lỗi, hoàn tiền, xin giảm giá riêng...) được tự động chuyển cho bạn.</li>
+            <li>Khi bạn tự trả lời, trợ lý AI tạm dừng 2 giờ trong cuộc trò chuyện đó. Tin nhắn của AI có nhãn "Trợ lý AI" và không tính vào tỷ lệ phản hồi.</li>
+            <li v-if="settings.aiProviderReady === false" class="warn">Sàn chưa cấu hình mô hình AI: trợ lý chỉ trả lời các câu quen thuộc (còn hàng, giá, giao hàng, đổi trả, đơn hàng), câu khác sẽ chuyển cho bạn.</li>
+          </ul>
         </div>
         <p class="hint">Có thể dùng <code>{ten_khach}</code>, <code>{ten_shop}</code> trong tin nhắn. Tin nhắn tự động không được tính vào tỷ lệ phản hồi chat.</p>
         <div class="actions">
@@ -112,6 +131,8 @@ const route = useRoute()
 const router = useRouter()
 const { templates, load } = useReplyTemplates()
 const settings = ref(null)
+// working hours matter for the away message and for the AI assistant's "outside working hours" mode
+const hoursUsed = computed(() => settings.value && (settings.value.awayEnabled || (settings.value.aiEnabled && settings.value.aiMode === 'AWAY')))
 const savingSettings = ref(false)
 const settingsMsg = ref('')
 const settingsError = ref('')
@@ -193,6 +214,11 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.ai-block { border: 1px solid #ffd8cc; background: #fff9f7; border-radius: 8px; padding: 12px 14px; }
+.ai-modes { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 8px; font-size: 14px; }
+.ai-modes label { display: flex; align-items: center; gap: 6px; }
+.ai-notes { margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: var(--color-text-muted); line-height: 1.6; }
+.ai-notes .warn { color: #b45309; }
 .auto-block { padding: 12px 0; border-bottom: 1px dashed var(--color-border); }
 .switch-row { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 8px; cursor: pointer; }
 .switch-row input { width: 18px; height: 18px; margin: 0; accent-color: var(--color-primary); }

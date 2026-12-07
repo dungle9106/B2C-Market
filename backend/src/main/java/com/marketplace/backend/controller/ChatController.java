@@ -57,6 +57,12 @@ public class ChatController {
         return ResponseEntity.noContent().build();
     }
 
+    // "Gặp người bán": the shop's AI assistant hands the thread to a person
+    @PostMapping("/api/buyer/chats/{id}/handoff")
+    public ResponseEntity<ConversationResponse> buyerHandoff(@PathVariable Long id) {
+        return ResponseEntity.ok(chatService.requestHuman(id));
+    }
+
     // ---- seller (shop side) ----
 
     @GetMapping("/api/seller/chats")
@@ -94,6 +100,12 @@ public class ChatController {
     }
 
     // "Goi y tra loi" for the buyer's latest message: { answer, source: ai | rule }
+    // the shop's AI assistant answers this thread again
+    @PostMapping("/api/seller/chats/{id}/ai/resume")
+    public ResponseEntity<ConversationResponse> shopResumeAi(@PathVariable Long id) {
+        return ResponseEntity.ok(chatService.resumeAi(id));
+    }
+
     @PostMapping("/api/seller/chats/{id}/suggest")
     public ResponseEntity<Map<String, String>> suggest(@PathVariable Long id) {
         return ResponseEntity.ok(chatService.suggest(id));

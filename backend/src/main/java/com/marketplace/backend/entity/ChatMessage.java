@@ -54,6 +54,11 @@ public class ChatMessage {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean autoReply = false;
 
+    // written by the shop's AI assistant (also autoReply: no person answered)
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean aiReply = false;
+
     @Column(updatable = false)
     private LocalDateTime createdAt;
 

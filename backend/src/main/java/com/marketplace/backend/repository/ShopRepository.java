@@ -27,6 +27,20 @@ public interface ShopRepository extends JpaRepository<Shop, Long> {
 
     boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
 
+    // admin: the shops' chat AI assistant, switched on/off for every shop at once
+    long countByChatAiEnabledTrue();
+
+    long countByChatAiEnabledTrueAndChatAiMode(String mode);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Shop s SET s.chatAiEnabled = :on")
+    int setChatAiEnabledAll(@Param("on") boolean on);
+
+    // "only outside working hours" needs the hours: shops without them keep answering always
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Shop s SET s.chatAiMode = CASE WHEN :mode = 'AWAY' AND (s.chatHoursStart IS NULL OR s.chatHoursEnd IS NULL) THEN 'ALWAYS' ELSE :mode END")
+    int setChatAiModeAll(@Param("mode") String mode);
+
     // ad wallet: atomic, never below 0 (0 rows = not enough balance)
     @Modifying(flushAutomatically = true)
     @Query("UPDATE Shop s SET s.adBalance = s.adBalance + :amount WHERE s.id = :id AND s.adBalance + :amount >= 0")

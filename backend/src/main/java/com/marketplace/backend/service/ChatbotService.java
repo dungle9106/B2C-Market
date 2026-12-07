@@ -535,7 +535,10 @@ public class ChatbotService {
         SHIPPING("phi ship", "van chuyen", "giao hang", "freeship", "mien phi van chuyen", "phi giao", "hoa toc", "bao lau"),
         PAYMENT("thanh toan", "tra tien", "cod", "chuyen khoan", "the tin dung", "momo", "zalopay", "vnpay", "vi dien tu"),
         VOUCHER("voucher", "ma giam", "khuyen mai", "giam gia", "coupon", "flash sale"),
-        ACCOUNT("tai khoan", "dang nhap", "mat khau", "dang ky", "ban hang", "mo shop", "nguoi ban");
+        ACCOUNT("tai khoan", "dang nhap", "mat khau", "dang ky", "ban hang", "mo shop", "nguoi ban"),
+        // how to buy: last, so "hướng dẫn thanh toán" stays PAYMENT and "hủy đặt hàng" stays CANCEL
+        GUIDE("dat hang", "mua hang", "dat mua", "cach mua", "cach dat", "mua nhu the nao", "mua the nao", "mua sao",
+                "lam sao de mua", "lam sao mua", "quy trinh mua", "quy trinh dat", "them vao gio", "gio hang", "huong dan");
 
         private final String[] keys;
 
@@ -558,8 +561,8 @@ public class ChatbotService {
             Topic.SHIPPING, "Vận chuyển: Shoppi hợp tác với GHN, GHTK, J&T Express, Viettel Post. Có 3 gói: Tiết kiệm, Nhanh, "
                     + "Hỏa tốc (Hỏa tốc chỉ khi shop và người nhận cùng tỉnh). Phí ship tính theo cùng tỉnh/khác tỉnh. "
                     + "Sản phẩm có nhãn Freeship được miễn phí vận chuyển tối đa bằng phí gói Tiết kiệm; ngoài ra có voucher giảm phí ship.",
-            Topic.PAYMENT, "Thanh toán: COD (trả tiền khi nhận hàng), ví điện tử (MoMo, ZaloPay, VNPay), thẻ Visa/Mastercard/JCB, "
-                    + "chuyển khoản ngân hàng. Đơn thanh toán online phải hoàn tất trong 15 phút, quá hạn đơn tự hủy.",
+            Topic.PAYMENT, "Thanh toán: COD (trả tiền khi nhận hàng), ví ShoppiPay (trừ số dư, nạp ví qua VNPay), cổng VNPay "
+                    + "(thẻ ATM, QR, thẻ quốc tế), ví điện tử (MoMo, ZaloPay), thẻ Visa/Mastercard/JCB, chuyển khoản ngân hàng. Đơn thanh toán online phải hoàn tất trong 15 phút, quá hạn đơn tự hủy.",
             Topic.CANCEL, "Hủy đơn: người mua tự hủy được khi đơn đang Chờ thanh toán, Chờ xác nhận hoặc Chờ lấy hàng "
                     + "(vào Đơn hàng của tôi > chọn đơn > Hủy đơn). Khi shop đã giao cho đơn vị vận chuyển thì không hủy được nữa. "
                     + "Đơn đã thanh toán online sẽ được hoàn tiền, voucher được trả lại.",
@@ -570,6 +573,11 @@ public class ChatbotService {
                     + "có điều kiện đơn tối thiểu và hạn dùng. Chọn voucher ở bước Thanh toán. Thông báo khuyến mãi mới nằm ở chuông Thông báo.",
             Topic.ACCOUNT, "Tài khoản: đăng ký bằng email hoặc đăng nhập Google. Muốn bán hàng thì vào \"Trở Thành Người Bán\" để mở shop. "
                     + "Vấn đề tài khoản khác hãy gửi yêu cầu ở Trung tâm hỗ trợ.",
+            Topic.GUIDE, "Cách mua hàng trên Shoppi: (1) tìm sản phẩm bằng ô tìm kiếm, danh mục hoặc tìm bằng ảnh; "
+                    + "(2) mở sản phẩm, chọn phân loại (màu, size...) và số lượng; (3) bấm \"Thêm Vào Giỏ Hàng\" hoặc \"Mua ngay\"; "
+                    + "(4) vào Giỏ hàng, tick các sản phẩm muốn mua rồi bấm \"Mua Hàng\"; (5) ở trang Thanh toán chọn địa chỉ nhận, "
+                    + "gói vận chuyển, voucher và phương thức thanh toán (COD, ví ShoppiPay, VNPay...), rồi bấm \"Đặt hàng\"; "
+                    + "(6) theo dõi đơn ở mục Đơn hàng của tôi. Cần đăng nhập trước khi đặt hàng.",
             Topic.ORDER, "Đơn hàng: xem ở mục Đơn hàng của tôi; chi tiết đơn có tiến trình và hành trình vận chuyển (mã vận đơn khi shop đã giao cho ĐVVC). "
                     + "Có thể nhắn tin cho shop bằng nút Chat với Shop."));
 
@@ -696,7 +704,7 @@ public class ChatbotService {
         }
         if (sb.isEmpty()) {
             return "Mình chưa tìm thấy thông tin phù hợp. Bạn thử mô tả cụ thể hơn, ví dụ: \"áo thun nam dưới 200k\", "
-                    + "\"phí ship thế nào\", \"đơn hàng của tôi đang ở đâu\". Nếu cần người hỗ trợ trực tiếp, "
+                    + "\"phí ship thế nào\", \"cách đặt hàng\", \"đơn hàng của tôi đang ở đâu\". Nếu cần người hỗ trợ trực tiếp, "
                     + "bạn có thể gửi yêu cầu tại Trung tâm hỗ trợ.";
         }
         return sb.toString().trim();

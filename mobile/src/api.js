@@ -13,7 +13,8 @@ const session = { server: DEFAULT_URL, token: null, refreshToken: null, onLogout
 
 export async function loadSession() {
   const [server, token, refreshToken] = await Promise.all(['server', 'token', 'refreshToken'].map(k => SecureStore.getItemAsync(k)))
-  session.server = server || DEFAULT_URL
+  // a saved emulator address (10.0.2.2, the old default) gives way to the address this APK was built with
+  session.server = server && !(server.includes('10.0.2.2') && !DEFAULT_URL.includes('10.0.2.2')) ? server : DEFAULT_URL
   session.token = token
   session.refreshToken = refreshToken
   return { server: session.server, loggedIn: !!token }

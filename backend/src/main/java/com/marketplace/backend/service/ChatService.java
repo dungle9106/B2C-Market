@@ -53,6 +53,7 @@ public class ChatService {
     private final NotificationService notificationService;
     private final ReviewRepository reviewRepository;
     private final ReplySuggestService suggestService;
+    private final ShopChatAi shopAi;
 
     /** "Chat ngay" on a product / shop / order: returns the existing thread with that shop or opens one. */
     public ConversationResponse start(Long shopId) {
@@ -151,11 +152,16 @@ public class ChatService {
             c.setAwaitingReply(true);
             notificationService.notifyCollapsed(c.getShop().getSeller().getId(), NotificationType.MESSAGE,
                     "Tin nhắn mới từ " + c.getBuyer().getFullName(), preview, sellerLink(c));
-            autoReply(c);
+            // the shop's AI assistant: "gặp người bán" hands the thread to the seller, other questions it answers
+            // (in the background); without it, the welcome / away messages
+            if (content != null && c.getShop().isChatAiEnabled() && ShopChatAi.wantsHuman(content)) shopAi.requestHuman(c);
+            else if (content != null && ShopChatAi.active(c, LocalDateTime.now())) shopAi.answerLater(c.getId(), m.getId());
+            else autoReply(c);
         } else {
             c.setBuyerUnread(c.getBuyerUnread() + 1);
             c.setShopUnread(0);
             c.setAwaitingReply(false);
+            ShopChatAi.sellerAnswered(c);   // a person is in charge now: the assistant steps back in this thread
             notificationService.notifyCollapsed(c.getBuyer().getId(), NotificationType.MESSAGE,
                     "Tin nhắn mới từ " + c.getShop().getName(), preview, buyerLink(c));
         }
@@ -196,6 +202,23 @@ public class ChatService {
         c.setBuyerUnread(c.getBuyerUnread() + 1);
         events.publishEvent(new com.marketplace.backend.realtime.RealtimeEvent(List.of(c.getBuyer().getId()), "chat",
                 Map.of("conversationId", c.getId(), "messageId", auto.getId())));
+    }
+
+    // ==== the shop's AI assistant ====
+
+    /** "Gặp người bán": the buyer wants a person; the assistant stops answering and the seller is told. */
+    public ConversationResponse requestHuman(Long conversationId) {
+        Conversation c = owned(ChatSide.BUYER, conversationId);
+        shopAi.requestHuman(c);
+        return ConversationResponse.from(c, ChatSide.BUYER);
+    }
+
+    /** The seller lets the assistant answer this thread again. */
+    public ConversationResponse resumeAi(Long conversationId) {
+        Conversation c = owned(ChatSide.SHOP, conversationId);
+        c.setAiPausedUntil(null);
+        c.setHumanRequested(false);
+        return ConversationResponse.from(c, ChatSide.SHOP);
     }
 
     // ==== seller tools ====

@@ -1,8 +1,9 @@
 <template>
   <div class="pay-page">
     <!-- simulated payment gateway: no real money moves -->
-    <div v-if="pay?.method !== 'VNPAY'" class="sandbox">MÔI TRƯỜNG THỬ NGHIỆM — không nhập thông tin thẻ thật, không có tiền thật được trừ</div>
-    <div v-else class="sandbox vn">Thanh toán an toàn qua cổng VNPay — Shoppi không lưu thông tin thẻ của bạn</div>
+    <div v-if="pay?.method === 'VNPAY'" class="sandbox vn">Thanh toán an toàn qua cổng VNPay — Shoppi không lưu thông tin thẻ của bạn</div>
+    <div v-else-if="pay?.gateway" class="sandbox vn">Thanh toán qua cổng {{ brand.name }} (môi trường sandbox của {{ brand.name }}) — Shoppi không lưu thông tin thanh toán của bạn</div>
+    <div v-else class="sandbox">MÔI TRƯỜNG THỬ NGHIỆM — không nhập thông tin thẻ thật, không có tiền thật được trừ</div>
 
     <div v-if="loadError" class="card center">
       <p>{{ loadError }}</p>
@@ -53,7 +54,17 @@
           <button class="btn lg block" :disabled="busy" @click="onVnpay">{{ busy ? 'Đang chuyển...' : 'Thanh toán qua VNPay' }}</button>
         </div>
 
-        <!-- e-wallet: QR-style screen -->
+        <!-- MoMo / ZaloPay connected to their real (sandbox) gateway -->
+        <div v-else-if="pay.method === 'E_WALLET' && pay.gateway" class="vnpay">
+          <p>Bạn sẽ được chuyển sang trang của <strong>{{ brand.name }}</strong> để thanh toán
+            <strong class="text-primary">{{ formatVnd(pay.amount) }}</strong> (quét QR bằng app {{ brand.name }} hoặc dùng thẻ ATM / thẻ quốc tế thử nghiệm).</p>
+          <p v-if="pay.gatewayMessage" class="text-faint small">Lần thử trước: {{ pay.gatewayMessage }}</p>
+          <p v-if="checking" class="text-faint small">Đang kiểm tra kết quả với {{ brand.name }}...</p>
+          <button class="btn lg block" :disabled="busy" @click="onWallet">{{ busy ? 'Đang chuyển...' : 'Thanh toán qua ' + brand.name }}</button>
+          <button class="cancel" type="button" :disabled="busy || checking" @click="onCheck">Tôi đã thanh toán, kiểm tra lại</button>
+        </div>
+
+        <!-- e-wallet: QR-style screen (simulated) -->
         <div v-else-if="pay.method === 'E_WALLET'" class="wallet">
           <div class="qr" aria-hidden="true">
             <span v-for="i in 81" :key="i" :class="{ on: qrBit(i) }"></span>
@@ -111,7 +122,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { getPayment, payCheckout, cancelPayment, vnpayUrl } from '../../api/payments'
+import { getPayment, payCheckout, cancelPayment, vnpayUrl, walletUrl, walletCheck } from '../../api/payments'
 import { useCountdown } from '../../composables/useCountdown'
 import { extractError } from '../../utils/apiError'
 import { formatVnd } from '../../utils/format'
@@ -184,6 +195,34 @@ async function onVnpay() {
   }
 }
 
+async function onWallet() {
+  error.value = ''
+  busy.value = true
+  try {
+    const { data } = await walletUrl(route.params.code)
+    window.location.assign(data.url)
+  } catch (e) {
+    error.value = extractError(e)
+    busy.value = false
+  }
+}
+
+// back from MoMo / ZaloPay (or asked by the buyer): the server asks the gateway whether it was paid
+const checking = ref(false)
+async function onCheck() {
+  error.value = ''
+  checking.value = true
+  try {
+    const { data } = await walletCheck(route.params.code)
+    pay.value = data
+    if (data.status === 'AWAITING_PAYMENT' && !data.gatewayMessage) error.value = 'Chưa nhận được kết quả thanh toán. Nếu bạn đã thanh toán, vui lòng thử lại sau ít phút.'
+  } catch (e) {
+    error.value = extractError(e)
+  } finally {
+    checking.value = false
+  }
+}
+
 async function onCancel() {
   if (!confirm('Hủy giao dịch? Đơn hàng sẽ bị hủy.')) return
   busy.value = true
@@ -203,6 +242,12 @@ onMounted(async () => {
     pay.value = data
   } catch (e) {
     loadError.value = extractError(e)
+    return
+  }
+  // MoMo / ZaloPay sent the buyer back here (?from=gateway): settle with the gateway, then drop the marker
+  if (route.query.from === 'gateway' && pay.value.gateway && pay.value.status === 'AWAITING_PAYMENT') {
+    history.replaceState(history.state, '', route.path)
+    await onCheck()
   }
 })
 </script>

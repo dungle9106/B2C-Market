@@ -47,6 +47,14 @@ public class Conversation {
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean awaitingReply = false;
 
+    // the buyer asked for a person ("Gặp người bán"): shown to the seller until a person from the shop answers
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean humanRequested = false;
+
+    // the shop's AI assistant stays quiet in this thread until then (a person answered or was asked for)
+    private LocalDateTime aiPausedUntil;
+
     @Column(updatable = false)
     private LocalDateTime createdAt;
 

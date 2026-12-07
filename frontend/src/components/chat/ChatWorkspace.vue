@@ -33,6 +33,7 @@
             <div class="conv-bottom">
               <span class="conv-last">{{ c.lastMessage || 'Bắt đầu trò chuyện' }}</span>
               <span v-if="c.unread" class="unread">{{ c.unread > 99 ? '99+' : c.unread }}</span>
+              <span v-else-if="side === 'seller' && c.humanRequested" class="awaiting human" title="Khách muốn trao đổi trực tiếp với người bán">Cần người bán</span>
               <span v-else-if="side === 'seller' && c.awaitingReply" class="awaiting" title="Khách đang chờ shop trả lời">Chờ trả lời</span>
             </div>
           </div>
@@ -58,6 +59,7 @@
             <strong>{{ peerName(active) }}</strong>
             <span v-if="side === 'buyer' && !active.shopActive" class="text-faint small">Shop đang tạm ngưng hoạt động</span>
           </div>
+          <button v-if="side === 'buyer' && active.aiActive" type="button" class="btn ghost sm" :disabled="handingOff" title="Dừng trợ lý AI, nhắn trực tiếp với người bán" @click="onRequestHuman">🙋 Gặp người bán</button>
           <router-link v-if="side === 'buyer'" :to="{ name: 'shop', params: { id: active.shopId } }" class="btn secondary sm">Xem Shop</router-link>
           <template v-if="side === 'seller'">
             <span v-if="stats?.responseRate !== null && stats?.responseRate !== undefined" class="stats-chip" title="Tỷ lệ phản hồi chat trong 30 ngày (trả lời trong 24 giờ)">
@@ -66,6 +68,15 @@
             <button type="button" class="btn ghost sm panel-toggle" @click="panelOpen = !panelOpen">{{ panelOpen ? 'Ẩn thông tin' : 'Thông tin khách' }}</button>
           </template>
         </header>
+
+        <!-- the shop's AI assistant: who answers this thread right now -->
+        <div v-if="side === 'buyer' && active.aiActive" class="ai-banner">🤖 Trợ lý AI của shop đang trả lời bạn. Cần trao đổi với người thật? Bấm <b>"Gặp người bán"</b>.</div>
+        <div v-else-if="side === 'buyer' && active.humanRequested" class="ai-banner human">🙋 Đã báo người bán, shop sẽ trả lời bạn trực tiếp.</div>
+        <div v-if="side === 'seller' && active.humanRequested" class="ai-banner human">🙋 Khách muốn trao đổi trực tiếp với người bán: trợ lý AI đã dừng, bạn trả lời khách nhé.
+          <button type="button" class="link" :disabled="handingOff" @click="onResumeAi">Để AI trả lời tiếp</button></div>
+        <div v-else-if="side === 'seller' && active.aiPaused" class="ai-banner">🤖 Trợ lý AI đang tạm dừng ở cuộc trò chuyện này vì bạn vừa trả lời.
+          <button type="button" class="link" :disabled="handingOff" @click="onResumeAi">Bật lại</button></div>
+        <div v-else-if="side === 'seller' && active.aiActive" class="ai-banner">🤖 Trợ lý AI đang trả lời khách này. Bạn nhắn tin là trợ lý tự dừng 2 giờ.</div>
 
         <div ref="scrollEl" class="messages" @scroll="onScroll">
           <button v-if="hasOlder" type="button" class="older" :disabled="loadingOlder" @click="loadOlder">
@@ -95,11 +106,12 @@
                   </div>
                 </router-link>
                 <a v-if="m.imageUrl" :href="m.imageUrl" target="_blank" rel="noopener" class="img-msg"><img :src="m.imageUrl" alt="Hình ảnh" @load="stickToBottom" /></a>
-                <div v-if="m.content" class="bubble" :class="{ auto: m.autoReply }">{{ m.content }}</div>
-                <span class="time"><template v-if="m.autoReply">Tin nhắn tự động · </template>{{ clock(m.createdAt) }}<template v-if="m.pending"> · Đang gửi</template><template v-if="m.failed"> · <span class="failed">Gửi lỗi</span></template></span>
+                <div v-if="m.content" class="bubble" :class="{ auto: m.autoReply, ai: m.aiReply }">{{ m.content }}</div>
+                <span class="time"><template v-if="m.aiReply">🤖 Trợ lý AI · </template><template v-else-if="m.autoReply">Tin nhắn tự động · </template>{{ clock(m.createdAt) }}<template v-if="m.pending"> · Đang gửi</template><template v-if="m.failed"> · <span class="failed">Gửi lỗi</span></template></span>
               </div>
             </div>
           </template>
+          <div v-if="aiTyping" class="msg"><div class="bubble-wrap"><div class="bubble ai typing">🤖 Trợ lý AI đang trả lời<span class="dots"><i>.</i><i>.</i><i>.</i></span></div></div></div>
         </div>
 
         <div class="footer">
@@ -153,7 +165,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { listChats, getChat, startChat, chatMessages, sendChatMessage, markChatRead, chatResponseStats, suggestChatReply } from '../../api/chat'
+import { listChats, getChat, startChat, chatMessages, sendChatMessage, markChatRead, chatResponseStats, suggestChatReply, requestHuman, resumeChatAi } from '../../api/chat'
 import { getProduct } from '../../api/products'
 import { getOrder } from '../../api/orders'
 import { uploadFile } from '../../api/uploads'
@@ -245,10 +257,54 @@ const quickReplies = computed(() => {
     // the shop's own chat templates ("Tin nhắn mẫu"), first few as one-click chips
     return (templates.value?.CHAT || []).slice(0, 4).map(t => fillPlaceholders(t.content, { customer: active.value.buyerName, shop: shopName.value }))
   }
-  if (attachment.value?.kind === 'product') return ['Sản phẩm này còn hàng không shop?', 'Shop có giảm giá khi mua nhiều không?', 'Sản phẩm có bảo hành không ạ?']
-  if (attachment.value?.kind === 'order') return ['Khi nào đơn hàng của tôi được giao?', 'Tôi muốn đổi địa chỉ nhận hàng', 'Shop kiểm tra giúp tôi đơn này nhé']
-  return messages.value.length ? [] : ['Xin chào shop!', 'Shop ơi, tư vấn giúp mình với']
+  // "câu hỏi soạn sẵn": one tap sends the question (the shop's AI assistant, if on, answers at once)
+  if (attachment.value?.kind === 'product') return ['Sản phẩm này còn hàng không shop?', 'Có những phân loại nào?', 'Bao lâu thì giao tới?', 'Shop có giảm giá khi mua nhiều không?', 'Sản phẩm có đổi trả không?']
+  if (attachment.value?.kind === 'order') return ['Khi nào đơn hàng của tôi được giao?', 'Đơn của tôi đang ở đâu?', 'Tôi muốn hủy đơn này', 'Shop kiểm tra giúp tôi đơn này nhé']
+  return BUYER_QUESTIONS
 })
+
+const BUYER_QUESTIONS = ['Sản phẩm còn hàng không shop?', 'Bao lâu thì giao tới?', 'Shop có đổi trả không?', 'Shop đang có mã giảm giá nào?', 'Đơn hàng của tôi đến đâu rồi?']
+
+// ---- the shop's AI assistant ----
+const handingOff = ref(false)
+const aiTyping = ref(false)
+let typingTimer = null
+function stopTyping() {
+  aiTyping.value = false
+  clearTimeout(typingTimer)
+}
+function setActiveFlags(c) {
+  if (!c || active.value?.id !== c.id) return
+  active.value = { ...active.value, aiActive: c.aiActive, aiPaused: c.aiPaused, humanRequested: c.humanRequested }
+  const x = conversations.value.find(y => y.id === c.id)
+  if (x) Object.assign(x, { aiActive: c.aiActive, aiPaused: c.aiPaused, humanRequested: c.humanRequested })
+}
+async function refreshFlags() {
+  if (!active.value) return
+  try { setActiveFlags((await getChat(props.side, active.value.id)).data) } catch { /* next poll */ }
+}
+async function onRequestHuman() {
+  handingOff.value = true
+  try {
+    setActiveFlags((await requestHuman(active.value.id)).data)
+    stopTyping()
+    await pollThread()
+  } catch (e) {
+    error.value = extractError(e)
+  } finally {
+    handingOff.value = false
+  }
+}
+async function onResumeAi() {
+  handingOff.value = true
+  try {
+    setActiveFlags((await resumeChatAi(active.value.id)).data)
+  } catch (e) {
+    error.value = extractError(e)
+  } finally {
+    handingOff.value = false
+  }
+}
 
 const peerName = (c) => (props.side === 'seller' ? c.buyerName : c.shopName) || ''
 const initial = (name) => (name || '?').trim().charAt(0).toUpperCase()
@@ -291,6 +347,7 @@ async function loadList() {
 // ---- thread ----
 
 function select(id) {
+  stopTyping()
   router.replace({ query: { c: id } })
 }
 
@@ -352,6 +409,8 @@ async function pollThread() {
     const fresh = data.filter(m => !known.has(m.id))
     if (!fresh.length) return
     messages.value.push(...fresh)
+    if (fresh.some(m => !isMine(m))) stopTyping()
+    if (fresh.some(m => m.aiReply) || (props.side === 'seller' && fresh.some(m => !isMine(m)))) refreshFlags()
     if (fresh.some(m => !isMine(m))) {
       await markRead()
       loadList()
@@ -427,6 +486,13 @@ async function post(body, preview) {
     const { data } = await sendChatMessage(props.side, active.value.id, body)
     const i = messages.value.indexOf(temp)
     if (i >= 0) messages.value.splice(i, 1, data)
+    if (props.side === 'buyer' && active.value?.aiActive && body.content) {
+      // the assistant answers within a few seconds (pushed over the WebSocket, or the next poll)
+      aiTyping.value = true
+      clearTimeout(typingTimer)
+      typingTimer = setTimeout(() => { aiTyping.value = false; pollThread(); refreshFlags() }, 20000)
+      setTimeout(() => { pollThread(); refreshFlags() }, 4000)
+    } else if (props.side === 'seller') refreshFlags()
     const c = conversations.value.find(x => x.id === active.value.id)
     if (c) {
       if (props.side === 'seller') c.awaitingReply = false
@@ -512,6 +578,7 @@ let unlisten = null
 onBeforeUnmount(() => {
   stopThreadPolling()
   clearInterval(listTimer)
+  clearTimeout(typingTimer)
   unlisten?.()
 })
 </script>
@@ -554,6 +621,17 @@ onBeforeUnmount(() => {
 .awaiting { font-size: 10px; color: #e67e22; border: 1px solid #f5c58a; border-radius: 3px; padding: 0 4px; flex-shrink: 0; white-space: nowrap; }
 .stats-chip { font-size: 12px; color: #1e9e4a; background: #eaf7ef; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 .bubble.auto { background: #f0f5ff; border: 1px dashed #b9d0f5; }
+.bubble.ai { background: #f3f0ff; border: 1px solid #d6ccfb; }
+.bubble.typing { color: #6b5bd2; font-style: italic; }
+.dots i { animation: blink 1.2s infinite; font-style: normal; }
+.dots i:nth-child(2) { animation-delay: .2s; }
+.dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+.awaiting.human { color: #c0392b; border-color: #f1a9a0; }
+.ai-banner { font-size: 12px; background: #f3f0ff; color: #4b3fa8; padding: 6px 12px; border-bottom: 1px solid #e4defc; }
+.ai-banner.human { background: #fff4e5; color: #a35a00; border-bottom-color: #fbdcb0; }
+.ai-banner .link { background: none; border: 0; color: #ee4d2d; cursor: pointer; font-weight: 600; padding: 0 4px; }
+
 .seller-tools { display: flex; align-items: center; gap: 8px; padding: 8px 16px 0; flex-wrap: wrap; }
 .suggest { background: #f3f0ff; color: #6941c6; border: 1px solid #e0d8ff; border-radius: 4px; padding: 5px 10px; font-size: 13px; cursor: pointer; }
 .suggest:hover:not(:disabled) { background: #ebe5ff; }

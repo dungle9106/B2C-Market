@@ -58,6 +58,42 @@ public class ReplySuggestService {
         return Map.of("answer", rules(question, product, shop, customerName, order), "source", "rule");
     }
 
+    // ==================== the shop's AI assistant (answers the buyer itself) ====================
+
+    /** What the assistant says, or handOff: a person from the shop has to answer. */
+    public record AutoAnswer(String text, boolean handOff, String source) {}
+
+    static final String HAND_OFF = "[CHUYEN_NGUOI_BAN]";
+
+    /**
+     * The assistant's own answer in a chat (no seller review): only the shop's real data, and it hands over to the
+     * seller for what it can't settle (complaints, refunds, deals, anything not in the data). Without an LLM the
+     * rules answer what they recognise; the rest goes to the seller.
+     */
+    public AutoAnswer autoAnswer(String question, Product product, Shop shop, String customerName, Order order, List<String> history) {
+        if (aiService.isConfigured()) {
+            List<String> facts = facts(product, shop);
+            if (order != null) facts.add(orderFact(order));
+            String system = "Bạn là trợ lý AI trả lời tin nhắn thay cho shop \"" + shop.getName() + "\" trên sàn thương mại điện tử Shoppi. "
+                    + "Trả lời khách bằng tiếng Việt, thân thiện, ngắn gọn (tối đa 70 từ), xưng \"mình\" và gọi khách là \"bạn\". "
+                    + "CHỈ dùng thông tin được cung cấp, tuyệt đối không bịa giá, tồn kho, thời gian giao hay khuyến mãi; không hứa điều shop chưa ghi. "
+                    + "Nếu câu hỏi cần người bán quyết định (khiếu nại, hàng lỗi, hoàn tiền, xin giảm giá riêng, đặt số lượng lớn, đổi địa chỉ đơn đã gửi) "
+                    + "hoặc thông tin không có ở dưới, chỉ trả lời đúng chuỗi " + HAND_OFF + ". "
+                    + "Chỉ trả về câu trả lời."
+                    + (shop.getChatAiNote() != null && !shop.getChatAiNote().isBlank() ? "\nLưu ý của shop: " + shop.getChatAiNote().trim() : "");
+            String user = "Thông tin:\n- " + String.join("\n- ", facts)
+                    + (history == null || history.size() <= 1 ? "" : "\n\nĐoạn chat gần đây:\n" + String.join("\n", history))
+                    + "\n\nTin nhắn mới của khách: " + question;
+            String answer = aiService.complete(system, user);
+            if (answer != null && !answer.isBlank() && !answer.startsWith("[AI") && !answer.startsWith("Xin lỗi, trợ lý AI")) {
+                answer = answer.trim();
+                return answer.contains(HAND_OFF) ? new AutoAnswer(null, true, "ai") : new AutoAnswer(answer, false, "ai");
+            }
+        }
+        String rule = rulesOrNull(question, product, shop, customerName, order);
+        return rule == null ? new AutoAnswer(null, true, "rule") : new AutoAnswer(rule, false, "rule");
+    }
+
     // ==================== rule-based draft ====================
 
     String rules(String question, Product product, Shop shop, String customerName) {
@@ -65,6 +101,16 @@ public class ReplySuggestService {
     }
 
     String rules(String question, Product product, Shop shop, String customerName, Order order) {
+        String answer = rulesOrNull(question, product, shop, customerName, order);
+        if (answer != null) return answer;
+        String name = product != null ? product.getName() : "sản phẩm";
+        return "Dạ " + (customerName == null || customerName.isBlank() ? "bạn" : customerName.trim()) + " ơi, "
+                + "cảm ơn bạn đã quan tâm " + name + ". Shop đã nhận được câu hỏi và sẽ kiểm tra giúp bạn ngay, "
+                + "bạn cần hỗ trợ thêm cứ nhắn tin cho shop nhé!";
+    }
+
+    /** The rule-based answer, or null when no rule recognises the question (the AI assistant then hands over). */
+    String rulesOrNull(String question, Product product, Shop shop, String customerName, Order order) {
         // accent-free words separated by single spaces, so keys match whole words ("khong" must not match "hong")
         String q = " " + TextNormalizer.normalize(question == null ? "" : question).replaceAll("[^a-z0-9]+", " ").trim() + " ";
         List<String> parts = new ArrayList<>();
@@ -122,10 +168,7 @@ public class ReplySuggestService {
                     : "Theo mô tả sản phẩm: \"" + firstSentence(desc) + "\"");
         }
         String greeting = "Dạ " + (customerName == null || customerName.isBlank() ? "bạn" : customerName.trim()) + " ơi, ";
-        if (parts.isEmpty()) {
-            return greeting + "cảm ơn bạn đã quan tâm " + name + ". Shop đã nhận được câu hỏi và sẽ kiểm tra giúp bạn ngay, "
-                    + "bạn cần hỗ trợ thêm cứ nhắn tin cho shop nhé!";
-        }
+        if (parts.isEmpty()) return null;
         String body = String.join(". ", parts);
         // "Dạ bạn ơi, giá hiện tại..." but keep a product name as written
         if (!body.startsWith(name)) body = lowerFirst(body);

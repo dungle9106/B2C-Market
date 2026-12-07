@@ -109,6 +109,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/ads/*/click", "/api/banners/*/click", "/api/products/image-search").permitAll()
                 // payment gateway callbacks (signature-checked) and the list of available gateways
                 .requestMatchers(HttpMethod.GET, "/api/payments/vnpay/return", "/api/payments/vnpay/ipn", "/api/payments/methods").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/payments/momo/ipn", "/api/payments/zalopay/callback").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/shipping/ghn/webhook", "/api/shipping/ghtk/webhook").permitAll()
                 // platform marketing shown to everyone: home banners, programme pages, Shoppi Flash Sale slots
                 .requestMatchers(HttpMethod.GET, "/api/banners", "/api/campaigns/**", "/api/flash-sale/**", "/api/policies/**", "/api/policies").permitAll()

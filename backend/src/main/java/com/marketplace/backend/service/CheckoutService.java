@@ -153,6 +153,10 @@ public class CheckoutService {
             throw bad("Vui lòng chọn phương thức thanh toán");
         }
         String provider = null;
+        // "Ví điện tử > VNPay" is the real VNPay gateway once it is connected (not the simulated wallet)
+        if (req.getPaymentMethod() == PaymentMethod.E_WALLET && "VNPAY".equalsIgnoreCase(req.getPaymentProvider()) && vnpayService.available()) {
+            req.setPaymentMethod(PaymentMethod.VNPAY);
+        }
         if (req.getPaymentMethod() == PaymentMethod.E_WALLET) {
             provider = req.getPaymentProvider() == null ? null : req.getPaymentProvider().toUpperCase(Locale.ROOT);
             if (!WALLETS.contains(provider)) throw bad("Vui lòng chọn ví điện tử (MoMo, ZaloPay hoặc VNPay)");

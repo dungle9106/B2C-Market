@@ -135,7 +135,10 @@
               <span class="wallet-logo" :style="{ background: w.color }">{{ w.short }}</span> {{ w.label }}
             </button>
           </div>
-          <p class="pay-note">{{ (methods.find(m => m.value === paymentMethod) || METHODS[0]).note }}</p>
+          <p v-if="paymentMethod === 'E_WALLET'" class="pay-note">{{ walletReal
+            ? 'Bạn sẽ được chuyển sang cổng thanh toán ' + WALLETS.find(w => w.value === paymentProvider).label + ' (môi trường sandbox) sau khi đặt hàng.'
+            : 'Bạn sẽ được chuyển tới cổng thanh toán của ví sau khi đặt hàng (môi trường mô phỏng).' }}</p>
+          <p v-else class="pay-note">{{ (methods.find(m => m.value === paymentMethod) || METHODS[0]).note }}</p>
           <p v-if="paymentMethod === 'SHOPPI_PAY'" class="pay-note" :class="{ short: walletShort }">
             Số dư ví: {{ formatVnd(quote.walletBalance) }}<template v-if="walletShort">, chưa đủ để thanh toán.</template>
             <router-link to="/account/wallet" target="_blank" class="text-primary"> Nạp tiền</router-link>
@@ -196,7 +199,7 @@ import { bestVouchers, previewCheckout, checkout, myAddresses } from '../../api/
 import { availableVouchers } from '../../api/vouchers'
 import { extractError } from '../../utils/apiError'
 import { formatVnd } from '../../utils/format'
-import { getPaymentMethods, vnpayUrl } from '../../api/payments'
+import { getPaymentMethods, vnpayUrl, walletUrl } from '../../api/payments'
 
 const METHODS = [
   { value: 'COD', label: 'Thanh toán khi nhận hàng', note: 'Thanh toán bằng tiền mặt cho nhân viên giao hàng khi nhận hàng.' },
@@ -216,9 +219,13 @@ const WALLETS = [
 const route = useRoute()
 const router = useRouter()
 const methods = ref(METHODS)
+// which e-wallets go to their real (sandbox) gateway instead of the simulated page
+const gateways = ref({ vnpay: false, momo: false, zalopay: false })
 getPaymentMethods().then(({ data }) => {
+  gateways.value = { ...gateways.value, ...data }
   if (data.vnpay) methods.value = [METHODS[0], VNPAY_METHOD, ...METHODS.slice(1)]
 }).catch(() => {})
+const walletReal = computed(() => !!gateways.value[paymentProvider.value.toLowerCase()])
 const cart = useCartStore()
 
 const quote = ref(null)
@@ -325,7 +332,20 @@ async function onPlace() {
     const ordered = parts.value.flatMap(p => p.cartItemIds)
     cart.setSelected(cart.selectedIds.filter(id => !ordered.includes(id)))
     await cart.fetchCart()
-    if (data.paymentRequired && paymentMethod.value === 'VNPAY') {
+    // "Ví điện tử > VNPay" is the real VNPay gateway once it is connected (the server records it as VNPAY)
+    const viaVnpay = paymentMethod.value === 'VNPAY' || (paymentMethod.value === 'E_WALLET' && paymentProvider.value === 'VNPAY' && gateways.value.vnpay)
+    if (data.paymentRequired && paymentMethod.value === 'E_WALLET' && !viaVnpay && walletReal.value) {
+      // straight to MoMo / ZaloPay (sandbox); if that fails the payment page offers to try again
+      try {
+        const { data: gw } = await walletUrl(data.checkoutCode)
+        window.location.assign(gw.url)
+        return
+      } catch {
+        router.replace({ name: 'payment', params: { code: data.checkoutCode } })
+        return
+      }
+    }
+    if (data.paymentRequired && viaVnpay) {
       // straight to VNPay; if that fails the payment page offers to try again
       try {
         const { data: gw } = await vnpayUrl(data.checkoutCode)

@@ -19,6 +19,9 @@ public class ConversationResponse {
     private LocalDateTime lastMessageAt;
     private int unread; // for whoever is asking
     private boolean awaitingReply; // the buyer wrote last, nobody from the shop answered yet
+    private boolean humanRequested; // the buyer asked for a person
+    private boolean aiActive;       // the shop's AI assistant answers in this thread right now
+    private boolean aiPaused;       // the shop has the assistant on, but it stays quiet in this thread for now (a person took over)
 
     public static ConversationResponse from(Conversation c, ChatSide viewer) {
         ConversationResponse r = new ConversationResponse();
@@ -33,6 +36,9 @@ public class ConversationResponse {
         r.setLastMessageAt(c.getLastMessageAt());
         r.setUnread(viewer == ChatSide.BUYER ? c.getBuyerUnread() : c.getShopUnread());
         r.setAwaitingReply(c.isAwaitingReply());
+        r.setHumanRequested(c.isHumanRequested());
+        r.setAiActive(com.marketplace.backend.service.ShopChatAi.active(c, java.time.LocalDateTime.now()));
+        r.setAiPaused(c.getShop().isChatAiEnabled() && c.getAiPausedUntil() != null && c.getAiPausedUntil().isAfter(java.time.LocalDateTime.now()));
         return r;
     }
 }

@@ -51,6 +51,7 @@ public class CustomerCareService {
     private final ConversationRepository conversationRepository;
     private final ProductQuestionRepository questionRepository;
     private final ReviewRepository reviewRepository;
+    private final AIService aiService;
 
     // ==================== reply templates ====================
 
@@ -149,6 +150,19 @@ public class CustomerCareService {
         shop.setChatAwayMessage(awayMsg);
         shop.setChatHoursStart(start);
         shop.setChatHoursEnd(end);
+        // the AI assistant (older clients don't send these fields: left as they are)
+        if (body.containsKey("aiEnabled")) shop.setChatAiEnabled(Boolean.TRUE.equals(body.get("aiEnabled")));
+        if (body.containsKey("aiMode")) {
+            String mode = String.valueOf(body.get("aiMode")).toUpperCase();
+            if (!mode.equals("ALWAYS") && !mode.equals("AWAY")) throw bad("Chế độ trợ lý AI không hợp lệ");
+            if (mode.equals("AWAY") && (start == null || end == null)) throw bad("Chọn giờ làm việc để trợ lý AI chỉ trả lời ngoài giờ");
+            shop.setChatAiMode(mode);
+        }
+        if (body.containsKey("aiNote")) {
+            String note = text(body.get("aiNote"));
+            if (note != null && note.length() > 500) throw bad("Lưu ý cho trợ lý AI tối đa 500 ký tự");
+            shop.setChatAiNote(note);
+        }
         return chatSettingsView(shop);
     }
 
@@ -162,7 +176,7 @@ public class CustomerCareService {
                 : !now.isBefore(start) || now.isBefore(end);
     }
 
-    private static Map<String, Object> chatSettingsView(Shop s) {
+    private Map<String, Object> chatSettingsView(Shop s) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("autoReplyEnabled", s.isChatAutoReplyEnabled());
         m.put("autoReplyMessage", s.getChatAutoReplyMessage());
@@ -171,6 +185,11 @@ public class CustomerCareService {
         m.put("hoursStart", s.getChatHoursStart());
         m.put("hoursEnd", s.getChatHoursEnd());
         m.put("openNow", withinHours(s, LocalTime.now()));
+        m.put("aiEnabled", s.isChatAiEnabled());
+        m.put("aiMode", s.getChatAiMode() == null ? "ALWAYS" : s.getChatAiMode());
+        m.put("aiNote", s.getChatAiNote());
+        // no LLM on the platform: the assistant answers only what the rules recognise, the rest goes to the seller
+        m.put("aiProviderReady", aiService.isConfigured());
         return m;
     }
 
@@ -211,5 +230,31 @@ public class CustomerCareService {
 
     private static ApiException bad(String m) {
         return new ApiException(m, HttpStatus.BAD_REQUEST);
+    }
+
+    // ==================== admin: the chat AI assistant for every shop ====================
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> shopChatAiSummary() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("totalShops", shopRepository.count());
+        m.put("enabledShops", shopRepository.countByChatAiEnabledTrue());
+        m.put("awayShops", shopRepository.countByChatAiEnabledTrueAndChatAiMode("AWAY"));
+        m.put("aiProviderReady", aiService.isConfigured());
+        return m;
+    }
+
+    /** body: { enabled: true|false, mode?: ALWAYS|AWAY }. Each shop can still switch its own assistant off afterwards. */
+    public Map<String, Object> applyShopChatAi(Map<String, Object> body) {
+        if (!(body.get("enabled") instanceof Boolean on)) throw bad("Thiếu trường enabled (true/false)");
+        if (on) {
+            String mode = String.valueOf(body.getOrDefault("mode", "ALWAYS"));
+            if (!mode.equals("ALWAYS") && !mode.equals("AWAY")) throw bad("Chế độ phải là ALWAYS hoặc AWAY");
+            shopRepository.setChatAiModeAll(mode);
+        }
+        int changed = shopRepository.setChatAiEnabledAll(on);
+        Map<String, Object> m = shopChatAiSummary();
+        m.put("updated", changed);
+        return m;
     }
 }

@@ -292,15 +292,42 @@ export function CareSettingsScreen() {
           <Text>Tin nhắn ngoài giờ làm việc</Text>
           <Switch value={settings.awayEnabled} onValueChange={set('awayEnabled')} />
         </Row>
-        {settings.awayEnabled ? (
-          <>
-            <Row style={{ gap: 8, marginTop: 8 }}>
-              <Field label="Mở cửa (HH:mm)" value={settings.hoursStart || ''} onChangeText={set('hoursStart')} style={{ flex: 1 }} placeholder="08:00" />
-              <Field label="Đóng cửa (HH:mm)" value={settings.hoursEnd || ''} onChangeText={set('hoursEnd')} style={{ flex: 1 }} placeholder="21:00" />
-            </Row>
-            <Field value={settings.awayMessage || ''} onChangeText={set('awayMessage')} multiline maxLength={500} placeholder="Shop đang ngoài giờ làm việc, sẽ trả lời bạn sớm nhất..." />
-          </>
+        {settings.awayEnabled || (settings.aiEnabled && settings.aiMode === 'AWAY') ? (
+          <Row style={{ gap: 8, marginTop: 8 }}>
+            <Field label="Mở cửa (HH:mm)" value={settings.hoursStart || ''} onChangeText={set('hoursStart')} style={{ flex: 1 }} placeholder="08:00" />
+            <Field label="Đóng cửa (HH:mm)" value={settings.hoursEnd || ''} onChangeText={set('hoursEnd')} style={{ flex: 1 }} placeholder="21:00" />
+          </Row>
         ) : null}
+        {settings.awayEnabled ? (
+          <Field value={settings.awayMessage || ''} onChangeText={set('awayMessage')} multiline maxLength={500} placeholder="Shop đang ngoài giờ làm việc, sẽ trả lời bạn sớm nhất..." />
+        ) : null}
+
+        {/* the shop's AI assistant answers buyers from the shop's products, stock, policies and the buyer's orders */}
+        <View style={{ borderTopWidth: 1, borderTopColor: C.border, marginTop: 10, paddingTop: 10 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Text style={{ fontWeight: '600', flex: 1 }}>🤖 Trợ lý AI trả lời khách</Text>
+            <Switch value={!!settings.aiEnabled} onValueChange={set('aiEnabled')} />
+          </Row>
+          {settings.aiProviderReady === false ? (
+            <Text style={{ color: '#a35a00', fontSize: 12, marginTop: 4 }}>Sàn chưa cấu hình AI nên trợ lý chỉ trả lời được câu hỏi cơ bản (còn hàng, giao hàng, đổi trả...).</Text>
+          ) : null}
+          {settings.aiEnabled ? (
+            <>
+              <Row style={{ gap: 8, marginTop: 8 }}>
+                {[{ key: 'ALWAYS', label: 'Luôn trả lời' }, { key: 'AWAY', label: 'Chỉ ngoài giờ' }].map(o => (
+                  <Pressable key={o.key} onPress={() => set('aiMode')(o.key)}
+                             style={{ flex: 1, borderWidth: 1, borderRadius: 6, padding: 8, alignItems: 'center',
+                                      borderColor: (settings.aiMode || 'ALWAYS') === o.key ? C.primary : C.border }}>
+                    <Text style={{ color: (settings.aiMode || 'ALWAYS') === o.key ? C.primary : C.text }}>{o.label}</Text>
+                  </Pressable>
+                ))}
+              </Row>
+              <Field label="Ghi chú cho trợ lý (chính sách riêng của shop)" value={settings.aiNote || ''} onChangeText={set('aiNote')} multiline maxLength={500}
+                     placeholder="VD: Shop giao nội thành trong ngày, đổi trả 7 ngày nếu còn tem..." style={{ marginTop: 8 }} />
+              <Text style={[styles.muted, { fontSize: 12 }]}>Khách bấm "Gặp người bán" hoặc nhắn "liên hệ người bán" là trợ lý dừng và báo bạn. Bạn trả lời khách thì trợ lý tự dừng 2 giờ ở cuộc trò chuyện đó.</Text>
+            </>
+          ) : null}
+        </View>
         <Text style={[styles.muted, { fontSize: 12 }]}>Biến dùng được: {'{ten_khach}'}, {'{ten_shop}'}, {'{ten_san_pham}'}</Text>
         <Button small title="Lưu cài đặt" disabled={busy} style={{ alignSelf: 'flex-end', marginTop: 8 }}
                 onPress={() => run(setBusy, async () => setSettings(await put('/seller/chat-settings', settings)), 'Đã lưu')} />

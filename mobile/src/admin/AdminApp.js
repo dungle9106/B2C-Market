@@ -19,7 +19,7 @@ import {
   AdminOrdersScreen, AdminProductScreen, AdminProductsScreen, AdminRefundsScreen, AdminShopsScreen, AdminTicketScreen,
   AdminTicketsScreen, AdminUserScreen, AdminUsersScreen, AdminVerificationsScreen
 } from './AdminScreens'
-import { AdminAiScreen, AdminBroadcastScreen } from './SystemScreens'
+import { AdminAiScreen, AdminBroadcastScreen, AdminGatewaysScreen } from './SystemScreens'
 
 const Stack = createNativeStackNavigator()
 const Tab = createBottomTabNavigator()
@@ -118,6 +118,7 @@ export default function AdminApp() {
             <Stack.Screen name="AdminTicket" component={AdminTicketScreen} options={{ title: 'Yêu cầu hỗ trợ' }} />
             <Stack.Screen name="AdminAi" component={AdminAiScreen} options={{ title: 'Trí tuệ nhân tạo' }} />
             <Stack.Screen name="AdminBroadcast" component={AdminBroadcastScreen} options={{ title: 'Gửi thông báo hàng loạt' }} />
+            <Stack.Screen name="AdminGateways" component={AdminGatewaysScreen} options={{ title: 'Thanh toán, vận chuyển & email' }} />
             <Stack.Screen name="Security" component={SecurityScreen} options={{ title: 'Bảo mật tài khoản' }} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: 'Đổi mật khẩu' }} />
             <Stack.Screen name="Policies" component={PoliciesScreen} options={{ title: 'Chính sách Shoppi' }} />

@@ -9,7 +9,7 @@ import { BottomBar, Button, C, Empty, Field, Img, Loading, Row, Select, styles }
 const METHODS = [
   { value: 'COD', label: '💵 Thanh toán khi nhận hàng (COD)' },
   { value: 'SHOPPI_PAY', label: '💳 Ví ShoppiPay' },
-  { value: 'E_WALLET', label: '📱 Ví điện tử (MoMo, ZaloPay, VNPay)', hint: 'Quét mã ở bước tiếp theo (mô phỏng)' },
+  { value: 'E_WALLET', label: '📱 Ví điện tử (MoMo, ZaloPay, VNPay)', hint: 'Chuyển sang cổng ví (sandbox nếu đã kết nối, nếu chưa thì mô phỏng)' },
   { value: 'CARD', label: '💳 Thẻ Tín dụng/Ghi nợ', hint: 'Visa, Mastercard, JCB (mô phỏng)' },
   { value: 'BANK_TRANSFER', label: '🏦 Chuyển khoản ngân hàng', hint: 'Nhận thông tin chuyển khoản sau khi đặt' }
 ]
@@ -26,7 +26,9 @@ export default function CheckoutScreen({ route, navigation }) {
   const [paymentMethod, setPaymentMethod] = useState('COD')
   const [paymentProvider, setPaymentProvider] = useState('MOMO')
   const [vnpay, setVnpay] = useState(false)
-  useEffect(() => { get('/payments/methods').then(m => setVnpay(!!m?.vnpay)).catch(() => {}) }, [])
+  // MoMo / ZaloPay connected to their real (sandbox) gateway
+  const [gateways, setGateways] = useState({})
+  useEffect(() => { get('/payments/methods').then(m => { setVnpay(!!m?.vnpay); setGateways(m || {}) }).catch(() => {}) }, [])
   const [vouchers, setVouchers] = useState([])
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState(null)
@@ -104,8 +106,12 @@ export default function CheckoutScreen({ route, navigation }) {
       if (res.paymentRequired) {
         // online payment: VNPay opens in the browser, the others on the payment screen (which also retries VNPay)
         navigation.reset({ index: 2, routes: [{ name: 'Tabs' }, { name: 'Orders' }, { name: 'Payment', params: { code: res.checkoutCode } }] })
-        if (paymentMethod === 'VNPAY') {
+        // "Ví điện tử > VNPay" is the real VNPay gateway once it is connected
+        const viaVnpay = paymentMethod === 'VNPAY' || (paymentMethod === 'E_WALLET' && paymentProvider === 'VNPAY' && vnpay)
+        if (viaVnpay) {
           try { Linking.openURL((await post(`/payments/${res.checkoutCode}/vnpay`)).url) } catch (e) { /* the payment screen offers it again */ }
+        } else if (paymentMethod === 'E_WALLET' && gateways[paymentProvider.toLowerCase()]) {
+          try { Linking.openURL((await post(`/payments/${res.checkoutCode}/wallet`)).url) } catch (e) { /* the payment screen offers it again */ }
         }
         return
       }

@@ -32,6 +32,40 @@
       </template>
     </section>
 
+    <!-- ===== MoMo / ZaloPay ===== -->
+    <section v-for="wg in WALLET_GATEWAYS" :key="wg.id" class="sc-card">
+      <div class="sc-card-head tw-items-center">
+        <h2 class="sc-card-title">Cổng Thanh Toán {{ wg.name }}</h2>
+        <span class="tw-text-[13px] tw-font-semibold" :class="wc[wg.id]?.ready ? 'tw-text-green-600' : 'tw-text-amber-700'">
+          {{ !wc[wg.id] ? '' : wc[wg.id].ready ? (wc[wg.id].sandbox ? '● Đang hoạt động (sandbox)' : '● Đang hoạt động') : wc[wg.id].enabled ? '● Chưa đủ thông tin: dùng ví mô phỏng' : '● Đang tắt: dùng ví mô phỏng' }}
+        </span>
+      </div>
+      <div v-if="!wc[wg.id]" class="sc-empty">Đang tải...</div>
+      <template v-else>
+        <div class="tw-grid tw-grid-cols-1 tw-gap-3 md:tw-grid-cols-3">
+          <label class="tw-flex tw-flex-col tw-gap-1 tw-text-[13px] tw-text-neutral-500">{{ wg.idLabel }}<input v-model.trim="wf[wg.id].id" autocomplete="off" :placeholder="wg.idHint" /></label>
+          <label v-if="wg.id === 'momo'" class="tw-flex tw-flex-col tw-gap-1 tw-text-[13px] tw-text-neutral-500">Access key<input v-model.trim="wf[wg.id].access" autocomplete="off" /></label>
+          <label class="tw-flex tw-flex-col tw-gap-1 tw-text-[13px] tw-text-neutral-500">{{ wg.secretLabel }}<input v-model="wf[wg.id].secret" type="password" autocomplete="new-password"
+                 :placeholder="wc[wg.id].secretSet ? '•••••••• (đã lưu, nhập để thay)' : wg.secretLabel" /></label>
+          <label v-if="wg.id === 'zalopay'" class="tw-flex tw-flex-col tw-gap-1 tw-text-[13px] tw-text-neutral-500">Key2 (kiểm tra callback)<input v-model="wf[wg.id].key2" type="password" autocomplete="new-password"
+                 :placeholder="wc[wg.id].key2Set ? '•••••••• (đã lưu, nhập để thay)' : 'Key2'" /></label>
+          <label class="tw-flex tw-flex-col tw-gap-1 tw-text-[13px] tw-text-neutral-500"><span>Trạng thái</span><span class="tw-flex tw-h-9 tw-items-center tw-gap-1.5 tw-text-neutral-800"><input v-model="wf[wg.id].enabled" type="checkbox" class="!tw-w-auto" /> Dùng cổng {{ wg.name }} thật</span></label>
+          <label class="tw-flex tw-flex-col tw-gap-1 tw-text-[13px] tw-text-neutral-500 md:tw-col-span-3">Địa chỉ cổng<input v-model.trim="wf[wg.id].endpoint" :placeholder="wg.endpoint" /></label>
+        </div>
+        <dl class="tw-my-3.5 tw-grid tw-grid-cols-1 tw-gap-x-3 tw-gap-y-1.5 tw-text-[13px] md:tw-grid-cols-[130px_1fr]">
+          <dt class="tw-text-neutral-500">Trang trả về</dt><dd class="tw-m-0 tw-break-all"><code class="tw-rounded tw-bg-neutral-100 tw-px-1.5 tw-py-px tw-text-xs">{{ wc[wg.id].returnUrl }}</code></dd>
+          <dt class="tw-text-neutral-500">{{ wg.id === 'momo' ? 'IPN URL' : 'Callback URL' }}</dt><dd class="tw-m-0 tw-break-all"><code class="tw-rounded tw-bg-neutral-100 tw-px-1.5 tw-py-px tw-text-xs">{{ wc[wg.id].ipnUrl }}</code> — gửi tự động khi tạo giao dịch (cần địa chỉ công khai; chạy trên máy thì hệ thống tự hỏi lại cổng khi người mua quay về)</dd>
+          <dt class="tw-text-neutral-500">Nguồn cấu hình</dt><dd class="tw-m-0 tw-break-all">{{ SOURCE[wc[wg.id].source] }}</dd>
+        </dl>
+        <p class="tw-text-xs tw-text-neutral-400">{{ wg.help }} Khóa bí mật được mã hóa khi lưu. Chưa cấu hình thì ví {{ wg.name }} dùng trang thanh toán mô phỏng.</p>
+        <div class="tw-flex tw-flex-wrap tw-items-center tw-justify-end tw-gap-2.5">
+          <span v-if="wMsg[wg.id]" :class="wOk[wg.id] ? 'tw-text-green-600' : 'tw-text-red-600'" class="tw-text-[13px]">{{ wMsg[wg.id] }}</span>
+          <button type="button" class="btn sm ghost" :disabled="busy || !wc[wg.id].ready" @click="testWallet(wg)">Kiểm tra kết nối</button>
+          <button type="button" class="btn sm" :disabled="busy" @click="saveWallet(wg)">Lưu cấu hình {{ wg.name }}</button>
+        </div>
+      </template>
+    </section>
+
     <!-- ===== GHN ===== -->
     <section class="sc-card">
       <div class="sc-card-head tw-items-center">
@@ -171,10 +205,57 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import SocialIcon from '../../components/auth/SocialIcon.vue'
-import { socialLoginConfig, saveSocialLoginConfig, vnpayConfig, saveVnpayConfig, ghnConfig, saveGhnConfig, testGhn, carrierConfig, saveCarrierConfig, testCarrier, shippingCarriers } from '../../api/admin'
+import { socialLoginConfig, saveSocialLoginConfig, vnpayConfig, saveVnpayConfig, walletGatewayConfig, saveWalletGatewayConfig, testWalletGateway, ghnConfig, saveGhnConfig, testGhn, carrierConfig, saveCarrierConfig, testCarrier, shippingCarriers } from '../../api/admin'
 import { extractError } from '../../utils/apiError'
 
 const SOURCE = { ADMIN: 'Trang quản trị', ENV: 'Biến môi trường', NONE: 'Chưa cấu hình' }
+
+// MoMo / ZaloPay: same form, different key names
+const WALLET_GATEWAYS = [
+  { id: 'momo', name: 'MoMo', idLabel: 'Partner code', idHint: 'VD: MOMOXXXX20240101', secretLabel: 'Secret key', endpoint: 'https://test-payment.momo.vn',
+    help: 'Đăng ký tài khoản doanh nghiệp thử nghiệm tại business.momo.vn (mục Tích hợp, môi trường Test) để nhận Partner code, Access key và Secret key.' },
+  { id: 'zalopay', name: 'ZaloPay', idLabel: 'App ID', idHint: 'VD: 2553', secretLabel: 'Key1 (tạo giao dịch)', endpoint: 'https://sb-openapi.zalopay.vn',
+    help: 'Đăng ký merchant sandbox tại trang dành cho nhà phát triển của ZaloPay (docs.zalopay.vn) để nhận App ID, Key1 và Key2.' }
+]
+const wc = ref({})
+const wf = ref({ momo: {}, zalopay: {} })
+const wMsg = ref({})
+const wOk = ref({})
+function fillWallet(id, c) {
+  wc.value = { ...wc.value, [id]: c }
+  wf.value[id] = { enabled: c.enabled, id: c.id || '', access: c.access || '', secret: '', key2: '', endpoint: c.endpoint }
+}
+async function saveWallet(wg) {
+  busy.value = true
+  wMsg.value[wg.id] = ''
+  try {
+    const body = { ...wf.value[wg.id] }
+    if (!body.secret) delete body.secret
+    if (!body.key2) delete body.key2
+    fillWallet(wg.id, (await saveWalletGatewayConfig(wg.id, body)).data)
+    wOk.value[wg.id] = true
+    wMsg.value[wg.id] = 'Đã lưu cấu hình ' + wg.name
+  } catch (e) {
+    wOk.value[wg.id] = false
+    wMsg.value[wg.id] = extractError(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function testWallet(wg) {
+  busy.value = true
+  wMsg.value[wg.id] = ''
+  try {
+    const { data } = await testWalletGateway(wg.id)
+    wOk.value[wg.id] = data.ok
+    wMsg.value[wg.id] = data.message
+  } catch (e) {
+    wOk.value[wg.id] = false
+    wMsg.value[wg.id] = extractError(e)
+  } finally {
+    busy.value = false
+  }
+}
 
 const vn = ref(null)
 const gh = ref(null)
@@ -320,6 +401,7 @@ onMounted(async () => {
   if (a.status === 'fulfilled') fillVn(a.value.data)
   if (b.status === 'fulfilled') fillGh(b.value.data)
   if (c.status === 'fulfilled') fillTk(c.value.data)
+  for (const wg of WALLET_GATEWAYS) walletGatewayConfig(wg.id).then(({ data }) => fillWallet(wg.id, data)).catch(() => {})
   loadCarriers()
 })
 </script>

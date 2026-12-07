@@ -5,9 +5,14 @@
            role="dialog" :aria-label="`Chat với ${shopName}`">
     <header class="tw-flex tw-items-center tw-gap-2 tw-bg-primary tw-px-3 tw-py-2.5 tw-text-white">
       <span class="tw-min-w-0 tw-flex-1 tw-truncate tw-text-sm tw-font-semibold">💬 {{ shopName }}</span>
+      <button v-if="conv?.aiActive" type="button" class="tw-cursor-pointer tw-rounded tw-border tw-border-solid tw-border-white/70 tw-bg-transparent tw-px-1.5 tw-py-0.5 tw-text-[11px] tw-text-white"
+              :disabled="handingOff" title="Dừng trợ lý AI, nhắn trực tiếp với người bán" @click="onRequestHuman">🙋 Gặp người bán</button>
       <router-link v-if="conv" :to="{ name: 'messages', query: { c: conv.id } }" class="tw-text-xs tw-text-white tw-underline">Mở trang Tin nhắn</router-link>
       <button type="button" class="tw-cursor-pointer tw-border-0 tw-bg-transparent tw-px-1 tw-text-lg tw-leading-none tw-text-white" aria-label="Đóng" @click="$emit('close')">×</button>
     </header>
+
+    <div v-if="conv?.aiActive" class="tw-bg-violet-50 tw-px-3 tw-py-1 tw-text-[11px] tw-text-violet-700">🤖 Trợ lý AI của shop đang trả lời bạn</div>
+    <div v-else-if="conv?.humanRequested" class="tw-bg-amber-50 tw-px-3 tw-py-1 tw-text-[11px] tw-text-amber-700">🙋 Đã báo người bán, shop sẽ trả lời bạn trực tiếp</div>
 
     <div ref="list" class="tw-flex-1 tw-space-y-2 tw-overflow-y-auto tw-bg-neutral-50 tw-p-3">
       <p v-if="loading" class="tw-text-center tw-text-sm tw-text-neutral-400">Đang tải...</p>
@@ -16,7 +21,7 @@
         <p v-if="!messages.length" class="tw-text-center tw-text-xs tw-text-neutral-400">Hãy hỏi shop về sản phẩm này, shop sẽ trả lời bạn tại đây.</p>
         <div v-for="m in messages" :key="m.id" class="tw-flex" :class="m.senderSide === 'BUYER' ? 'tw-justify-end' : 'tw-justify-start'">
           <div class="tw-max-w-[80%] tw-rounded-lg tw-px-3 tw-py-2 tw-text-sm"
-               :class="m.senderSide === 'BUYER' ? 'tw-bg-primary-light' : 'tw-bg-white tw-shadow-sm'">
+               :class="m.senderSide === 'BUYER' ? 'tw-bg-primary-light' : m.aiReply ? 'tw-bg-violet-50 tw-shadow-sm' : 'tw-bg-white tw-shadow-sm'">
             <router-link v-if="m.product" :to="{ name: 'product-detail', params: { id: m.product.id } }"
                          class="tw-mb-1 tw-flex tw-items-center tw-gap-2 tw-rounded tw-border tw-border-solid tw-border-neutral-200 tw-bg-white tw-p-1.5 tw-text-neutral-800 tw-no-underline">
               <img v-if="m.product.thumbnailUrl" :src="m.product.thumbnailUrl" alt="" class="tw-h-10 tw-w-10 tw-rounded tw-object-cover" />
@@ -28,10 +33,20 @@
             <img v-if="m.imageUrl" :src="m.imageUrl" alt="Ảnh" class="tw-max-h-40 tw-max-w-full tw-rounded" />
             <div v-if="m.order" class="tw-text-xs">Đơn hàng {{ m.order.code }}</div>
             <div v-if="m.content" class="tw-whitespace-pre-wrap tw-break-words">{{ m.content }}</div>
-            <div class="tw-mt-0.5 tw-text-[10px] tw-text-neutral-400">{{ m.autoReply ? 'Tự động · ' : '' }}{{ time(m.createdAt) }}</div>
+            <div class="tw-mt-0.5 tw-text-[10px] tw-text-neutral-400">{{ m.aiReply ? '🤖 Trợ lý AI · ' : m.autoReply ? 'Tự động · ' : '' }}{{ time(m.createdAt) }}</div>
           </div>
         </div>
+        <div v-if="aiTyping" class="tw-flex tw-justify-start">
+          <div class="tw-rounded-lg tw-bg-violet-50 tw-px-3 tw-py-2 tw-text-xs tw-italic tw-text-violet-700">🤖 Trợ lý AI đang trả lời...</div>
+        </div>
       </template>
+    </div>
+
+    <!-- câu hỏi soạn sẵn: one tap sends it -->
+    <div v-if="!loading && !error" class="tw-flex tw-gap-1.5 tw-overflow-x-auto tw-bg-white tw-px-2 tw-pt-2">
+      <button v-for="q in QUESTIONS" :key="q" type="button" :disabled="sending"
+              class="tw-shrink-0 tw-cursor-pointer tw-rounded-full tw-border tw-border-solid tw-border-neutral-300 tw-bg-white tw-px-2.5 tw-py-1 tw-text-[11px] tw-text-neutral-600 hover:tw-border-primary hover:tw-text-primary"
+              @click="text = q; send()">{{ q }}</button>
     </div>
 
     <!-- the product being asked about, sent with the next message -->
@@ -54,7 +69,7 @@
 
 <script setup>
 import { ref, nextTick, onMounted, onBeforeUnmount } from 'vue'
-import { startChat, chatMessages, sendChatMessage, markChatRead } from '../../api/chat'
+import { startChat, getChat, chatMessages, sendChatMessage, markChatRead, requestHuman } from '../../api/chat'
 import { onRealtime, connected } from '../../realtime/socket'
 import { useNotificationStore } from '../../stores/notifications'
 import { extractError } from '../../utils/apiError'
@@ -80,6 +95,27 @@ const store = useNotificationStore()
 let timer = null
 let unlisten = null
 
+const QUESTIONS = ['Sản phẩm này còn hàng không shop?', 'Có những phân loại nào?', 'Bao lâu thì giao tới?', 'Shop có đổi trả không?', 'Mua nhiều có giảm giá không?']
+const aiTyping = ref(false)
+const handingOff = ref(false)
+let typingTimer = null
+
+async function refreshConv() {
+  try { conv.value = (await getChat('buyer', conv.value.id)).data } catch { /* keep the old flags */ }
+}
+async function onRequestHuman() {
+  handingOff.value = true
+  try {
+    conv.value = (await requestHuman(conv.value.id)).data
+    aiTyping.value = false
+    await loadNew()
+  } catch (e) {
+    error.value = extractError(e)
+  } finally {
+    handingOff.value = false
+  }
+}
+
 const time = (t) => (t ? new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '')
 
 async function toBottom() {
@@ -96,6 +132,8 @@ async function loadNew() {
     const fresh = data.filter(m => !known.has(m.id))
     if (!fresh.length) return
     messages.value.push(...fresh)
+    if (fresh.some(m => m.senderSide !== 'BUYER')) { aiTyping.value = false; clearTimeout(typingTimer) }
+    if (fresh.some(m => m.aiReply)) refreshConv()
     if (fresh.some(m => m.senderSide !== 'BUYER')) markChatRead('buyer', conv.value.id).then(() => store.refresh()).catch(() => {})
     toBottom()
   } catch { /* the next event or tick retries */ }
@@ -113,6 +151,12 @@ async function send() {
     messages.value.push(data)
     text.value = ''
     attach.value = false
+    if (conv.value.aiActive && content) {
+      aiTyping.value = true
+      clearTimeout(typingTimer)
+      typingTimer = setTimeout(() => { aiTyping.value = false; loadNew(); refreshConv() }, 20000)
+      setTimeout(loadNew, 4000)
+    }
     toBottom()
   } catch (e) {
     error.value = extractError(e)
@@ -143,6 +187,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   clearInterval(timer)
+  clearTimeout(typingTimer)
   unlisten?.()
 })
 </script>

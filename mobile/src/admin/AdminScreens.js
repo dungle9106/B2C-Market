@@ -842,6 +842,7 @@ export function AdminAccountScreen({ navigation }) {
       {can('SETTINGS') || can('BROADCAST') ? (
         <MenuGroup title="Hệ thống">
           {can('SETTINGS') ? <MenuItem icon="🤖" label="Trí tuệ nhân tạo" hint="Nhà cung cấp, NLU" onPress={go('AdminAi')} /> : null}
+          {can('SETTINGS') ? <MenuItem icon="💳" label="Thanh toán, vận chuyển & email" hint="VNPay, MoMo, ZaloPay, GHN, SMTP" onPress={go('AdminGateways')} /> : null}
           {can('BROADCAST') ? <MenuItem icon="📢" label="Gửi thông báo hàng loạt" hint="Kèm email" onPress={go('AdminBroadcast')} /> : null}
         </MenuGroup>
       ) : null}

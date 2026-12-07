@@ -42,7 +42,7 @@ class ChatbotServiceTest {
         long id = 1;
         for (Object[] p : new Object[][]{{"Điện thoại Realme C35", 3_749_000}, {"Điện thoại iPhone X", 22_499_000},
                 {"Đèn livestream kẹp điện thoại", 374_000}, {"Son thỏi màu đỏ", 324_000}, {"Tai nghe bluetooth chống ồn", 690_000},
-                {"Điện thoại Samsung Galaxy S10", 17_499_000}, {"Sữa tươi tiệt trùng", 30_000}}) {
+                {"Điện thoại Samsung Galaxy S10", 17_499_000}, {"Sữa tươi tiệt trùng", 30_000}, {"Gói gia vị nấu canh chua", 15_000}}) {
             String name = (String) p[0];
             catalogue.add(Product.builder().id(id++).name(name).searchText(TextNormalizer.normalize(name))
                     .price(BigDecimal.valueOf((Integer) p[1])).stock(10).active(true).shop(shop).category(cat).soldCount(0).build());
@@ -67,6 +67,18 @@ class ChatbotServiceTest {
 
     private static List<String> names(ChatbotResponse r) {
         return r.getProducts().stream().map(p -> p.getName()).toList();
+    }
+
+    @Test
+    void howToBuyIsAnsweredWithTheSteps() {
+        for (String q : List.of("tôi muốn đặt hàng", "hướng dẫn cách mua hàng", "làm sao để mua", "cach dat hang the nao")) {
+            ChatbotResponse r = say(q);
+            assertTrue(r.getReply().contains("Cách mua hàng"), q + " -> " + r.getReply());
+            assertTrue(r.getProducts().isEmpty(), q + " -> " + names(r));   // "cách" is not "canh"
+        }
+        // the specific topic still wins over the general guide
+        assertTrue(say("hướng dẫn thanh toán").getReply().startsWith("Thanh toán"));
+        assertTrue(say("hủy đặt hàng").getReply().startsWith("Hủy đơn"));
     }
 
     @Test

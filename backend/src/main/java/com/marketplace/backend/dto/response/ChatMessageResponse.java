@@ -15,6 +15,7 @@ public class ChatMessageResponse {
     private Long conversationId;
     private ChatSide senderSide;
     private boolean autoReply;
+    private boolean aiReply;   // written by the shop's AI assistant
     private String content;
     private String imageUrl;
     private ProductCard product;
@@ -45,6 +46,7 @@ public class ChatMessageResponse {
         r.setConversationId(m.getConversation().getId());
         r.setSenderSide(m.getSenderSide());
         r.setAutoReply(m.isAutoReply());
+        r.setAiReply(m.isAiReply());
         r.setContent(m.getContent());
         r.setImageUrl(m.getImageUrl());
         r.setCreatedAt(m.getCreatedAt());

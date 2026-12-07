@@ -93,9 +93,32 @@
 
         <div class="actions">
           <span v-if="test" class="test" :class="test.ok ? 'ok' : 'bad'">{{ test.ok ? '✓' : '✗' }} {{ test.message }}<template v-if="test.latencyMs"> · {{ test.latencyMs }} ms</template></span>
+          <!-- the save result next to this button (it used to show only under the budget section, far below) -->
+          <span v-if="saved === 'connection' && msg" class="ok">{{ msg }}</span>
+          <span v-if="saved === 'connection' && error" class="bad">{{ error }}</span>
           <button type="button" class="btn sm ghost" :disabled="testing" @click="runTest">{{ testing ? 'Đang kiểm tra...' : 'Kiểm tra kết nối' }}</button>
-          <button type="button" class="btn sm" :disabled="saving" @click="saveConnection">Lưu cấu hình</button>
+          <button type="button" class="btn sm" :disabled="saving" @click="saveConnection">{{ saving && saved === 'connection' ? 'Đang lưu...' : 'Lưu cấu hình' }}</button>
         </div>
+      </section>
+
+      <!-- the shops' chat AI assistant (ShopChatAi): switched on/off for every shop at once -->
+      <section v-if="shopAi" class="sc-card">
+        <div class="sc-card-head"><h2 class="sc-card-title">Trợ Lý AI Chat Cho Các Shop</h2></div>
+        <p class="tw-m-0 tw-text-sm tw-text-neutral-600">
+          Đang bật ở <b>{{ shopAi.enabledShops }}</b> / {{ shopAi.totalShops }} shop<template v-if="shopAi.awayShops"> ({{ shopAi.awayShops }} shop chỉ trả lời ngoài giờ)</template>.
+          Trợ lý trả lời khách dựa trên sản phẩm, tồn kho, chính sách và đơn hàng của khách; khách bấm "Gặp người bán" là chuyển cho người bán.
+        </p>
+        <p v-if="!shopAi.aiProviderReady" class="tw-mb-0 tw-mt-2 tw-text-sm tw-text-amber-700">Chưa cấu hình API key ở trên nên trợ lý chỉ trả lời được câu hỏi cơ bản.</p>
+        <div class="tw-mt-3 tw-flex tw-flex-wrap tw-items-center tw-gap-3 tw-text-sm">
+          <label class="tw-flex tw-items-center tw-gap-1"><input v-model="shopAiMode" type="radio" value="ALWAYS" /> Luôn trả lời</label>
+          <label class="tw-flex tw-items-center tw-gap-1"><input v-model="shopAiMode" type="radio" value="AWAY" /> Chỉ ngoài giờ làm việc của shop</label>
+          <span class="tw-ml-auto"></span>
+          <span v-if="shopAiMsg" :class="shopAiOk ? 'tw-text-green-700' : 'tw-text-red-600'">{{ shopAiMsg }}</span>
+          <button type="button" class="btn sm ghost" :disabled="shopAiBusy || !shopAi.enabledShops" @click="applyShopAi(false)">Tắt cho tất cả shop</button>
+          <button type="button" class="btn sm" :disabled="shopAiBusy" @click="applyShopAi(true)">{{ shopAiBusy ? 'Đang áp dụng...' : 'Bật cho tất cả shop' }}</button>
+        </div>
+        <p class="tw-mb-0 tw-mt-2 tw-text-xs tw-text-neutral-400">Shop vẫn tự tắt hoặc đổi chế độ được trong Kênh Người Bán → Tin Nhắn Tự Động.
+          Shop chưa đặt giờ làm việc thì "chỉ ngoài giờ" được tính là luôn trả lời.</p>
       </section>
 
       <!-- review classification model (FastAPI service, folder review-ai-service/) -->
@@ -226,8 +249,8 @@
           </tbody>
         </table>
         <div class="actions">
-          <span v-if="msg" class="ok">{{ msg }}</span>
-          <span v-if="error" class="bad">{{ error }}</span>
+          <span v-if="saved !== 'connection' && msg" class="ok">{{ msg }}</span>
+          <span v-if="saved !== 'connection' && error" class="bad">{{ error }}</span>
           <button type="button" class="btn sm" :disabled="saving" @click="saveBudget">Lưu ngân sách & bảng giá</button>
         </div>
       </section>
@@ -309,7 +332,7 @@
 import { ref, computed, onMounted } from 'vue'
 import TrendChart from '../../components/analytics/TrendChart.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
-import { aiConfig, saveAiConfig, testAi, aiUsage, aiCalls, aiEmbeddings, reindexEmbeddings, imageIndexStatus, reindexImageIndex, nluStatus, setNluMode } from '../../api/admin'
+import { aiConfig, saveAiConfig, testAi, aiUsage, aiCalls, aiEmbeddings, reindexEmbeddings, imageIndexStatus, reindexImageIndex, nluStatus, setNluMode, shopChatAi, applyShopChatAi } from '../../api/admin'
 import { reviewAiStatus, trainReviewAi } from '../../api/reviewHub'
 import { isoDate, daysAgo } from '../../composables/useAnalyticsRange'
 import { formatVnd, formatDateTime } from '../../utils/format'
@@ -350,7 +373,10 @@ function fill(c) {
     budgetUsd: c.budgetUsd ?? '', alertPercent: c.alertPercent, hardStop: c.hardStop, usdRate: c.usdRate, pricing }
 }
 
-async function save(body, okText) {
+// which section's button saved last: its result is shown next to it
+const saved = ref('')
+async function save(body, okText, where = 'budget') {
+  saved.value = where
   saving.value = true
   error.value = ''
   msg.value = ''
@@ -378,9 +404,9 @@ function saveConnection() {
     if (f.openaiKey) body.openaiKey = f.openaiKey
     if (f.hfToken) body.hfToken = f.hfToken
   }
-  save(body)
+  save(body, 'Đã lưu cấu hình ✓', 'connection')
 }
-const clearKey = (field) => confirm('Xóa key đã lưu? Hệ thống sẽ dùng biến môi trường (nếu có).') && save({ [field]: true })
+const clearKey = (field) => confirm('Xóa key đã lưu? Hệ thống sẽ dùng biến môi trường (nếu có).') && save({ [field]: true }, 'Đã xóa key ✓', 'connection')
 const saveBudget = () => save({ budgetUsd: form.value.budgetUsd === '' ? null : form.value.budgetUsd, alertPercent: form.value.alertPercent,
   hardStop: form.value.hardStop, usdRate: form.value.usdRate, pricing: form.value.pricing }, 'Đã lưu ✓')
 
@@ -414,6 +440,7 @@ async function train() {
     trainMsg.value = `Đã huấn luyện trên ${data.samples} đánh giá` + (data.metrics?.issuesMicroF1 != null ? `, F1 = ${data.metrics.issuesMicroF1}` : '')
     loadRai()
     loadNlu()
+    loadShopAi()
   } catch (e) {
     trainOk.value = false
     trainMsg.value = extractError(e)
@@ -455,6 +482,32 @@ const SETS = { test_seen: 'Sản phẩm mới', test_unseen: 'Cách viết chưa
 const policyName = (p) => POLICY[p] || p
 const setName = (k) => SETS[k] || k
 const pctN = (v) => (v * 100).toFixed(1) + '%'
+// ---- the shops' chat AI assistant ----
+const shopAi = ref(null)
+const shopAiMode = ref('ALWAYS')
+const shopAiBusy = ref(false)
+const shopAiMsg = ref('')
+const shopAiOk = ref(true)
+async function loadShopAi() {
+  try { shopAi.value = (await shopChatAi()).data } catch { /* section hidden */ }
+}
+async function applyShopAi(enabled) {
+  const what = enabled ? `BẬT trợ lý AI chat cho tất cả ${shopAi.value.totalShops} shop` : 'TẮT trợ lý AI chat ở tất cả shop'
+  if (!confirm(`Xác nhận ${what}?`)) return
+  shopAiBusy.value = true
+  shopAiMsg.value = ''
+  try {
+    shopAi.value = (await applyShopChatAi({ enabled, mode: shopAiMode.value })).data
+    shopAiOk.value = true
+    shopAiMsg.value = enabled ? `Đã bật cho ${shopAi.value.enabledShops} shop ✓` : 'Đã tắt cho tất cả shop ✓'
+  } catch (e) {
+    shopAiOk.value = false
+    shopAiMsg.value = extractError(e)
+  } finally {
+    shopAiBusy.value = false
+  }
+}
+
 async function loadNlu() {
   try { nlu.value = (await nluStatus()).data } catch { nlu.value = null }
 }
@@ -471,6 +524,7 @@ onMounted(async () => {
     loadImg()
     loadRai()
     loadNlu()
+    loadShopAi()
   } catch (e) {
     error.value = extractError(e)
   }

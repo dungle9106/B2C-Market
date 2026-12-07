@@ -1,9 +1,12 @@
 // Buyer <-> shop chat. side = 'buyer' (/api/buyer/chats) or 'seller' (/api/seller/chats, the shop inbox)
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { FlatList, KeyboardAvoidingView, Pressable, RefreshControl, Text, TextInput, View } from 'react-native'
+import { FlatList, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native'
 import { get, post, errorText } from '../api'
 import { formatDateTime, formatVnd } from '../format'
 import { BottomBar, Button, C, Empty, Img, Loading, Row, styles, useLoad } from '../ui'
+
+// "câu hỏi soạn sẵn": one tap sends it; the shop's AI assistant (if on) answers at once
+const BUYER_QUESTIONS = ['Sản phẩm còn hàng không shop?', 'Có những phân loại nào?', 'Bao lâu thì giao tới?', 'Shop có đổi trả không?', 'Shop đang có mã giảm giá nào?', 'Đơn hàng của tôi đến đâu rồi?']
 
 const base = (side) => (side === 'seller' ? '/seller/chats' : '/buyer/chats')
 
@@ -30,6 +33,7 @@ export function ChatListScreen({ navigation, side }) {
                     </Row>
                     <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
                       <Text numberOfLines={1} style={[styles.muted, { flex: 1 }]}>{c.lastMessage || 'Bắt đầu trò chuyện'}</Text>
+                      {side === 'seller' && c.humanRequested ? <Text style={{ color: C.danger, fontSize: 11, marginRight: 6 }}>Cần người bán</Text> : null}
                       {c.unread ? <Text style={{ backgroundColor: C.primary, color: 'white', fontSize: 11, borderRadius: 9, paddingHorizontal: 6, overflow: 'hidden' }}>{c.unread}</Text> : null}
                     </Row>
                   </View>
@@ -45,6 +49,12 @@ export function ChatThreadScreen({ route, side }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const last = useRef(0)
+  const [conv, setConv] = useState(null)
+  const [typing, setTyping] = useState(false)
+  const typingTimer = useRef(null)
+
+  const loadConv = useCallback(() => get(`${base(side)}/${id}`).then(setConv).catch(() => {}), [id, side])
+  useEffect(() => { loadConv(); return () => clearTimeout(typingTimer.current) }, [loadConv])
 
   const poll = useCallback(async () => {
     try {
@@ -52,6 +62,9 @@ export function ChatThreadScreen({ route, side }) {
       if (fresh.length) {
         last.current = fresh[fresh.length - 1].id
         setMessages(m => [...(m || []), ...fresh])
+        const other = side === 'seller' ? 'BUYER' : 'SHOP'
+        if (fresh.some(m => m.senderSide === other)) setTyping(false)
+        if (fresh.some(m => m.aiReply) || (side === 'seller' && fresh.some(m => m.senderSide === other))) loadConv()
         post(`${base(side)}/${id}/read`).catch(() => {})
       } else {
         setMessages(m => m || [])
@@ -59,7 +72,7 @@ export function ChatThreadScreen({ route, side }) {
     } catch (e) {
       setError(errorText(e))
     }
-  }, [id, side])
+  }, [id, side, loadConv])
 
   useEffect(() => {
     poll()
@@ -73,6 +86,12 @@ export function ChatThreadScreen({ route, side }) {
     try {
       await post(`${base(side)}/${id}/messages`, { content })
       setText('')
+      if (side === 'buyer' && conv?.aiActive) {
+        setTyping(true)
+        clearTimeout(typingTimer.current)
+        typingTimer.current = setTimeout(() => setTyping(false), 20000)
+      }
+      if (side === 'seller') loadConv()
       await poll()
     } catch (e) {
       setError(errorText(e))
@@ -94,17 +113,44 @@ export function ChatThreadScreen({ route, side }) {
     }
   }
 
+  // buyer: stop the assistant and talk to a person; seller: let the assistant answer again
+  async function handoff(path) {
+    setBusy(true)
+    try {
+      setConv(await post(path))
+      setTyping(false)
+      await poll()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const banner = side === 'buyer'
+    ? (conv?.aiActive ? { text: '🤖 Trợ lý AI của shop đang trả lời bạn', action: '🙋 Gặp người bán', path: `/buyer/chats/${id}/handoff` }
+      : conv?.humanRequested ? { text: '🙋 Đã báo người bán, shop sẽ trả lời bạn trực tiếp', human: true } : null)
+    : (conv?.humanRequested ? { text: '🙋 Khách muốn gặp người bán, trợ lý AI đã dừng', action: 'Để AI trả lời tiếp', path: `/seller/chats/${id}/ai/resume`, human: true }
+      : conv?.aiPaused ? { text: '🤖 Trợ lý AI tạm dừng vì bạn vừa trả lời', action: 'Bật lại', path: `/seller/chats/${id}/ai/resume` }
+      : conv?.aiActive ? { text: '🤖 Trợ lý AI đang trả lời khách này' } : null)
+
   if (!messages) return error ? <Empty error={error} /> : <Loading />
-  const mine = side === 'seller' ? 'SELLER' : 'BUYER'
+  const mine = side === 'seller' ? 'SHOP' : 'BUYER'
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.page} keyboardVerticalOffset={90}>
+      {banner ? (
+        <Row style={{ backgroundColor: banner.human ? '#fff4e5' : '#f3f0ff', paddingHorizontal: 12, paddingVertical: 8, gap: 8 }}>
+          <Text style={{ flex: 1, fontSize: 12, color: banner.human ? '#a35a00' : '#4b3fa8' }}>{banner.text}</Text>
+          {banner.action ? <Button title={banner.action} kind="ghost" small onPress={() => handoff(banner.path)} disabled={busy} /> : null}
+        </Row>
+      ) : null}
       <FlatList data={[...messages].reverse()} inverted keyExtractor={m => String(m.id)} contentContainerStyle={{ padding: 12 }}
                 renderItem={({ item: m }) => {
                   const own = m.senderSide === mine
                   return (
                     <View style={{ alignItems: own ? 'flex-end' : 'flex-start', marginVertical: 4 }}>
-                      <View style={{ maxWidth: '80%', backgroundColor: own ? '#ffe9e2' : 'white', borderRadius: 8, padding: 10 }}>
-                        {m.autoReply ? <Text style={{ fontSize: 10, color: C.muted }}>Tự động trả lời</Text> : null}
+                      <View style={{ maxWidth: '80%', backgroundColor: own ? '#ffe9e2' : m.aiReply ? '#f3f0ff' : 'white', borderRadius: 8, padding: 10 }}>
+                        {m.aiReply ? <Text style={{ fontSize: 10, color: '#6b5bd2' }}>🤖 Trợ lý AI</Text> : m.autoReply ? <Text style={{ fontSize: 10, color: C.muted }}>Tự động trả lời</Text> : null}
                         {m.content ? <Text style={{ fontSize: 15 }}>{m.content}</Text> : null}
                         {m.imageUrl ? <Img uri={m.imageUrl} style={{ width: 180, height: 180, marginTop: 4 }} /> : null}
                         {m.product ? (
@@ -122,7 +168,19 @@ export function ChatThreadScreen({ route, side }) {
                     </View>
                   )
                 }} />
+      {typing ? <Text style={{ color: '#6b5bd2', fontStyle: 'italic', fontSize: 12, paddingHorizontal: 12, paddingBottom: 4 }}>🤖 Trợ lý AI đang trả lời...</Text> : null}
       {error ? <Text style={{ color: C.danger, paddingHorizontal: 12 }}>{error}</Text> : null}
+      {side === 'buyer' ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+                    style={{ flexGrow: 0, backgroundColor: 'white' }} contentContainerStyle={{ gap: 6, paddingHorizontal: 10, paddingTop: 8 }}>
+          {BUYER_QUESTIONS.map(q => (
+            <Pressable key={q} disabled={busy} onPress={() => send(q)}
+                       style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
+              <Text style={{ fontSize: 12, color: C.muted }}>{q}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       <BottomBar>
         {side === 'seller' ? <Button title="✨ AI" kind="ghost" small onPress={suggest} disabled={busy} /> : null}
         <TextInput value={text} onChangeText={setText} placeholder="Nhập tin nhắn..." multiline

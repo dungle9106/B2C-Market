@@ -17,13 +17,44 @@ public class PaymentController {
     private final PaymentService paymentService;
     private final com.marketplace.backend.service.VnpayService vnpay;
     private final WalletTopUpService topUpService;
+    private final com.marketplace.backend.service.EWalletGatewayService wallets;
 
     // ---- VNPay (real gateway) ----
 
     // which real gateways checkout may offer (public)
     @GetMapping("/methods")
     public ResponseEntity<Map<String, Object>> methods() {
-        return ResponseEntity.ok(Map.of("vnpay", vnpay.available()));
+        return ResponseEntity.ok(Map.of("vnpay", vnpay.available(),
+                "momo", wallets.available(com.marketplace.backend.service.EWalletGatewayService.MOMO),
+                "zalopay", wallets.available(com.marketplace.backend.service.EWalletGatewayService.ZALOPAY)));
+    }
+
+    // ---- MoMo / ZaloPay (real gateways, sandbox or production) ----
+
+    // the wallet's payment page for this checkout
+    @PostMapping("/{checkoutCode}/wallet")
+    public ResponseEntity<Map<String, Object>> walletUrl(@PathVariable String checkoutCode) {
+        return ResponseEntity.ok(wallets.payUrl(checkoutCode));
+    }
+
+    // back from the wallet: ask the gateway, then the checkout as it now is
+    @PostMapping("/{checkoutCode}/wallet/check")
+    public ResponseEntity<Map<String, Object>> walletCheck(@PathVariable String checkoutCode) {
+        wallets.check(checkoutCode);
+        return ResponseEntity.ok(paymentService.get(checkoutCode));
+    }
+
+    // MoMo's server-to-server confirmation (public; MoMo expects 204)
+    @PostMapping("/momo/ipn")
+    public ResponseEntity<Void> momoIpn(@RequestBody Map<String, Object> body) {
+        wallets.momoIpn(body);
+        return ResponseEntity.noContent().build();
+    }
+
+    // ZaloPay's server-to-server confirmation (public; answers {return_code, return_message})
+    @PostMapping("/zalopay/callback")
+    public ResponseEntity<Map<String, Object>> zaloCallback(@RequestBody Map<String, Object> body) {
+        return ResponseEntity.ok(wallets.zaloCallback(body));
     }
 
     // the signed VNPay URL to send the buyer to

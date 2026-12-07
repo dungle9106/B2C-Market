@@ -56,6 +56,22 @@ export function PaymentScreen({ route, navigation }) {
       setBusy(false)
     }
   }
+  // MoMo / ZaloPay (sandbox): open the wallet's page; back in the app, the server asks the gateway
+  const wallet = async () => {
+    setBusy(true)
+    try {
+      await Linking.openURL((await post(`/payments/${code}/wallet`)).url)
+    } catch (e) {
+      Alert.alert('Không mở được ' + brand.name, errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const check = () => run(async () => {
+    const r = await post(`/payments/${code}/wallet/check`)
+    if (r.status === 'AWAITING_PAYMENT' && !r.gatewayMessage) Alert.alert('Chưa nhận được kết quả', 'Nếu bạn đã thanh toán, vui lòng thử lại sau ít phút.')
+    return r
+  })
   const setC = (k, f) => (v) => setCard(c => ({ ...c, [k]: f ? f(v) : v }))
   const digits = (v) => v.replace(/\D/g, '').slice(0, 19).replace(/(\d{4})(?=\d)/g, '$1 ')
   const expiry = (v) => { const d = v.replace(/\D/g, '').slice(0, 4); return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }
@@ -63,7 +79,7 @@ export function PaymentScreen({ route, navigation }) {
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 30 }} keyboardShouldPersistTaps="handled">
       <Text style={{ backgroundColor: pay.method === 'VNPAY' ? '#e8f1fb' : '#fff8e1', color: pay.method === 'VNPAY' ? '#005baa' : '#b26a00', padding: 10, fontSize: 12, textAlign: 'center' }}>
-        {pay.method === 'VNPAY' ? 'Thanh toán an toàn qua cổng VNPay, Shoppi không lưu thông tin thẻ' : 'MÔI TRƯỜNG THỬ NGHIỆM: không nhập thẻ thật, không có tiền thật bị trừ'}
+        {pay.method === 'VNPAY' ? 'Thanh toán an toàn qua cổng VNPay, Shoppi không lưu thông tin thẻ' : pay.gateway ? `Thanh toán qua cổng ${brand.name} (sandbox), Shoppi không lưu thông tin thanh toán` : 'MÔI TRƯỜNG THỬ NGHIỆM: không nhập thẻ thật, không có tiền thật bị trừ'}
       </Text>
       <View style={styles.card}>
         <Row style={{ gap: 10 }}>
@@ -106,6 +122,13 @@ export function PaymentScreen({ route, navigation }) {
               {pay.gatewayMessage ? <Text style={[styles.muted, { marginTop: 6 }]}>Lần thử trước: {pay.gatewayMessage}</Text> : null}
               <Button title={busy ? 'Đang chuyển...' : 'Thanh toán qua VNPay'} disabled={busy} onPress={vnpay} style={{ marginTop: 12 }} />
               <Button title="Tôi đã thanh toán, kiểm tra lại" kind="ghost" onPress={reload} style={{ marginTop: 8 }} />
+            </>
+          ) : pay.method === 'E_WALLET' && pay.gateway ? (
+            <>
+              <Text>Bạn sẽ được chuyển sang trang <Text style={{ fontWeight: '600' }}>{brand.name}</Text> (môi trường sandbox) để thanh toán. Thanh toán xong quay lại app và bấm kiểm tra.</Text>
+              {pay.gatewayMessage ? <Text style={[styles.muted, { marginTop: 6 }]}>Lần thử trước: {pay.gatewayMessage}</Text> : null}
+              <Button title={busy ? 'Đang chuyển...' : 'Thanh toán qua ' + brand.name} disabled={busy} onPress={wallet} style={{ marginTop: 12 }} />
+              <Button title="Tôi đã thanh toán, kiểm tra lại" kind="ghost" disabled={busy} onPress={check} style={{ marginTop: 8 }} />
             </>
           ) : pay.method === 'E_WALLET' ? (
             <>

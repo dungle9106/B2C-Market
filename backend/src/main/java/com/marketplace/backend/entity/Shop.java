@@ -133,6 +133,20 @@ public class Shop {
     @Column(length = 5)
     private String chatHoursEnd;
 
+    // ==== chat: the shop's AI assistant answers buyers from the shop's own data (ShopChatAi) ====
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean chatAiEnabled = false;
+
+    // ALWAYS: every message (until a person takes over); AWAY: only outside chatHoursStart-chatHoursEnd
+    @Builder.Default
+    @Column(nullable = false, length = 10, columnDefinition = "varchar(10) default 'ALWAYS'")
+    private String chatAiMode = "ALWAYS";
+
+    // the seller's notes for the assistant ("không hứa giao trong ngày", "shop nghỉ chủ nhật")
+    @Column(length = 500)
+    private String chatAiNote;
+
     // the default reply templates are created once; after that the shop owns the list (may empty it)
     @Builder.Default
     @Column(nullable = false, columnDefinition = "boolean default false")
