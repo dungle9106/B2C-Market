@@ -36,6 +36,9 @@
               <input v-model.trim="form.phone" type="tel" placeholder="Số điện thoại (tùy chọn)" autocomplete="tel" />
               <PasswordInput v-model="form.password" placeholder="Mật khẩu (ít nhất 8 ký tự, gồm chữ và số)" autocomplete="new-password" />
               <PasswordInput v-model="form.confirmPassword" placeholder="Nhập lại mật khẩu" autocomplete="new-password" />
+              <input v-model.trim="form.referralCode" placeholder="Mã giới thiệu (tùy chọn)" maxlength="16" @blur="checkReferral" />
+              <p v-if="referral" class="ref-ok">🎁 Được mời bởi <strong>{{ referral.inviter }}</strong> — nhận {{ Number(referral.inviteeCoins).toLocaleString('vi-VN') }} Xu khi đơn đầu tiên hoàn thành</p>
+              <p v-else-if="referralError" class="ref-bad">{{ referralError }}</p>
             </template>
 
             <p v-if="error" class="error">{{ error }}</p>
@@ -75,6 +78,7 @@
         </section>
       </div>
     </main>
+    <SliderCaptcha ref="captcha" />
   </div>
 </template>
 
@@ -86,11 +90,14 @@ import AuthHeader from '../components/auth/AuthHeader.vue'
 import PasswordInput from '../components/auth/PasswordInput.vue'
 import SocialLoginButtons from '../components/auth/SocialLoginButtons.vue'
 import TwoFactorStep from '../components/auth/TwoFactorStep.vue'
+import SliderCaptcha from '../components/auth/SliderCaptcha.vue'
 import { validateLogin, validateRegister, extractError, homeForRole } from '../utils/authForm'
+import { lookupReferral } from '../api/auth'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const captcha = ref(null)   // slider puzzle shown before an account is created
 
 const isLogin = computed(() => route.meta.mode === 'login')
 const redirectQuery = computed(() => (route.query.redirect ? { redirect: route.query.redirect } : {}))
@@ -98,7 +105,7 @@ const loading = ref(false)
 // OAuth2RedirectView sends failed Google logins back here with ?error=...
 const error = ref(route.query.error || '')
 
-const emptyForm = () => ({ email: '', password: '', confirmPassword: '', fullName: '', phone: '' })
+const emptyForm = () => ({ email: '', password: '', confirmPassword: '', fullName: '', phone: '', referralCode: String(route.query.ref || '').toUpperCase() })
 const form = ref(emptyForm())
 // set when the account uses two-step verification: the form is replaced by the code step
 const challenge = ref(route.query.challenge || null)
@@ -115,6 +122,23 @@ watch(() => route.meta.mode, () => {
   form.value = emptyForm()
 })
 
+// "Mời bạn bè": the code comes from the invite link (?ref=) or is typed; show whose it is
+const referral = ref(null)
+const referralError = ref('')
+async function checkReferral() {
+  const code = (form.value.referralCode || '').toUpperCase()
+  form.value.referralCode = code
+  referral.value = null
+  referralError.value = ''
+  if (!code) return
+  try {
+    referral.value = (await lookupReferral(code)).data
+  } catch {
+    referralError.value = 'Mã giới thiệu không tồn tại'
+  }
+}
+if (route.query.ref) checkReferral()
+
 function afterLogin() {
   router.push(route.query.redirect || homeForRole(auth))
 }
@@ -122,6 +146,10 @@ function afterLogin() {
 async function onSubmit() {
   error.value = isLogin.value ? validateLogin(form.value) : validateRegister(form.value)
   if (error.value) return
+  let captchaToken = null
+  if (!isLogin.value) {
+    try { captchaToken = await captcha.value.ask() } catch { return }   // closed: stay on the form
+  }
 
   loading.value = true
   try {
@@ -133,7 +161,7 @@ async function onSubmit() {
       }
     } else {
       const { confirmPassword, ...payload } = form.value
-      await auth.register({ ...payload, phone: payload.phone || null })
+      await auth.register({ ...payload, phone: payload.phone || null, referralCode: payload.referralCode || null, captchaToken })
     }
     afterLogin()
   } catch (e) {
@@ -175,4 +203,6 @@ async function onSubmit() {
 @media (max-width: 900px) {
   .promo { display: none; }
 }
+.ref-ok { font-size: 13px; color: #0a7d3b; margin: -4px 0 8px; }
+.ref-bad { font-size: 13px; color: #d33; margin: -4px 0 8px; }
 </style>

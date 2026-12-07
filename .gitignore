@@ -17,6 +17,8 @@ frontend/vite.e2e.config.js
 # review AI service
 review-ai-service/.venv/
 review-ai-service/models/
+# public datasets downloaded by train_from_db.py (sentiment experiment)
+review-ai-service/data/public/
 __pycache__/
 
 # local Spring Boot settings of one computer

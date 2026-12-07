@@ -114,6 +114,26 @@ public class Product {
     @Column(length = 1000)
     private String videoUrl;
 
+    // "Mua nhiều giảm giá": price tiers by quantity, lowest quantity first (WholesaleTier)
+    @ElementCollection
+    @CollectionTable(name = "product_wholesale_tiers", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderColumn(name = "position")
+    @Builder.Default
+    private List<WholesaleTier> wholesaleTiers = new ArrayList<>();
+
+    // "Thông số kỹ thuật": key -> value (service.spec.SpecCatalog), numbers in the field's unit
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    @Builder.Default
+    private java.util.Map<String, String> specs = new java.util.LinkedHashMap<>();
+
+    // "Hàng đặt trước": the shop needs preOrderDays (7-30) before handing the parcel to the carrier
+    @Builder.Default
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean preOrder = false;
+
+    private Integer preOrderDays;
+
     // column defaults so ddl-auto=update can add these to a table that already has rows
     @Builder.Default
     @Column(nullable = false, columnDefinition = "boolean default false")
@@ -198,6 +218,37 @@ public class Product {
             unit = unit.add(variant.getExtraPrice());
         }
         return unit;
+    }
+
+    /**
+     * The unit price when quantity units of this product (all variants together) are bought in one order:
+     * the best wholesale tier reached replaces the base price. A running flash sale wins (no tier on top of it).
+     */
+    public BigDecimal unitPriceFor(ProductVariant variant, int quantity) {
+        WholesaleTier tier = isFlashSaleActive() ? null : wholesaleTierFor(quantity);
+        if (tier == null) return unitPriceFor(variant);
+        BigDecimal unit = tier.getPrice();
+        if (variant != null && variant.getExtraPrice() != null) unit = unit.add(variant.getExtraPrice());
+        return unit;
+    }
+
+    /** The highest tier whose minimum quantity is reached, or null. */
+    public WholesaleTier wholesaleTierFor(int quantity) {
+        WholesaleTier best = null;
+        for (WholesaleTier t : wholesaleTiers) {
+            if (t.getMinQty() != null && quantity >= t.getMinQty() && (best == null || t.getMinQty() > best.getMinQty())) best = t;
+        }
+        return best;
+    }
+
+    /** The next tier above quantity (to tell the buyer "mua thêm N để được giá X"), or null. */
+    public WholesaleTier nextWholesaleTier(int quantity) {
+        if (isFlashSaleActive()) return null;
+        WholesaleTier next = null;
+        for (WholesaleTier t : wholesaleTiers) {
+            if (t.getMinQty() != null && t.getMinQty() > quantity && (next == null || t.getMinQty() < next.getMinQty())) next = t;
+        }
+        return next;
     }
 
     // price shown crossed out: the list price, or the regular price during a flash sale

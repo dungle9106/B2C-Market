@@ -58,6 +58,7 @@
         <p v-if="step < 3" class="back"><router-link :to="{ name: loginRoute }">‹ Quay lại đăng nhập</router-link></p>
       </section>
     </main>
+    <SliderCaptcha ref="captcha" />
   </div>
 </template>
 
@@ -67,6 +68,7 @@ import { useRoute } from 'vue-router'
 import AuthHeader from '../components/auth/AuthHeader.vue'
 import PasswordInput from '../components/auth/PasswordInput.vue'
 import { forgotPassword, verifyResetCode, resetPassword } from '../api/auth'
+import SliderCaptcha from '../components/auth/SliderCaptcha.vue'
 import { useAuthStore } from '../stores/auth'
 import { extractError } from '../utils/apiError'
 import { passwordProblem } from '../utils/authForm'
@@ -85,6 +87,7 @@ const error = ref('')
 const wait = ref(0)
 const codeInput = ref(null)
 let timer = null
+const captcha = ref(null)   // slider puzzle before each e-mail (sending and re-sending the code)
 
 async function run(fn) {
   loading.value = true
@@ -104,10 +107,12 @@ function countdown() {
   timer = setInterval(() => { if (--wait.value <= 0) clearInterval(timer) }, 1000)
 }
 
-function send() {
+async function send() {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value)) return (error.value = 'Email không hợp lệ')
+  let captchaToken
+  try { captchaToken = await captcha.value.ask() } catch { return }   // closed: nothing sent
   return run(async () => {
-    await forgotPassword(email.value)
+    await forgotPassword(email.value, captchaToken)
     code.value = ''
     step.value = 1
     countdown()

@@ -1,7 +1,7 @@
 """Train Shoppi's AI models straight from the database, in Python, on every product of every category.
 
     python train_from_db.py              all three models
-    python train_from_db.py reco         only the recommendation model (or: churn, fraud, reviews, vision; several allowed)
+    python train_from_db.py reco         only the recommendation model (or: churn, fraud, reviews, sentiment, vision, nlu, specs; several allowed)
 
 What it does, for each model:
   1. reads the history from PostgreSQL (orders, views, carts, likes, reviews, logins...)
@@ -12,8 +12,12 @@ What it does, for each model:
 
 The recommendation model is also scored per industry (top-level category: Điện tử, Thời trang, Mỹ phẩm...).
 The review classifier (issues + sentiment) is tested on hand-written reviews against the keyword rules (lexicon).
+Sentiment experiment (sentiment): Naive Bayes / logistic regression / linear SVM against the lexicon on 32 000 real
+Vietnamese product reviews (public dataset, downloaded once into data/public/), with a confusion matrix (app/sentiment_bench.py).
 Computer vision: the category of a product photo, MobileNetV2 features + logistic regression, against colour matching;
 and image search (a product's other photos searched among every cover image), MobileNetV2 against colour matching.
+Language (nlu, specs): understanding buyers' questions (category, specs, price, needs) and reading the specs of
+product descriptions, against the backend's rules (app/nlu.py); also writes ai-finetune/data/*.jsonl for the LLM notebook.
 
 Needs:    pip install -r requirements-train.txt (psycopg, matplotlib on top of the service libraries)
 Database: PGHOST (127.0.0.1), PGPORT (5433), PGUSER (postgres), PGPASSWORD (123456), PGDATABASE (marketplace).
@@ -37,7 +41,7 @@ from psycopg.rows import dict_row
 from sklearn.metrics import f1_score, roc_curve
 from sklearn.preprocessing import MultiLabelBinarizer
 
-from app import lexicon, model as review_model, recommender, review_data, tabular
+from app import lexicon, model as review_model, recommender, review_data, sentiment_bench, tabular
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORTS = os.path.join(HERE, "reports")
@@ -115,7 +119,26 @@ def train_reco(db):
         print(f"  {name[:30]:30}{v['n']:>6}{v['model']:>9.3f}{v['rule']:>7.3f}")
 
     chart_reco(table, by, per_industry)
-    return {"info": info, "byIndustry": by, "products": dict(per_industry)}
+
+    # for the report: Precision/Recall@10 with several hidden products, cold start, matrix factorisation (SVD)
+    bench = recommender.benchmark(interactions, [{"id": i["id"], "category": i["category"], "parent": i["parent"]} for i in items], info["params"])
+    if bench:
+        names = (("popular", "Bán chạy nhất"), ("sameCategory", "Cùng danh mục"), ("svd", f"SVD ({bench['svdFactors']} chiều)"), ("model", "MÔ HÌNH"))
+        print(f"\nPhân rã ma trận SVD (số chiều chọn trên validation: {bench['svdFactors']}): "
+              f"HitRate@10 {bench['svd']['hitRate']:.3f}, NDCG@10 {bench['svd']['ndcg']:.3f}")
+        mn = bench.get("many")
+        if mn:
+            print(f"\nGiấu 30% sản phẩm cuối của {mn['users']} người mua (trung bình {mn['avgHeldOut']} sản phẩm/người):")
+            print(f"  {'Cách gợi ý':26}{'Precision@10':>13}{'Recall@10':>10}{'NDCG@10':>9}{'HitRate@10':>11}")
+            for k, name in names:
+                v = mn[k]
+                print(f"  {name:26}{v['precision']:>13.3f}{v['recall']:>10.3f}{v['ndcg']:>9.3f}{v['hitRate']:>11.3f}")
+        print("\nNgười mua mới (chỉ giữ n sản phẩm gần nhất trong lịch sử), NDCG@10:")
+        print(f"  {'n':>3}{'Người':>7}" + "".join(f"{name:>22}" for _, name in names))
+        for c in bench["coldStart"]:
+            print(f"  {c['history']:>3}{c['users']:>7}" + "".join(f"{c[k]['ndcg']:>22.3f}" for k, _ in names))
+        chart_reco_eval(bench)
+    return {"info": info, "byIndustry": by, "products": dict(per_industry), "bench": bench}
 
 
 def by_industry(interactions, items, params, industry):
@@ -161,6 +184,32 @@ def chart_reco(table, by, per_industry):
     ax[1].legend()
     fig.suptitle(f"Mô hình gợi ý: {sum(per_industry.values())} sản phẩm, {len(per_industry)} ngành hàng")
     save(fig, "reco.png")
+
+
+def chart_reco_eval(bench):
+    keys = (("popular", "Bán chạy nhất", "#bbbbbb"), ("sameCategory", "Cùng danh mục", "#8c8c8c"),
+            ("svd", f"SVD ({bench['svdFactors']} chiều)", "#9ec5fe"), ("model", "Mô hình", "#ee4d2d"))
+    fig, ax = plt.subplots(1, 2, figsize=(14, 5))
+    mn = bench.get("many")
+    if mn:
+        metrics = (("precision", "Precision@10"), ("recall", "Recall@10"), ("ndcg", "NDCG@10"), ("hitRate", "HitRate@10"))
+        x = np.arange(len(metrics))
+        for k, (key, name, color) in enumerate(keys):
+            ax[0].bar(x + (k - 1.5) * 0.2, [mn[key][m] for m, _ in metrics], 0.2, label=name, color=color)
+        ax[0].set_xticks(x, [n for _, n in metrics])
+        ax[0].legend(fontsize=8)
+        ax[0].set_title(f"Giấu 30% sản phẩm cuối của {mn['users']} người mua")
+    cold = bench["coldStart"]
+    xs = [c["history"] for c in cold]
+    for key, name, color in keys:
+        ax[1].plot(xs, [c[key]["ndcg"] for c in cold], marker="o", label=name, color=color, linewidth=2.5 if key == "model" else 1.5)
+    ax[1].set_xticks(xs, [f"{n}\n({c['users']} người)" for n, c in zip(xs, cold)], fontsize=8)
+    ax[1].set_xlabel("Số sản phẩm biết về người mua")
+    ax[1].set_ylabel("NDCG@10")
+    ax[1].legend(fontsize=8)
+    ax[1].set_title("Khởi đầu lạnh: người mua mới")
+    fig.suptitle("Mô hình gợi ý: đánh giá bổ sung")
+    save(fig, "reco_eval.png")
 
 
 # ==================== 2. churn ====================
@@ -306,6 +355,10 @@ def train_tabular(model, data, key, title, unit, rule_name):
         if k in m:
             v = m[k]
             print(f"  {names[k]:24}{v['rocAuc']:>9.3f}{v['prAuc']:>9.3f}{v['precisionTop']:>10.1%}{v['recallTop']:>12.1%}")
+    if "compare" in m:
+        c = m["compare"]
+        print(f"  Mô hình - luật: ROC-AUC {c['aucDiff']:+.3f}, khoảng tin cậy 95% [{c['ci95'][0]:+.3f}, {c['ci95'][1]:+.3f}] "
+              f"({'khác biệt có ý nghĩa' if c['significant'] else 'chưa đủ để kết luận khác biệt'}; mô hình thắng {c['modelBetter']:.0%} lần bootstrap)")
     print("Đặc trưng quan trọng nhất (trọng số hồi quy logistic, + là tăng rủi ro):")
     for f in info["importance"][:6]:
         print(f"  {LABELS.get(f['feature'], f['feature']):28}{f['weight']:+.3f}")
@@ -410,6 +463,61 @@ def chart_reviews(scores):
     ax[1].set_title("F1 theo loại vấn đề")
     fig.suptitle("Bộ phân loại đánh giá: TF-IDF + hồi quy logistic")
     save(fig, "reviews.png")
+
+
+# ==================== 4b. sentiment experiment (public reviews) ====================
+
+def train_sentiment(db):
+    print("\n=== 4b. THỰC NGHIỆM PHÂN LOẠI CẢM XÚC (đánh giá thật, dữ liệu công khai) ===")
+    r = sentiment_bench.run()
+    chart_sentiment(r)
+    return r
+
+
+def chart_sentiment(r):
+    labels = sentiment_bench.LABELS
+    vi = [sentiment_bench.LABEL_VI[k] for k in labels]
+    names = list(r["systems"])
+    best = r["best"]
+    fig, ax = plt.subplots(1, 3, figsize=(17, 5), gridspec_kw={"width_ratios": [1.5, 1.1, 1]})
+    x = np.arange(len(names))
+    acc = [r["systems"][n]["test"]["accuracy"] for n in names]
+    f1 = [r["systems"][n]["test"]["macroF1"] for n in names]
+    ci = np.array([r["bootstrap"]["ci95"][n] for n in names])
+    err = np.array([np.array(f1) - ci[:, 0], ci[:, 1] - np.array(f1)])
+    ax[0].bar(x - 0.2, acc, 0.4, label="Accuracy", color="#f5a38f")
+    ax[0].bar(x + 0.2, f1, 0.4, yerr=err, capsize=3, label="Macro-F1 (KTC 95%)", color="#ee4d2d")
+    for i, n in enumerate(names):
+        ax[0].text(i + 0.2, f1[i] + err[1][i] + 0.015, f"{f1[i]:.2f}", ha="center", fontsize=8)
+    ax[0].set_xticks(x, [n + (" ★" if n == best else "") for n in names], fontsize=8, rotation=12)
+    ax[0].set_ylim(0, 1)
+    ax[0].legend(fontsize=8, loc="upper left")
+    ax[0].set_title(f"Test: {r['sizes']['test']} đánh giá Thế Giới Di Động")
+    cm = np.array(r["systems"][best]["test"]["confusion"], dtype=float)
+    share = cm / cm.sum(axis=1, keepdims=True)
+    ax[1].imshow(share, cmap="Oranges", vmin=0, vmax=1)
+    for i in range(3):
+        for j in range(3):
+            ax[1].text(j, i, f"{int(cm[i, j])}\n{share[i, j]:.0%}", ha="center", va="center", fontsize=9,
+                       color="white" if share[i, j] > 0.55 else "black")
+    ax[1].set_xticks(range(3), vi)
+    ax[1].set_yticks(range(3), vi)
+    ax[1].set_xlabel("Máy đoán")
+    ax[1].set_ylabel("Thực tế (theo số sao)")
+    ax[1].set_title(f"Ma trận nhầm lẫn: {best}")
+    shown = [n for n in names if n != "Luôn đoán Tích cực"]
+    y = np.arange(3)
+    w = 0.8 / len(shown)
+    colors = ["#bbbbbb", "#9ec5fe", "#ee4d2d", "#f5a38f", "#7bd389"]
+    for k, n in enumerate(shown):
+        ax[2].barh(y + (k - (len(shown) - 1) / 2) * w, [r["systems"][n]["test"]["perClass"][c]["f1"] for c in labels], w, label=n, color=colors[k % len(colors)])
+    ax[2].set_yticks(y, vi)
+    ax[2].set_xlim(0, 1)
+    ax[2].invert_yaxis()
+    ax[2].legend(fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2)
+    ax[2].set_title("F1 theo từng lớp")
+    fig.suptitle("Phân loại cảm xúc đánh giá: học trên Điện Máy Xanh, test trên Thế Giới Di Động")
+    save(fig, "sentiment.png")
 
 
 # ==================== 5. computer vision ====================
@@ -574,6 +682,141 @@ def chart_vision(results):
     save(fig, "vision.png")
 
 
+# ==================== 6. language: buyers' questions and product descriptions ====================
+
+NLU_PRODUCTS = """
+    select p.id, p.name, p.description, p.price, p.specs, c.id as category_id, c.name as category, pc.name as parent,
+           p.specs->>'brand' as brand
+    from products p join categories c on c.id = p.category_id left join categories pc on pc.id = c.parent_id
+    where c.parent_id is not null
+    order by p.id
+"""
+FINETUNE_DATA = os.path.join(HERE, "..", "ai-finetune", "data")
+POLICY_NAMES = {"rules": "Luật", "model": "Mô hình", "rules+model": "Luật + mô hình bù chỗ trống", "model+rules": "Mô hình trước, luật bù"}
+
+
+def nlu_products(db):
+    out = []
+    for r in rows(db, NLU_PRODUCTS):
+        r["price"] = num(r["price"])
+        out.append(r)
+    return out
+
+
+def train_nlu(db):
+    from app import nlu, nlu_cases, nlu_data
+    products = nlu_products(db)
+    categories = {r["category"]: {"id": r["category_id"], "parent": r["parent"]} for r in products}
+    data = nlu_data.queries(products)
+    print(f"\n=== Hiểu câu hỏi: {len(data['train'])} câu huấn luyện, {len(categories)} danh mục + NONE ===")
+    model, fit = nlu.train_queries(data, categories)
+    hand = [{"text": t, "category": c, "slots": s, "prefs": p} for t, c, s, p in nlu_cases.QUERIES]
+    index = [(set(normalize_name(r["name"]).split()) | set(normalize_name(r["category"]).split()), r["category"], 0) for r in products]
+    report = nlu.evaluate_queries(model, {"test_seen": data["test_seen"], "test_unseen": data["test_unseen"], "handwritten": hand}, index)
+    model["report"] = {k: {kk: vv for kk, vv in v.items() if kk != "misses"} for k, v in report.items()}
+    nlu.save(nlu_model=model)
+    for name, r in report.items():
+        c = r["category"]
+        print(f"[{name}] {r['n']} câu — danh mục: từ khóa {c['keyword']:.1%}, mô hình {c['model']:.1%} (top-3 {c['modelTop3']:.1%}), "
+              f"kết hợp {c['combined']:.1%}; thông số/giá F1: luật {r['slots']['rules']['f1']:.3f}, mô hình {r['slots']['model']['f1']:.3f}, "
+              f"{model['policy']} {r['slots'][model['policy']]['f1']:.3f}")
+    print(f"→ chọn trên tập kiểm định: thông số/giá = {model['policy']}, ưu tiên = {model['prefs_policy']}, ngưỡng danh mục {model['threshold']}")
+    for m in report["handwritten"]["misses"][:8]:
+        print("   sai:", m["text"], "| đúng", m["gold"], "| luật", m["rules"], "| mô hình", m["model"])
+    export_finetune("queries", data, hand, lambda r: r["text"], lambda r: {"category": r["category"], "slots": r["slots"], "prefs": r["prefs"]})
+    chart_nlu(report, model)
+    return {"fit": fit, "report": report, "policy": model["policy"], "prefsPolicy": model["prefs_policy"], "threshold": model["threshold"],
+            "samples": len(data["train"]), "categories": len(categories)}
+
+
+def normalize_name(t):
+    from app.lexicon import normalize
+    return normalize(t)
+
+
+def train_specs(db):
+    from app import nlu, nlu_cases, nlu_data
+    products = nlu_products(db)
+    data = nlu_data.descriptions(products)
+    print(f"\n=== Trích thông số từ mô tả: {len(data['train'])} mô tả huấn luyện ===")
+    model, fit = nlu.train_specs(data)
+    hand = [{"name": n, "description": d, "specs": s} for n, d, s in nlu_cases.DESCRIPTIONS]
+    report = nlu.evaluate_specs(model, {"test_seen": data["test_seen"], "test_unseen": data["test_unseen"], "handwritten": hand})
+    model["report"] = {k: {kk: vv for kk, vv in v.items() if kk != "misses"} for k, v in report.items()}
+    nlu.save(specs_model=model)
+    for name, r in report.items():
+        s = r["scores"]
+        print(f"[{name}] {r['n']} mô tả — F1: luật {s['rules']['f1']:.3f}, mô hình {s['model']['f1']:.3f}, luật+mô hình {s['rules+model']['f1']:.3f}, "
+              f"mô hình+luật {s['model+rules']['f1']:.3f}")
+    print(f"→ chọn trên tập kiểm định: {model['policy']}")
+    for m in report["handwritten"]["misses"][:8]:
+        print("   sai:", m["name"], "| đúng", m["gold"], "| luật", m["rules"], "| mô hình", m["model"])
+    export_finetune("specs", data, hand, lambda r: f"{r['name']}\n{r['description']}", lambda r: r["specs"])
+    chart_specs(report, model)
+    return {"fit": fit, "report": report, "policy": model["policy"], "samples": len(data["train"])}
+
+
+def export_finetune(task, data, hand, inp, out):
+    """The same splits as JSON lines for the LLM notebook (ai-finetune/notebooks/nlu_qwen_lora.ipynb)."""
+    os.makedirs(FINETUNE_DATA, exist_ok=True)
+    for split, items in list(data.items()) + [("handwritten", hand)]:
+        with open(os.path.join(FINETUNE_DATA, f"{task}_{split}.jsonl"), "w", encoding="utf-8") as f:
+            for r in items:
+                f.write(json.dumps({"input": inp(r), "output": out(r)}, ensure_ascii=False) + "\n")
+    print(f"→ dữ liệu cho notebook LLM: ai-finetune/data/{task}_*.jsonl")
+
+
+SET_NAMES = {"test_seen": "Sản phẩm mới,\ncách viết đã học", "test_unseen": "Sản phẩm mới,\ncách viết chưa học", "handwritten": "Câu viết tay"}
+
+
+def chart_nlu(report, model):
+    sets = [k for k in SET_NAMES if k in report]
+    fig, ax = plt.subplots(1, 2, figsize=(14, 5))
+    x = np.arange(len(sets))
+    for k, (key, label, color) in enumerate([("keyword", "Tìm từ khóa (cách hiện tại)", "#bbbbbb"), ("model", "Mô hình", "#f5a38f"),
+                                              ("combined", "Mô hình khi chắc, còn lại từ khóa", "#ee4d2d")]):
+        ax[0].bar(x + (k - 1) * 0.27, [report[s]["category"][key] for s in sets], 0.27, label=label, color=color)
+    ax[0].set_xticks(x, [SET_NAMES[s] for s in sets], fontsize=8)
+    ax[0].set_ylim(0, 1.35)
+    ax[0].legend(fontsize=8, loc="upper center", ncol=2)
+    ax[0].set_title("Đoán đúng danh mục được hỏi")
+    pol = model["policy"]
+    for k, (key, label, color) in enumerate([("rules", "Luật (hiện tại)", "#bbbbbb"), ("model", "Mô hình", "#f5a38f"),
+                                              (pol, f"Đang dùng: {POLICY_NAMES[pol]}", "#ee4d2d")]):
+        ax[1].bar(x + (k - 1) * 0.27, [report[s]["slots"][key]["f1"] for s in sets], 0.27, label=label, color=color)
+    ax[1].set_xticks(x, [SET_NAMES[s] for s in sets], fontsize=8)
+    ax[1].set_ylim(0, 1.35)
+    ax[1].legend(fontsize=8, loc="upper center", ncol=2)
+    ax[1].set_title("F1 đọc thông số và giá (RAM, bộ nhớ, pin, camera, màn hình, giá)")
+    fig.suptitle("Hiểu câu hỏi của người mua: mô hình tự huấn luyện so với luật")
+    save(fig, "nlu.png")
+
+
+def chart_specs(report, model):
+    sets = [k for k in SET_NAMES if k in report]
+    fig, ax = plt.subplots(1, 2, figsize=(14, 5))
+    x = np.arange(len(sets))
+    pol = model["policy"]
+    for k, (key, label, color) in enumerate([("rules", "Luật (hiện tại)", "#bbbbbb"), ("model", "Mô hình", "#f5a38f"),
+                                              (pol, f"Đang dùng: {POLICY_NAMES[pol]}", "#ee4d2d")]):
+        ax[0].bar(x + (k - 1) * 0.27, [report[s]["scores"][key]["f1"] for s in sets], 0.27, label=label, color=color)
+    ax[0].set_xticks(x, [SET_NAMES[s] for s in sets], fontsize=8)
+    ax[0].set_ylim(0, 1.35)
+    ax[0].legend(fontsize=8, loc="upper center", ncol=2)
+    ax[0].set_title("F1 trích thông số từ mô tả")
+    per = report.get("handwritten", report[sets[-1]])["perKey"]
+    keys = list(per)
+    xx = np.arange(len(keys))
+    ax[1].bar(xx - 0.2, [per[k]["rules"] for k in keys], 0.4, label="Luật", color="#bbbbbb")
+    ax[1].bar(xx + 0.2, [per[k][pol] for k in keys], 0.4, label=POLICY_NAMES[pol], color="#ee4d2d")
+    ax[1].set_xticks(xx, keys, fontsize=8, rotation=20)
+    ax[1].set_ylim(0, 1.35)
+    ax[1].legend(fontsize=8, loc="upper center", ncol=2)
+    ax[1].set_title("Theo từng thông số (mô tả viết tay)")
+    fig.suptitle("Đọc thông số kỹ thuật trong mô tả sản phẩm: mô hình tự huấn luyện so với luật")
+    save(fig, "specs.png")
+
+
 # the features in Vietnamese, for the console and the charts
 LABELS = {
     "recencyDays": "Số ngày chưa mua", "recencyRatio": "Chưa mua / nhịp mua thường", "ordersTotal": "Tổng số đơn",
@@ -610,6 +853,7 @@ def write_summary(results):
         for name, v in sorted(r["byIndustry"].items(), key=lambda kv: -kv[1]["n"]):
             lines.append(f"| {name} | {v['n']} | {v['model']:.3f} | {v['rule']:.3f} |")
         lines += ["", "![](reco.png)", ""]
+        lines += summary_reco_bench(r.get("bench"), m)
     r = results.get("reviews", {})
     if r.get("scores"):
         lines += ["## Bộ phân loại đánh giá", "", f"Huấn luyện trên {r['info']['samples']} đánh giá ({r['info'].get('own') or 0} từ sàn). "
@@ -617,6 +861,7 @@ def write_summary(results):
         for name, v in r["scores"].items():
             lines.append(f"| {name} | {v['f1']:.3f} | {v['exact']:.1%} | {v['sentiment']:.1%} |")
         lines += ["", "![](reviews.png)", ""]
+    lines += summary_sentiment(results.get("sentiment"))
     v = results.get("vision")
     if v:
         lines += ["## Thị giác máy tính: đoán danh mục từ ảnh", "", "Test theo sản phẩm (5 phần, ảnh của một sản phẩm không nằm ở cả hai phía).", "",
@@ -641,11 +886,154 @@ def write_summary(results):
             for k, name in (("rule", "Luật"), ("anomaly", "Isolation Forest"), ("logistic", "Hồi quy logistic"), ("model", "**Mô hình**")):
                 if k in m:
                     lines.append(f"| {name} | {m[k]['rocAuc']:.3f} | {m[k]['prAuc']:.3f} | {m[k]['precisionTop']:.1%} | {m[k]['recallTop']:.1%} |")
+            if "compare" in m:
+                c = m["compare"]
+                lines += ["", f"**Mô hình so với luật:** ROC-AUC chênh {c['aucDiff']:+.3f}, khoảng tin cậy 95% "
+                              f"[{c['ci95'][0]:+.3f}; {c['ci95'][1]:+.3f}] (bootstrap ghép cặp {c['rounds']} lần trên tập test). "
+                              + ("Khác biệt có ý nghĩa thống kê." if c["significant"] else
+                                 "Khoảng chứa 0: **chưa đủ dữ liệu để nói mô hình hơn hay kém luật**.")]
             lines += ["", f"![]({key}.png)", ""]
+    lines += summary_language(results)
     os.makedirs(REPORTS, exist_ok=True)
     with open(os.path.join(REPORTS, "summary.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print("\n→ tóm tắt: reports/summary.md")
+
+
+def summary_reco_bench(b, m):
+    if not b:
+        return []
+    names = (("popular", "Bán chạy nhất"), ("sameCategory", "Cùng danh mục"), ("svd", f"Phân rã ma trận SVD ({b['svdFactors']} chiều)"), ("model", "**Mô hình**"))
+    lines = ["### Đánh giá bổ sung", "",
+             f"**Phân rã ma trận (SVD)** làm mô hình so sánh, số chiều chọn trên tập kiểm định: HitRate@10 {b['svd']['hitRate']:.3f}, "
+             f"NDCG@10 {b['svd']['ndcg']:.3f} (mô hình: {m['model']['hitRate']:.3f} / {m['model']['ndcg']:.3f}).", ""]
+    mn = b.get("many")
+    if mn:
+        lines += [f"**Precision@10 / Recall@10:** giấu 30% sản phẩm cuối (ít nhất 2) của {mn['users']} người mua có từ 5 sản phẩm, "
+                  f"trung bình {mn['avgHeldOut']} sản phẩm cần đoán mỗi người.", "",
+                  "| Cách gợi ý | Precision@10 | Recall@10 | NDCG@10 | HitRate@10 | Độ phủ |", "|---|---|---|---|---|---|"]
+        for k, name in names:
+            v = mn[k]
+            lines.append(f"| {name} | {v['precision']:.3f} | {v['recall']:.3f} | {v['ndcg']:.3f} | {v['hitRate']:.3f} | {v['coverage']:.1%} |")
+        lines.append("")
+    lines += ["**Khởi đầu lạnh (cold start):** người mua test chỉ được giữ n sản phẩm gần nhất trong lịch sử, giả lập người mới đăng ký. "
+              "n = 0 là chưa biết gì: mọi cách đều quay về hàng bán chạy (mô hình có sẵn phần độ phổ biến cho trường hợp này). NDCG@10:", "",
+              "| Sản phẩm đã biết | Người mua | " + " | ".join(n for _, n in names) + " |", "|---|---|" + "---|" * len(names)]
+    for c in b["coldStart"]:
+        lines.append(f"| {c['history']} | {c['users']} | " + " | ".join(f"{c[k]['ndcg']:.3f}" for k, _ in names) + " |")
+    if b.get("byHistory"):
+        lines += ["", "Theo độ dài lịch sử thật của người mua test, NDCG@10:", "",
+                  "| Số sản phẩm trước đó | Người mua | " + " | ".join(n for _, n in names) + " |", "|---|---|" + "---|" * len(names)]
+        for g in b["byHistory"]:
+            lines.append(f"| {g['group']} | {g['users']} | " + " | ".join(f"{g[k]['ndcg']:.3f}" for k, _ in names) + " |")
+    lines += ["", "![](reco_eval.png)", ""]
+    return lines
+
+
+def summary_sentiment(r):
+    """The sentiment experiment in summary.md (and PhoBERT's scores when the Colab notebook's results are there)."""
+    if not r or not r.get("systems"):
+        return []
+    best = r["best"]
+    lines = ["## Thực nghiệm phân loại cảm xúc (Tích cực / Trung lập / Tiêu cực)", "",
+             f"Dữ liệu công khai **{r['dataset']}** ({r['license']}): đánh giá thật của người mua trên Điện Máy Xanh ({r['raw']['dienmayxanh']:,} câu) "
+             f"và Thế Giới Di Động ({r['raw']['thegioididong']:,} câu). Nhãn theo số sao: 1-2 Tiêu cực, 3 Trung lập, 4-5 Tích cực; mô hình chỉ đọc chữ.", "",
+             f"- Huấn luyện {r['sizes']['train']:,} câu, kiểm định {r['sizes']['val']:,} câu (Điện Máy Xanh, chia phân tầng 85/15). "
+             "Tham số của mọi mô hình chọn theo macro-F1 trên tập kiểm định.",
+             f"- Test {r['sizes']['test']:,} câu Thế Giới Di Động, một website khác mô hình chưa từng thấy. Đã bỏ {r['removedFromTest']:,} câu "
+             "trùng nguyên văn với Điện Máy Xanh (hai trang cùng công ty) để tập test không bị lộ.",
+             f"- Phân bố test: Tiêu cực {r['distribution']['test']['NEGATIVE']}, Trung lập {r['distribution']['test']['NEUTRAL']}, "
+             f"Tích cực {r['distribution']['test']['POSITIVE']}: lệch lớp, nên dùng **macro-F1** làm chỉ số chính (accuracy dễ đánh lừa).", "",
+             "| Cách phân loại | Tham số chọn | Accuracy | Macro-F1 | KTC 95% macro-F1 | F1 Tiêu cực | F1 Trung lập | F1 Tích cực | Đúng trên câu viết tay Shoppi |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for name, v in r["systems"].items():
+        t, ci, pc = v["test"], r["bootstrap"]["ci95"][name], v["test"]["perClass"]
+        bold = (lambda x: f"**{x}**") if name == best else (lambda x: x)
+        f1 = f"{t['macroF1']:.3f}"
+        lines.append(f"| {bold(name)} | {v['setting']} | {t['accuracy']:.1%} | {bold(f1)} | "
+                     f"[{ci[0]:.3f}; {ci[1]:.3f}] | {pc['NEGATIVE']['f1']:.3f} | {pc['NEUTRAL']['f1']:.3f} | {pc['POSITIVE']['f1']:.3f} | "
+                     f"{v['handwritten']['accuracy']:.1%} |")
+    phobert = {}
+    try:
+        with open(os.path.join(FINETUNE_DATA, "phobert_sentiment.json"), encoding="utf-8") as f:
+            phobert = json.load(f)
+    except (OSError, ValueError):
+        pass
+    if phobert.get("test"):
+        t = phobert["test"]
+        lines.append(f"| PhoBERT tinh chỉnh (Colab GPU) | {phobert.get('model', 'vinai/phobert-base-v2')} | {t['accuracy']:.1%} | {t['macroF1']:.3f} | - | "
+                     f"{t['perClass']['NEGATIVE']['f1']:.3f} | {t['perClass']['NEUTRAL']['f1']:.3f} | {t['perClass']['POSITIVE']['f1']:.3f} | - |")
+    b = r["systems"][best]["test"]["perClass"]
+    lines += ["", f"**{best}** (tốt nhất trên tập kiểm định), từng lớp trên tập test:", "", "| Lớp | Precision | Recall | F1 | Số câu |", "|---|---|---|---|---|"]
+    for k in sentiment_bench.LABELS:
+        lines.append(f"| {sentiment_bench.LABEL_VI[k]} | {b[k]['precision']:.3f} | {b[k]['recall']:.3f} | {b[k]['f1']:.3f} | {b[k]['support']} |")
+    lines += ["", "So sánh ghép cặp (bootstrap 1000 lần trên tập test), macro-F1 của mô hình tốt nhất trừ đi mô hình khác:", ""]
+    for name, d in r["bootstrap"]["lead"].items():
+        verdict = "khác biệt có ý nghĩa thống kê" if d["significant"] else "khoảng chứa 0, **không kết luận được bên nào hơn**"
+        lines.append(f"- so với {name}: {d['diff']:+.3f}, KTC 95% [{d['ci95'][0]:+.3f}; {d['ci95'][1]:+.3f}]: {verdict}")
+    g = r["generatedOnly"]
+    lines += ["", f"**Dữ liệu sinh so với dữ liệu thật:** cùng thuật toán ({g['algorithm']}) nhưng chỉ học {g['samples']} đánh giá do Shoppi tự sinh "
+                  f"thì trên đánh giá thật Thế Giới Di Động chỉ đạt macro-F1 {g['test']['macroF1']:.3f} (học dữ liệu thật: "
+                  f"{r['systems'][best]['test']['macroF1']:.3f}). Dữ liệu sinh đủ để khởi động, nhưng cần dữ liệu thật để mô hình hiểu cách người mua viết.", "",
+              "Lớp Trung lập khó nhất: đánh giá 3 sao thường vừa khen vừa chê, và nhãn lấy từ số sao nên có nhiễu.", "",
+              "![](sentiment.png)", ""]
+    if r.get("errors"):
+        lines += ["Một số câu mô hình đoán sai (phân tích lỗi):", "", "| Câu | Thực tế | Máy đoán |", "|---|---|---|"]
+        for e in r["errors"][:6]:
+            text = e["text"].replace("|", "/").replace("\n", " ")
+            lines.append(f"| {text} | {sentiment_bench.LABEL_VI[e['gold']]} | {sentiment_bench.LABEL_VI[e['pred']]} |")
+        lines.append("")
+    return lines
+
+
+def summary_language(results):
+    """The two language models in summary.md, with the fine-tuned LLM's scores when the notebook's results are there."""
+    lines = []
+    sets = (("test_seen", "Sản phẩm mới, cách viết đã học"), ("test_unseen", "Sản phẩm mới, cách viết chưa học"), ("handwritten", "Câu viết tay"))
+    llm = {}
+    try:
+        with open(os.path.join(FINETUNE_DATA, "llm_results.json"), encoding="utf-8") as f:
+            llm = json.load(f)
+    except (OSError, ValueError):
+        pass
+    r = results.get("nlu")
+    if r and r.get("report"):
+        pol = r["policy"]
+        lines += ["## Hiểu câu hỏi của người mua (mô hình tự huấn luyện)", "",
+                  f"{r['samples']} câu hỏi sinh từ {r['categories']} danh mục sản phẩm trên sàn. Danh mục: TF-IDF + hồi quy logistic; "
+                  "thông số và giá: phân loại từng con số theo ngữ cảnh rồi đọc đơn vị bằng luật cố định; nhu cầu: hồi quy logistic theo từng nhu cầu. "
+                  f"Cách kết hợp với luật chọn trên tập kiểm định (có cách viết riêng, không có trong huấn luyện lẫn test): **{POLICY_NAMES[pol]}**; "
+                  f"nhu cầu: {POLICY_NAMES[r['prefsPolicy']]}; tin danh mục khi xác suất ≥ {r['threshold']}.", "",
+                  "| Bộ test | Số câu | Danh mục: tìm từ khóa | Danh mục: mô hình | **Kết hợp** | Thông số/giá F1: luật | Mô hình | **Đang dùng** | Nhu cầu F1: luật | Đang dùng |",
+                  "|---|---|---|---|---|---|---|---|---|---|"]
+        for k, name in sets:
+            x = r["report"].get(k)
+            if x:
+                c = x["category"]
+                lines.append(f"| {name} | {x['n']} | {c['keyword']:.1%} | {c['model']:.1%} | **{c['combined']:.1%}** | {x['slots']['rules']['f1']:.3f} | "
+                             f"{x['slots']['model']['f1']:.3f} | **{x['slots'][pol]['f1']:.3f}** | {x['prefs']['rules']['f1']:.3f} | {x['prefs'][r['prefsPolicy']]['f1']:.3f} |")
+        if llm.get("queries"):
+            q = llm["queries"]
+            lines += ["", f"LLM tinh chỉnh ({llm.get('model', 'Qwen2.5')}, LoRA, notebook Colab) trên cùng bộ câu viết tay: "
+                          f"danh mục {q.get('category', 0):.1%}, thông số/giá F1 {q.get('slots_f1', 0):.3f}."]
+        lines += ["", "![](nlu.png)", ""]
+    r = results.get("specs")
+    if r and r.get("report"):
+        pol = r["policy"]
+        lines += ["## Đọc thông số trong mô tả sản phẩm (mô hình tự huấn luyện)", "",
+                  f"{r['samples']} mô tả sinh theo nhiều kiểu người bán viết. Phân loại từng con số theo dòng và từ xung quanh "
+                  "(RAM / bộ nhớ / pin / màn hình / camera / công suất / dung tích / không phải). "
+                  f"Cách kết hợp chọn trên tập kiểm định: **{POLICY_NAMES[pol]}**.", "",
+                  "| Bộ test | Số mô tả | Luật | Mô hình | Luật + mô hình bù | Mô hình + luật bù |", "|---|---|---|---|---|---|"]
+        for k, name in sets:
+            x = r["report"].get(k)
+            if x:
+                sc = x["scores"]
+                lines.append(f"| {name} | {x['n']} | {sc['rules']['f1']:.3f} | {sc['model']['f1']:.3f} | {sc['rules+model']['f1']:.3f} | {sc['model+rules']['f1']:.3f} |")
+        if llm.get("specs"):
+            lines += ["", f"LLM tinh chỉnh trên cùng mô tả viết tay: F1 {llm['specs'].get('f1', 0):.3f}."]
+        lines += ["", "![](specs.png)", ""]
+    return lines
 
 
 def reload_service():
@@ -660,10 +1048,13 @@ def reload_service():
 if __name__ == "__main__":
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")  # Vietnamese in the Windows console
-    wanted = [a for a in sys.argv[1:] if a in ("reco", "churn", "fraud", "reviews", "vision")] or ["reco", "churn", "fraud", "reviews", "vision"]
+    every = ("reco", "churn", "fraud", "reviews", "sentiment", "vision", "nlu", "specs")
+    wanted = [a for a in sys.argv[1:] if a in every] or list(every)
     results = {}
     with connect() as db:
-        for name, fn in (("reco", train_reco), ("churn", train_churn), ("fraud", train_fraud), ("reviews", train_reviews), ("vision", train_vision)):
+        for name, fn in (("reco", train_reco), ("churn", train_churn), ("fraud", train_fraud), ("reviews", train_reviews), ("sentiment", train_sentiment),
+                         ("vision", train_vision),
+                         ("nlu", train_nlu), ("specs", train_specs)):
             if name in wanted:
                 results[name] = fn(db)
     # keep the sections not trained this time, so summary.md always shows every model

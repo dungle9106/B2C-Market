@@ -112,6 +112,10 @@ public class User {
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
+    // "Mời bạn bè": the code this user shares (made on first use)
+    @Column(length = 16, unique = true)
+    private String referralCode;
+
     @PrePersist
     public void prePersist() {
         this.createdAt = LocalDateTime.now();

@@ -92,6 +92,12 @@
           </div>
         </section>
 
+        <div class="best-hint">
+          <template v-if="autoSaving > 0">✨ Shoppi đã tự chọn voucher tốt nhất cho đơn này, tiết kiệm <strong>{{ formatVnd(autoSaving) }}</strong></template>
+          <template v-else>✨ Shoppi tự tìm voucher giảm nhiều nhất cho đơn của bạn</template>
+          <button type="button" class="link" @click="applyBestVouchers(true)">Chọn lại voucher tốt nhất</button>
+        </div>
+
         <!-- ===== platform voucher ===== -->
         <section class="card voucher-card">
           <span class="label big">🎟️ Shoppi Voucher</span>
@@ -186,7 +192,7 @@ import AddressBook from '../../components/checkout/AddressBook.vue'
 import ShippingPicker from '../../components/checkout/ShippingPicker.vue'
 import VoucherPicker from '../../components/checkout/VoucherPicker.vue'
 import { useCartStore } from '../../stores/cart'
-import { previewCheckout, checkout, myAddresses } from '../../api/orders'
+import { bestVouchers, previewCheckout, checkout, myAddresses } from '../../api/orders'
 import { availableVouchers } from '../../api/vouchers'
 import { extractError } from '../../utils/apiError'
 import { formatVnd } from '../../utils/format'
@@ -300,11 +306,22 @@ function onPlatformVoucher(code) {
   platformOpen.value = false
 }
 
+// One key per "Đặt hàng" attempt. Kept when the answer never arrived (network error), so pressing again
+// cannot create the orders twice; a new one once the server has answered.
+let placeKey = null
+function newPlaceKey() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID()
+  return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)
+}
+
 async function onPlace() {
+  if (placing.value) return
   error.value = ''
   placing.value = true
+  placeKey = placeKey || newPlaceKey()
   try {
-    const { data } = await checkout(body())
+    const { data } = await checkout(body(), placeKey)
+    placeKey = null
     const ordered = parts.value.flatMap(p => p.cartItemIds)
     cart.setSelected(cart.selectedIds.filter(id => !ordered.includes(id)))
     await cart.fetchCart()
@@ -322,6 +339,7 @@ async function onPlace() {
     if (data.paymentRequired) router.replace({ name: 'payment', params: { code: data.checkoutCode } })
     else router.replace({ name: 'my-orders', query: { placed: data.checkoutCode } })
   } catch (e) {
+    if (e.response) placeKey = null // the server answered (e.g. out of stock): the next press is a new checkout
     error.value = extractError(e)
     refresh() // stock or vouchers may have changed: show the current state
   } finally {
@@ -349,8 +367,21 @@ onMounted(async () => {
 
   await loadAddresses()
   availableVouchers([...byShop.keys()]).then(({ data }) => { vouchers.value = data }).catch(() => {})
+  await applyBestVouchers()
   await refresh()
 })
+
+// like Shopee: the best vouchers the buyer may use are picked automatically (they can still change them)
+const autoSaving = ref(0)
+async function applyBestVouchers(manual = false) {
+  try {
+    const { data } = await bestVouchers(body())
+    if (!manual && Number(data.saving) <= 0) return
+    data.shopVoucherCodes.forEach((code, i) => { if (parts.value[i]) parts.value[i].voucherCode = code })
+    platformVoucherCode.value = data.platformVoucherCode
+    autoSaving.value = Number(data.saving)
+  } catch { /* the buyer can still pick vouchers by hand */ }
+}
 </script>
 
 <style scoped>
@@ -359,6 +390,8 @@ onMounted(async () => {
 .card { background: white; border-radius: 3px; padding: 20px 28px; margin-bottom: 12px; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05); }
 .card-title { font-size: 17px; font-weight: 500; margin: 0 0 12px; }
 .empty { text-align: center; padding: 48px; }
+.best-hint { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fff8f6; border: 1px dashed var(--color-primary); border-radius: 3px; padding: 10px 16px; margin-bottom: 12px; font-size: 14px; }
+.best-hint .link { margin-left: auto; }
 .link { background: none; border: none; color: #2673dd; cursor: pointer; font-size: 14px; padding: 0; }
 
 .address-card { border-top: 3px solid; border-image: repeating-linear-gradient(45deg, #6fa6d6, #6fa6d6 33px, transparent 0, transparent 41px, #f18d9b 0, #f18d9b 74px, transparent 0, transparent 82px) 1; }

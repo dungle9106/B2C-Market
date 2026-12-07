@@ -37,6 +37,7 @@
                 <div class="product-text">
                   <div class="name">{{ item.productName }}</div>
                   <div v-if="item.freeShipping" class="freeship-tag">Freeship</div>
+                  <div v-if="item.preOrder" class="preorder-tag">Đặt trước · chuẩn bị {{ item.preOrderDays }} ngày</div>
                 </div>
               </router-link>
               <div v-if="item.variantName" class="variant">Phân loại: {{ item.variantName }}</div>
@@ -44,6 +45,8 @@
             <div class="center price-cell">
               <span v-if="item.originalPrice" class="old-price">{{ formatVnd(item.originalPrice) }}</span>
               <span>{{ formatVnd(item.unitPrice) }}</span>
+              <span v-if="item.wholesale" class="wholesale-tag">Giá sỉ</span>
+              <span v-else-if="item.nextTierQty && item.available" class="tier-hint">Mua thêm {{ moreForTier(item) }} để được giá {{ formatVnd(item.nextTierPrice) }}</span>
             </div>
             <div class="center qty-cell">
               <template v-if="item.available">
@@ -108,6 +111,9 @@ const selectable = computed(() => cart.items.filter(i => i.available))
 const unavailableIds = computed(() => cart.items.filter(i => !i.available).map(i => i.id))
 const allSelected = computed(() => selectable.value.length > 0 && selectable.value.every(i => cart.selectedIds.includes(i.id)))
 const selectedQty = computed(() => cart.selectedItems.reduce((s, i) => s + i.quantity, 0))
+// wholesale tiers count every unit of the product in the cart (all variants)
+const productQty = computed(() => cart.items.reduce((m, i) => ({ ...m, [i.productId]: (m[i.productId] || 0) + i.quantity }), {}))
+const moreForTier = (item) => Math.max(1, item.nextTierQty - (productQty.value[item.productId] || 0))
 const selectedTotal = computed(() => cart.selectedItems.reduce((s, i) => s + i.unitPrice * i.quantity, 0))
 const selectedSaving = computed(() => cart.selectedItems.reduce((s, i) => s + (i.originalPrice ? (i.originalPrice - i.unitPrice) * i.quantity : 0), 0))
 
@@ -194,6 +200,9 @@ onMounted(async () => {
 .freeship-tag { display: inline-block; margin-top: 6px; color: #00bfa5; border: 1px solid #00bfa5; font-size: 10px; padding: 0 4px; }
 .variant { width: 100%; padding-left: 122px; font-size: 13px; color: var(--color-text-muted); margin-top: -18px; }
 .price-cell { display: flex; flex-direction: column; gap: 2px; }
+.wholesale-tag { align-self: center; font-size: 11px; color: var(--color-primary); border: 1px solid var(--color-primary); border-radius: 2px; padding: 0 4px; }
+.tier-hint { font-size: 11px; color: #d0011b; max-width: 140px; margin: 0 auto; line-height: 1.3; }
+.preorder-tag { display: inline-block; font-size: 11px; color: #8a5a00; background: #fff8e6; border: 1px solid #ffe2a8; border-radius: 2px; padding: 0 4px; margin-top: 4px; }
 .qty-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .stock-hint { font-size: 12px; color: var(--color-primary); }
 .line-total { color: var(--color-primary); }

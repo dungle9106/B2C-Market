@@ -2,11 +2,14 @@ import http from './http'
 
 export const login = (data) => http.post('/auth/login', data)
 export const register = (data) => http.post('/auth/register', data)
+// slider puzzle before sign-up: picture + piece; the answer is checked by the server and gives a one-time token
+export const getCaptcha = () => http.get('/auth/captcha')
+export const verifyCaptcha = (body) => http.post('/auth/captcha/verify', body)
 export const me = () => http.get('/auth/me')
 export const loginTwoFactor = (challenge, code) => http.post('/auth/login/2fa', { challenge, code })
 // ends this tab's session; seedRefreshToken (optional) also ends the seed new tabs start from (stores/auth.js)
 export const logout = (seedRefreshToken) => http.post('/auth/logout', seedRefreshToken ? { refreshToken: seedRefreshToken } : {})
-export const forgotPassword = (email) => http.post('/auth/forgot-password', { email })
+export const forgotPassword = (email, captchaToken) => http.post('/auth/forgot-password', { email, captchaToken })
 export const verifyResetCode = (email, code) => http.post('/auth/reset-password/verify-code', { email, code })
 export const resetPassword = (token, newPassword) => http.post('/auth/reset-password', { token, newPassword })
 export const verifyEmail = (token) => http.post('/auth/verify-email', { token })
@@ -42,3 +45,7 @@ export function socialLoginUrl(provider, startBase, link) {
   if (link) q.set('link', link)
   return `${startBase || backendUrl}/oauth2/authorization/${provider}?${q}`
 }
+
+// "Mời bạn bè": who owns a referral code (shown on the sign-up form) and the buyer's own code, link and friends
+export const lookupReferral = (code) => http.get(`/auth/referral/${encodeURIComponent(code)}`)
+export const getMyReferrals = () => http.get('/buyer/referrals')

@@ -33,6 +33,8 @@ public class SchemaPatcher implements CommandLineRunner {
         // new enum values: RESET_CODE (6-digit reset code), FACEBOOK / GITHUB sign-in
         exec("ALTER TABLE email_tokens DROP CONSTRAINT IF EXISTS email_tokens_purpose_check");
         exec("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_auth_provider_check");
+        // coin types added after the table was created: LUCKY_SPIN, REFERRAL
+        exec("ALTER TABLE coin_transactions DROP CONSTRAINT IF EXISTS coin_transactions_type_check");
 
         // vouchers.discount_percent was replaced by type + discount_value
         if (columnExists("vouchers", "discount_percent")) {

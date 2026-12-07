@@ -33,8 +33,25 @@ public class UploadService {
     private final Path root;
 
     public UploadService(@Value("${app.upload.dir}") String dir) throws IOException {
-        this.root = Path.of(dir).toAbsolutePath().normalize();
+        this.root = resolve(dir, Path.of("").toAbsolutePath());
         Files.createDirectories(root);
+    }
+
+    /**
+     * app.upload.dir as a folder. A relative path is read from the working directory, which differs between the
+     * ways the backend is started: from the project root (IntelliJ, java -jar) or from backend/ (mvn -f backend/pom.xml
+     * spring-boot:run). Both must serve the same files, so when started from backend/ and the project root has that
+     * folder, the project root's one is used. An absolute path (UPLOAD_DIR on a server) is used as is.
+     */
+    static Path resolve(String dir, Path workingDir) {
+        Path path = Path.of(dir);
+        if (path.isAbsolute()) return path.normalize();
+        Path parent = workingDir.getParent();
+        if (workingDir.getFileName() != null && "backend".equals(workingDir.getFileName().toString())
+                && parent != null && Files.isDirectory(parent.resolve(path))) {
+            return parent.resolve(path).normalize();
+        }
+        return workingDir.resolve(path).normalize();
     }
 
     public Path root() {

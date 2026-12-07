@@ -14,6 +14,11 @@ export function formatDay(s) {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`
 }
 
+// short money for headers: 2,9 tỷ / 523,8 tr / 950k
+export const compactVnd = (n) => {
+  const v = Number(n || 0), f = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',')
+  return v >= 1e9 ? `${f(v / 1e9)} tỷ` : v >= 1e6 ? `${f(v / 1e6)} tr` : v >= 1e3 ? `${f(v / 1e3)}k` : `${v}đ`
+}
 export const compact = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + 'k' : String(n || 0))
 
 export const ORDER_STATUS = {

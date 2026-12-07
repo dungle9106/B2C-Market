@@ -98,6 +98,8 @@ public class SecurityConfig {
                 // WebSocket handshake; the STOMP CONNECT frame carries the JWT (realtime.WebSocketConfig)
                 .requestMatchers("/ws", "/ws/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
+                // API documentation (springdoc); turned off with API_DOCS_ENABLED=false
+                .requestMatchers("/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/products/**", "/api/categories/**", "/api/shops/**", "/api/videos").permitAll()

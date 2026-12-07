@@ -104,6 +104,52 @@
       </div>
     </section>
 
+    <!-- ===== technical specifications (filters of the shopping assistant, comparison table) ===== -->
+    <section class="sc-card">
+      <div class="sc-card-head">
+        <h2 class="sc-card-title">📋 Thông số kỹ thuật <span class="hint">trợ lý AI dùng để lọc ("RAM 16GB", "pin 5000mAh") và so sánh</span></h2>
+        <button type="button" class="btn ghost small seo-btn" :disabled="specLoading || !form.name.trim()" @click="fillSpecs">
+          {{ specLoading ? 'Đang đọc...' : '🤖 AI điền thông số' }}
+        </button>
+      </div>
+      <p v-if="specNote" class="hint block-hint">{{ specNote }}</p>
+      <div class="spec-grid">
+        <label v-for="f in specFields" :key="f.key" class="spec-field">
+          <span>{{ f.label }}</span>
+          <span class="spec-input">
+            <input v-model.trim="form.specs[f.key]" :type="f.numeric ? 'number' : 'text'" :step="f.numeric ? 'any' : undefined" min="0"
+              :placeholder="f.numeric ? 'Số' : ''" maxlength="120" />
+            <em v-if="f.unit">{{ f.unit }}</em>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ===== SEO keywords from real searches ===== -->
+    <section class="sc-card">
+      <div class="sc-card-head">
+        <h2 class="sc-card-title">🔎 Từ khóa SEO <span class="hint">từ lượt tìm kiếm thật của người mua</span></h2>
+        <button type="button" class="btn ghost small seo-btn" :disabled="seoLoading || !form.name.trim()" @click="loadSeo">
+          {{ seoLoading ? 'Đang phân tích...' : seo ? 'Phân tích lại' : 'Gợi ý từ khóa' }}
+        </button>
+      </div>
+      <p v-if="!seo" class="hint block-hint">Nhập tên (và ngành hàng) rồi bấm "Gợi ý từ khóa": Shoppi tìm các cụm người mua hay gõ trong 90 ngày qua và kiểm tra tên/mô tả của bạn đã có chưa.</p>
+      <template v-else>
+        <div v-if="!seo.keywords.length" class="hint block-hint">Chưa có đủ dữ liệu tìm kiếm cho sản phẩm này.</div>
+        <div class="seo-list">
+          <span v-for="k in seo.keywords" :key="k.keyword" class="seo-kw" :class="[k.group, { ok: k.inName }]"
+                :title="k.group === 'related' ? 'Từ khóa liên quan trong cùng ngành hàng' : k.inName ? 'Đã có trong tên sản phẩm' : 'Chưa có trong tên'">
+            {{ k.inName ? '✓ ' : '' }}{{ k.keyword }}
+            <small>{{ k.searches != null ? `${k.searches} lượt` : 'AI gợi ý' }}</small>
+          </span>
+        </div>
+        <p class="hint block-hint">✓ đã có trong tên · viền cam: mô tả đúng sản phẩm · viền xám: liên quan trong ngành hàng (chỉ tham khảo)</p>
+        <ul v-if="seo.tips.length" class="seo-tips">
+          <li v-for="t in seo.tips" :key="t">{{ t }}</li>
+        </ul>
+      </template>
+    </section>
+
     <!-- ===== sales info ===== -->
     <section class="sc-card">
       <div class="sc-card-head">
@@ -169,6 +215,21 @@
       <p v-else class="hint">Sản phẩm đang Flash Sale được hiển thị ở mục FLASH SALE trên trang chủ kèm đồng hồ đếm ngược.</p>
     </section>
 
+    <!-- ===== wholesale tiers ("Mua nhiều giảm giá") ===== -->
+    <section class="sc-card">
+      <div class="sc-card-head">
+        <h2 class="sc-card-title">Mua nhiều giảm giá <span class="hint">(giá sỉ, tối đa 5 khoảng)</span></h2>
+      </div>
+      <p class="hint block-hint">Khi người mua đặt từ số lượng tối thiểu trở lên trong một đơn (gộp mọi phân loại), giá gốc được thay bằng đơn giá bên dưới. Không áp dụng khi đang Flash Sale.</p>
+      <div v-for="(t, i) in form.wholesaleTiers" :key="i" class="tier-row">
+        <span class="tier-label">Khoảng {{ i + 1 }}</span>
+        <label class="tier-field">Từ <input v-model.number="t.minQty" type="number" min="2" placeholder="SL" /> sản phẩm</label>
+        <label class="tier-field">Đơn giá ₫ <input v-model.number="t.price" type="number" min="1" placeholder="Giá" /></label>
+        <button type="button" class="link-btn" @click="form.wholesaleTiers.splice(i, 1)">Xóa</button>
+      </div>
+      <button v-if="form.wholesaleTiers.length < 5" type="button" class="btn ghost small mt-s" @click="addTier">+ Thêm khoảng giá</button>
+    </section>
+
     <!-- ===== shipping & returns ===== -->
     <section class="sc-card">
       <div class="sc-card-head">
@@ -178,6 +239,14 @@
         <input v-model="form.freeShipping" type="checkbox" />
         Miễn phí vận chuyển (Freeship) — shop chịu phí ship ₫20.000/đơn
       </label>
+      <label class="switch-label mt">
+        <input v-model="form.preOrder" type="checkbox" />
+        Hàng đặt trước (Pre-order) — cần thêm thời gian chuẩn bị hàng
+      </label>
+      <div v-if="form.preOrder" class="preorder-days">
+        Thời gian chuẩn bị:
+        <input v-model.number="form.preOrderDays" type="number" min="7" max="30" /> ngày <span class="hint">(7–30 ngày)</span>
+      </div>
       <label class="mt">Chính sách đổi trả</label>
       <select v-model.number="form.returnDays" class="narrow">
         <option :value="0">Không hỗ trợ đổi trả</option>
@@ -201,7 +270,8 @@ import MediaUploader from '../../components/MediaUploader.vue'
 import { createProduct, updateProduct, myProduct, categoryTree as fetchCategoryTree, myShopCategories } from '../../api/products'
 import VariantEditor from '../../components/product/VariantEditor.vue'
 import { emptyVariantModel, toVariantModel, fromVariantModel, validateVariantModel } from '../../utils/variants'
-import { categoryFromImage, generateDescription } from '../../api/ai'
+import { categoryFromImage, generateDescription, seoKeywords, extractSpecs } from '../../api/ai'
+import { specTemplate } from '../../api/products'
 import PriceSuggestion from '../../components/product/PriceSuggestion.vue'
 import { getMyShop } from '../../api/shop'
 import { extractError } from '../../utils/apiError'
@@ -227,6 +297,7 @@ const titleSuggestion = ref('')
 const form = ref({
   name: '', sku: '', description: '', price: null, originalPrice: null, stock: 0, categoryId: null, shopCategoryIds: [],
   imageUrls: [], videoUrl: null, freeShipping: false, returnDays: 7,
+  wholesaleTiers: [], preOrder: false, preOrderDays: 7, specs: {},
   flashSalePrice: null, flashSaleStart: '', flashSaleEnd: '', flashSaleStock: null, flashSaleMaxPerBuyer: null
 })
 const variantModel = ref(emptyVariantModel())
@@ -297,7 +368,74 @@ function validate() {
     if (f.flashSalePrice >= f.price) return 'Giá Flash Sale phải thấp hơn giá bán'
     if (new Date(f.flashSaleEnd) <= new Date(f.flashSaleStart)) return 'Thời gian kết thúc phải sau thời gian bắt đầu'
   }
+  let prevQty = 1, prevPrice = f.price
+  for (const t of f.wholesaleTiers.filter(t => t.minQty || t.price)) {
+    if (!(t.minQty >= 2) || !(t.price > 0)) return 'Mỗi khoảng giá sỉ cần số lượng (từ 2) và đơn giá'
+    if (t.minQty <= prevQty) return 'Số lượng các khoảng giá sỉ phải tăng dần'
+    if (t.price >= prevPrice) return 'Đơn giá sỉ phải thấp hơn giá bán và giảm dần theo số lượng'
+    if (t.price < f.price * 0.5) return 'Đơn giá sỉ không được thấp hơn 50% giá bán'
+    prevQty = t.minQty; prevPrice = t.price
+  }
+  if (f.preOrder && !(f.preOrderDays >= 7 && f.preOrderDays <= 30)) return 'Hàng đặt trước cần thời gian chuẩn bị từ 7 đến 30 ngày'
   return ''
+}
+
+// ----- "Thông số kỹ thuật": the category's fields, plus any other spec the product already has -----
+const template = ref([])
+const specLoading = ref(false)
+const specNote = ref('')
+const SPEC_LABELS = { brand: 'Thương hiệu', chip: 'Chip / CPU', ram_gb: 'RAM', storage_gb: 'Bộ nhớ trong', screen_inch: 'Màn hình', battery_mah: 'Dung lượng pin',
+  battery_hours: 'Thời lượng pin', camera_mp: 'Camera chính', os: 'Hệ điều hành', connection: 'Kết nối', anc: 'Chống ồn chủ động', water_resistance: 'Kháng nước',
+  power_w: 'Công suất', material: 'Chất liệu', volume_ml: 'Dung tích', weight: 'Trọng lượng', size: 'Kích thước', origin: 'Xuất xứ', warranty: 'Bảo hành',
+  gpu: 'Card đồ họa', resolution: 'Độ phân giải', fit: 'Kiểu dáng', net_weight: 'Khối lượng tịnh', skin_type: 'Loại da phù hợp', author: 'Tác giả',
+  publisher: 'Nhà xuất bản', pages: 'Số trang', age: 'Độ tuổi phù hợp', expiry: 'Hạn sử dụng' }
+const SPEC_UNITS = { ram_gb: 'GB', storage_gb: 'GB', screen_inch: 'inch', battery_mah: 'mAh', battery_hours: 'giờ', camera_mp: 'MP', power_w: 'W', volume_ml: 'ml', pages: 'trang' }
+const specFields = computed(() => {
+  const keys = new Set(template.value.map(f => f.key))
+  const extra = Object.keys(form.value.specs || {}).filter(k => !keys.has(k) && form.value.specs[k] !== '' && form.value.specs[k] != null)
+    .map(k => ({ key: k, label: SPEC_LABELS[k] || k, unit: SPEC_UNITS[k], numeric: !!SPEC_UNITS[k] }))
+  return [...template.value, ...extra]
+})
+watch(() => form.value.categoryId, async (id) => {
+  try { template.value = (await specTemplate(id)).data } catch { template.value = [] }
+}, { immediate: true })
+async function fillSpecs() {
+  specLoading.value = true
+  specNote.value = ''
+  try {
+    const { data } = await extractSpecs({ name: form.value.name, description: form.value.description, categoryId: form.value.categoryId })
+    let added = 0
+    for (const [k, v] of Object.entries(data.specs)) {
+      if (form.value.specs[k] === undefined || form.value.specs[k] === '' || form.value.specs[k] === null) { form.value.specs[k] = v; added++ }
+    }
+    specNote.value = added
+      ? `Đã điền ${added} thông số ${data.source === 'ai' ? 'bằng AI' : data.source === 'model' ? 'bằng mô hình Shoppi tự huấn luyện' : 'từ tên và mô tả'}. Hãy kiểm tra lại trước khi lưu.`
+      : 'Không tìm thấy thêm thông số trong tên/mô tả. Bạn có thể ghi thông số vào mô tả (VD: "RAM 8GB, pin 5000mAh") rồi thử lại.'
+  } catch (e) {
+    specNote.value = extractError(e)
+  } finally {
+    specLoading.value = false
+  }
+}
+
+const seo = ref(null)
+const seoLoading = ref(false)
+async function loadSeo() {
+  seoLoading.value = true
+  try {
+    seo.value = (await seoKeywords({ name: form.value.name, categoryId: form.value.categoryId, description: form.value.description })).data
+  } catch (e) {
+    error.value = extractError(e)
+  } finally {
+    seoLoading.value = false
+  }
+}
+
+function addTier() {
+  const tiers = form.value.wholesaleTiers
+  const last = tiers[tiers.length - 1]
+  const base = last?.price || form.value.price || 0
+  tiers.push({ minQty: last?.minQty ? last.minQty + 5 : 5, price: base ? Math.round(base * 0.95 / 100) * 100 : null })
 }
 
 async function onSubmit() {
@@ -314,6 +452,9 @@ async function onSubmit() {
     flashSaleStock: flashOn.value ? f.flashSaleStock || null : null,
     flashSaleMaxPerBuyer: flashOn.value ? f.flashSaleMaxPerBuyer || null : null,
     sku: f.sku || null,
+    wholesaleTiers: f.wholesaleTiers.filter(t => t.minQty && t.price),
+    preOrderDays: f.preOrder ? f.preOrderDays : null,
+    specs: Object.fromEntries(Object.entries(f.specs || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)])),
     ...fromVariantModel(variantModel.value)
   }
   saving.value = true
@@ -376,6 +517,10 @@ async function loadProduct() {
     videoUrl: p.videoUrl,
     freeShipping: p.freeShipping,
     returnDays: p.returnDays,
+    wholesaleTiers: (p.wholesaleTiers || []).map(t => ({ minQty: t.minQty, price: Number(t.price) })),
+    preOrder: !!p.preOrder,
+    preOrderDays: p.preOrderDays || 7,
+    specs: { ...(p.specs || {}) },
     flashSalePrice: p.flashSalePrice ? Number(p.flashSalePrice) : null,
     flashSaleStart: toLocalInput(p.flashSaleStart),
     flashSaleEnd: toLocalInput(p.flashSaleEnd),
@@ -436,6 +581,26 @@ async function loadProduct() {
   .sc-form-row.three { grid-template-columns: 1fr; }
   .stock-field { max-width: none; }
 }
+.tier-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+.tier-label { font-size: 13px; color: var(--color-text-muted); min-width: 64px; }
+.tier-field { display: flex !important; align-items: center; gap: 6px; margin: 0 !important; font-size: 13px; font-weight: 400; }
+.tier-field input { width: 110px; margin: 0; }
+.link-btn { background: none; border: none; color: #d33; cursor: pointer; font-size: 13px; }
+.mt-s { margin-top: 12px; }
+.preorder-days { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+.preorder-days input { width: 80px; margin: 0; }
+.seo-btn { margin-left: auto; }
+.spec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 16px; }
+.spec-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--color-text-muted); }
+.spec-input { display: flex; align-items: center; gap: 6px; }
+.spec-input input { flex: 1; min-width: 0; }
+.spec-input em { font-style: normal; color: var(--color-text-faint); font-size: 12px; }
+.seo-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.seo-kw { border: 1px solid var(--color-primary); border-radius: 14px; padding: 3px 12px; font-size: 13px; background: white; }
+.seo-kw small { color: var(--color-text-faint); margin-left: 4px; }
+.seo-kw.related { border-color: var(--color-border); color: var(--color-text-muted); }
+.seo-kw.ok { background: #e8f6ee; border-color: #0a7d3b; color: #0a7d3b; }
+.seo-tips { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.8; color: #8a5a00; }
 .policy-hint { font-size: 12px; color: var(--color-text-faint); margin: 6px 0 0; }
 .policy-hint a { color: #2673dd; }
 .mod-banner { border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; font-size: 14px; line-height: 1.6; }

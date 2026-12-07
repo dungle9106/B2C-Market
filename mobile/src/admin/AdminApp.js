@@ -6,7 +6,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { get } from '../api'
 import { useAuth } from '../auth'
-import { Button, C, Empty, Loading, styles } from '../ui'
+import { Button, C, Empty, Loading, styles, tabIcon, TAB_OPTIONS, STACK_OPTIONS } from '../ui'
 import { usePushNotifications } from '../push'
 import LoginScreen from '../common/LoginScreen'
 import NotificationsScreen from '../common/NotificationsScreen'
@@ -19,6 +19,7 @@ import {
   AdminOrdersScreen, AdminProductScreen, AdminProductsScreen, AdminRefundsScreen, AdminShopsScreen, AdminTicketScreen,
   AdminTicketsScreen, AdminUserScreen, AdminUsersScreen, AdminVerificationsScreen
 } from './AdminScreens'
+import { AdminAiScreen, AdminBroadcastScreen } from './SystemScreens'
 
 const Stack = createNativeStackNavigator()
 const Tab = createBottomTabNavigator()
@@ -31,6 +32,7 @@ function openLink(link = '') {
   if (link?.startsWith('/admin/shops')) return ['AdminShops']
   if (link?.startsWith('/admin/verifications')) return ['AdminVerifications']
   if (link?.startsWith('/admin/refunds')) return ['AdminRefunds']
+  if (link?.startsWith('/admin/ai') || link?.startsWith('/admin/system')) return ['AdminAi']
   const t = /^\/admin\/support(?:\/tickets)?\/(\d+)/.exec(link || '') || (link?.startsWith('/admin/support') && id ? [0, id] : null)
   if (t) return ['AdminTicket', { id: Number(t[1]) }]
   if (link?.startsWith('/admin/support')) return ['AdminTickets']
@@ -40,11 +42,11 @@ function openLink(link = '') {
   return null
 }
 const PUSH_FALLBACK = ['AdminNotifications']
-const icon = (glyph) => ({ color }) => <Text style={{ fontSize: 20, color }}>{glyph}</Text>
+const icon = tabIcon
 
 function AdminTabs() {
   return (
-    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: C.primary }}>
+    <Tab.Navigator screenOptions={TAB_OPTIONS}>
       <Tab.Screen name="AdminHome" component={AdminDashboardScreen} options={{ title: 'Tổng quan', headerShown: false, tabBarIcon: icon('📊') }} />
       <Tab.Screen name="AdminModeration" component={AdminModerationScreen} options={{ title: 'Kiểm duyệt', tabBarIcon: icon('🛡') }} />
       <Tab.Screen name="AdminOrders" component={AdminOrdersScreen} options={{ title: 'Đơn hàng', tabBarIcon: icon('📦') }} />
@@ -86,7 +88,7 @@ export default function AdminApp() {
 
   return (
     <AdminContext.Provider value={ctx}>
-      <Stack.Navigator screenOptions={{ headerTintColor: C.primary, headerTitleStyle: { color: C.text } }}>
+      <Stack.Navigator screenOptions={STACK_OPTIONS}>
         {me.twoFactorSetupRequired ? (
           // the platform requires 2-step verification for admins: nothing else until it is on
           <Stack.Screen name="Security2fa" options={{ title: 'Bật xác thực 2 lớp' }}>
@@ -114,6 +116,8 @@ export default function AdminApp() {
             <Stack.Screen name="AdminRefunds" component={AdminRefundsScreen} options={{ title: 'Hoàn tiền' }} />
             <Stack.Screen name="AdminTickets" component={AdminTicketsScreen} options={{ title: 'Yêu cầu hỗ trợ' }} />
             <Stack.Screen name="AdminTicket" component={AdminTicketScreen} options={{ title: 'Yêu cầu hỗ trợ' }} />
+            <Stack.Screen name="AdminAi" component={AdminAiScreen} options={{ title: 'Trí tuệ nhân tạo' }} />
+            <Stack.Screen name="AdminBroadcast" component={AdminBroadcastScreen} options={{ title: 'Gửi thông báo hàng loạt' }} />
             <Stack.Screen name="Security" component={SecurityScreen} options={{ title: 'Bảo mật tài khoản' }} />
             <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: 'Đổi mật khẩu' }} />
             <Stack.Screen name="Policies" component={PoliciesScreen} options={{ title: 'Chính sách Shoppi' }} />

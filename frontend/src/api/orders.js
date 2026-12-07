@@ -3,7 +3,9 @@ import http from './http'
 // body: { shops: [{ cartItemIds, voucherCode, shippingOption, note }], addressId,
 //         paymentMethod, paymentProvider, platformVoucherCode }
 export const previewCheckout = (body) => http.post('/orders/preview', body)
-export const checkout = (body) => http.post('/orders/checkout', body)
+// idempotencyKey: the same key again (double click, retry after a lost answer) returns the first result, never a second set of orders
+export const checkout = (body, idempotencyKey) =>
+  http.post('/orders/checkout', body, { headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {} })
 export const myOrders = () => http.get('/orders')
 export const getOrder = (id) => http.get(`/orders/${id}`)   // includes the tracking timeline
 export const cancelOrder = (id, reason) => http.patch(`/orders/${id}/cancel`, { reason })
@@ -48,3 +50,5 @@ export const sellerPostDisputeMessage = (returnId, content, attachments = []) =>
 // ---- seller payouts ----
 export const sellerFinance = () => http.get('/seller/finance')
 export const sellerSettlement = (id) => http.get(`/seller/finance/settlements/${id}`)
+// "Tự chọn voucher tốt nhất": same body as the preview -> { shopVoucherCodes, platformVoucherCode, saving }
+export const bestVouchers = (body) => http.post('/orders/best-vouchers', body)

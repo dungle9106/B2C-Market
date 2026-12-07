@@ -27,4 +27,7 @@ public class BroadcastRequest {
     @Size(max = 300)
     @Pattern(regexp = "^(/.*)?$", message = "Đường dẫn phải bắt đầu bằng /")
     private String link;
+
+    // also e-mail it (SMTP if configured, otherwise into everyone's in-app mailbox)
+    private Boolean sendEmail;
 }

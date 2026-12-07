@@ -71,4 +71,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             + "WHERE r.product.shop.id = :shopId AND r.createdAt >= :from AND (:productId IS NULL OR r.product.id = :productId) "
             + "ORDER BY r.createdAt DESC")
     List<Object[]> textsForShop(@Param("shopId") Long shopId, @Param("productId") Long productId, @Param("from") LocalDateTime from);
+
+    // the same columns as textsForShop, for one product (newest first; the caller passes a page to cap the work)
+    @Query("SELECT r.id, r.product.id, r.product.name, r.rating, r.comment, r.createdAt, r.buyer.fullName FROM Review r "
+            + "WHERE r.product.id = :productId ORDER BY r.createdAt DESC")
+    List<Object[]> textsForProduct(@Param("productId") Long productId, org.springframework.data.domain.Pageable page);
 }

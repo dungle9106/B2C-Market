@@ -22,4 +22,11 @@ public class RegisterRequest {
     private String fullName;
 
     private String phone;
+
+    // "Mời bạn bè": the code of the friend who invited this buyer (optional)
+    @jakarta.validation.constraints.Size(max = 16)
+    private String referralCode;
+
+    // the slider puzzle solved just before (CaptchaService#verify)
+    private String captchaToken;
 }

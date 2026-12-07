@@ -41,6 +41,9 @@ public class Broadcast {
 
     private int recipients;
 
+    // e-mails queued with it (null: notification only)
+    private Integer emails;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private User createdBy;

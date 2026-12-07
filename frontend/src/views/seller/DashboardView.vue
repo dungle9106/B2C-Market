@@ -49,6 +49,8 @@
         </div>
       </section>
 
+      <RevenueForecastCard />
+
       <!-- ===== best sellers ===== -->
       <section class="sc-card">
         <div class="sc-card-head">
@@ -102,6 +104,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { sellerDashboardStats, getMyShop, myVerification } from '../../api/shop'
 import { formatVnd } from '../../utils/format'
+import RevenueForecastCard from '../../components/seller/RevenueForecastCard.vue'
 
 const stats = ref(null)
 const shop = ref(null)

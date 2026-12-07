@@ -27,10 +27,18 @@ public class OrderController {
         return ResponseEntity.ok(checkoutService.preview(request));
     }
 
-    // creates one order per shop; returns { checkoutCode, paymentRequired, amount, orders }
+    // "Tự chọn voucher tốt nhất" for this checkout (same body as the preview)
+    @PostMapping("/best-vouchers")
+    public ResponseEntity<java.util.Map<String, Object>> bestVouchers(@Valid @RequestBody CheckoutRequest request) {
+        return ResponseEntity.ok(checkoutService.bestVouchers(request));
+    }
+
+    // creates one order per shop; returns { checkoutCode, paymentRequired, amount, orders }.
+    // Idempotency-Key (optional): the same key again returns the first answer, no second set of orders
     @PostMapping("/checkout")
-    public ResponseEntity<Map<String, Object>> checkout(@Valid @RequestBody CheckoutRequest request) {
-        return ResponseEntity.ok(checkoutService.placeOrders(request));
+    public ResponseEntity<Map<String, Object>> checkout(@Valid @RequestBody CheckoutRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        return ResponseEntity.ok(checkoutService.placeOrders(request, idempotencyKey));
     }
 
     @GetMapping

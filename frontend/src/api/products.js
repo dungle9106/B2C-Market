@@ -65,3 +65,8 @@ export const reportReasons = () => http.get('/products/report-reasons')
 export const reportProduct = (id, reason, detail) => http.post(`/products/${id}/report`, { reason, detail })
 // seller: REJECTED / REMOVED -> PENDING after fixing the product
 export const resubmitProduct = (id) => http.post(`/seller/products/${id}/resubmit`)
+
+// "So sánh sản phẩm": 2-4 ids -> { products, best: { price, rating, sold, returnDays }, verdict, source, sameCategory }
+// "Thông số kỹ thuật" fields of a category: [{ key, label, unit, numeric }]
+export const specTemplate = (categoryId) => http.get('/products/spec-template', { params: { categoryId: categoryId || undefined } })
+export const compareProducts = (ids) => http.get('/products/compare', { params: { ids: ids.join(',') } })

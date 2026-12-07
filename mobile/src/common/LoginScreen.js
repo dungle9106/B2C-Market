@@ -4,6 +4,7 @@ import { post, get, serverUrl, setServer, setTokens, errorText } from '../api'
 import { useAuth } from '../auth'
 import { Button, C, Field, styles } from '../ui'
 import { socialProviders, socialSignIn, PROVIDER_STYLE } from './social'
+import SliderCaptcha from './SliderCaptcha'
 
 // mode: login | register | forgot (e-mail) | code (6-digit code) | newpw (new password)
 const TITLE = { login: 'Đăng nhập', register: 'Đăng ký', forgot: 'Quên mật khẩu', code: 'Nhập mã xác minh', newpw: 'Đặt mật khẩu mới' }
@@ -11,7 +12,7 @@ const TITLE = { login: 'Đăng nhập', register: 'Đăng ký', forgot: 'Quên m
 export default function LoginScreen({ title = 'Shoppi', subtitle, allowRegister = true }) {
   const { signIn } = useAuth()
   const [mode, setMode] = useState('login')
-  const [form, setForm] = useState({ email: '', password: '', fullName: '', phone: '', code: '', otp: '', newPassword: '', confirm: '' })
+  const [form, setForm] = useState({ email: '', password: '', fullName: '', phone: '', referralCode: '', code: '', otp: '', newPassword: '', confirm: '' })
   const [challenge, setChallenge] = useState(null)
   const [resetToken, setResetToken] = useState(null)
   const [server, setServerText] = useState(serverUrl())
@@ -20,6 +21,7 @@ export default function LoginScreen({ title = 'Shoppi', subtitle, allowRegister 
   const [social, setSocial] = useState({ providers: [], startBase: null })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
+  const [captcha, setCaptcha] = useState(null)   // slider puzzle open for: 'register' | 'forgot'
   const set = (k) => (v) => setForm(f => ({ ...f, [k]: v }))
   const go = (m) => { setMode(m); setMsg('') }
 
@@ -38,9 +40,13 @@ export default function LoginScreen({ title = 'Shoppi', subtitle, allowRegister 
     }
   }
 
-  const sendCode = () => run(async () => {
+  // the slider puzzle first (each request sends an e-mail), then the code
+  const sendCode = () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) { setMsg('Email không hợp lệ'); return }
-    await post('/auth/forgot-password', { email: form.email.trim() })
+    setCaptcha('forgot')
+  }
+  const sendCodeWith = (captchaToken) => run(async () => {
+    await post('/auth/forgot-password', { email: form.email.trim(), captchaToken })
     // same answer whether or not the e-mail has an account
     setForm(f => ({ ...f, otp: '' }))
     setMode('code')
@@ -64,11 +70,13 @@ export default function LoginScreen({ title = 'Shoppi', subtitle, allowRegister 
     setMsg('✓ Đã đặt mật khẩu mới. Hãy đăng nhập bằng mật khẩu vừa tạo.')
   })
 
-  const submit = () => run(async () => {
+  // sign-up: the slider puzzle first, then the account with its one-time token
+  const submit = () => (mode === 'register' && !challenge ? setCaptcha('register') : send(null))
+  const send = (captchaToken) => run(async () => {
     let res
     if (challenge) res = await post('/auth/login/2fa', { challenge, code: form.code })
     else if (mode === 'login') res = await post('/auth/login', { email: form.email, password: form.password })
-    else res = await post('/auth/register', { email: form.email, password: form.password, fullName: form.fullName, phone: form.phone })
+    else res = await post('/auth/register', { email: form.email, password: form.password, fullName: form.fullName, phone: form.phone, referralCode: form.referralCode.trim().toUpperCase() || null, captchaToken })
     if (res.twoFactorRequired) {
       setChallenge(res.challenge)
       setMsg('Nhập mã 6 số từ ứng dụng xác thực (hoặc mã dự phòng)')
@@ -146,6 +154,7 @@ export default function LoginScreen({ title = 'Shoppi', subtitle, allowRegister 
             <Field label="Email" value={form.email} onChangeText={set('email')} autoCapitalize="none" keyboardType="email-address" />
             {mode === 'register' ? <Field label="Số điện thoại" value={form.phone} onChangeText={set('phone')} keyboardType="phone-pad" /> : null}
             <Field label="Mật khẩu" value={form.password} onChangeText={set('password')} secureTextEntry />
+            {mode === 'register' ? <Field label="Mã giới thiệu (tùy chọn) — nhận Xu khi đơn đầu hoàn thành" value={form.referralCode} onChangeText={set('referralCode')} autoCapitalize="characters" /> : null}
             {mode === 'login' ? (
               <Pressable onPress={() => go('forgot')} style={{ alignSelf: 'flex-end', marginTop: -6, marginBottom: 12 }}>
                 <Text style={{ color: '#2673dd', fontSize: 13 }}>Quên mật khẩu?</Text>
@@ -206,6 +215,8 @@ export default function LoginScreen({ title = 'Shoppi', subtitle, allowRegister 
           </View>
         ) : null}
       </ScrollView>
+      <SliderCaptcha visible={!!captcha} onCancel={() => setCaptcha(null)}
+                     onSolved={(t) => { const forWhat = captcha; setCaptcha(null); forWhat === 'forgot' ? sendCodeWith(t) : send(t) }} />
     </KeyboardAvoidingView>
   )
 }

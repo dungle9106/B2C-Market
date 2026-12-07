@@ -363,7 +363,7 @@
               ],
               "variable": []
             },
-            "description": "body: { email } - always 204, whether or not the e-mail has an account\n\nController: AuthController",
+            "description": "body: { email } - always 204, whether or not the e-mail has an account\n\nController: AuthController\n\nCần captchaToken (lấy từ /api/auth/captcha/verify), trừ khi backend chạy với APP_CAPTCHA_ENABLED=false.",
             "auth": {
               "type": "noauth"
             },
@@ -572,7 +572,7 @@
               ],
               "variable": []
             },
-            "description": "Controller: AuthController",
+            "description": "Controller: AuthController\n\nCần captchaToken (lấy từ /api/auth/captcha/verify), trừ khi backend chạy với APP_CAPTCHA_ENABLED=false.",
             "auth": {
               "type": "noauth"
             },
@@ -691,6 +691,61 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /api/auth/captcha",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/captcha",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "captcha"
+              ],
+              "variable": []
+            },
+            "description": "Captcha kéo mảnh ghép: { enabled, id, image, piece, pieceY, width, height, pieceSize } (không có đáp án x)\n\nController: AuthController"
+          }
+        },
+        {
+          "name": "POST /api/auth/captcha/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/captcha/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "captcha",
+                "verify"
+              ],
+              "variable": []
+            },
+            "description": "body: { id, x, durationMs, trail } -> { ok, token } hoặc { ok:false, message }. Token dùng 1 lần cho /auth/register hoặc /auth/forgot-password (trường captchaToken)\n\nController: AuthController",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"\",\n  \"x\": 0,\n  \"durationMs\": 900,\n  \"trail\": [\n    0,\n    30,\n    60,\n    90\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2898,6 +2953,64 @@
               "variable": []
             },
             "description": "buyer's voucher picker at checkout: platform vouchers + those of the shops in the order\n\nController: VoucherController"
+          }
+        },
+        {
+          "name": "POST /api/buyer/wallet/top-up/vnpay",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/buyer/wallet/top-up/vnpay",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "buyer",
+                "wallet",
+                "top-up",
+                "vnpay"
+              ],
+              "variable": []
+            },
+            "description": "Nạp ví ShoppiPay qua VNPay: -> { url, txnRef, amount, expiresAt }. 503 khi admin chưa cấu hình VNPay\n\nController: ShoppiPayController",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /api/buyer/wallet/top-ups/{txnRef}",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/buyer/wallet/top-ups/{txnRef}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "buyer",
+                "wallet",
+                "top-ups",
+                "{txnRef}"
+              ],
+              "variable": []
+            },
+            "description": "Trạng thái một lần nạp của chính mình (PENDING/PAID/FAILED/EXPIRED); còn PENDING thì hỏi VNPay (querydr)\n\nController: ShoppiPayController"
           }
         }
       ]

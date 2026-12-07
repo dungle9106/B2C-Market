@@ -60,20 +60,39 @@ public final class ChatQuery {
         return OFF_TOPIC.stream().anyMatch(p -> s.contains(" " + p + " "));
     }
 
+    /** The same, ignoring the phrases that name a product on sale ("bong da": a football is sold). */
+    public static boolean offTopic(String norm, java.util.function.Predicate<String> productOnSale) {
+        String s = " " + norm + " ";
+        return OFF_TOPIC.stream().anyMatch(p -> s.contains(" " + p + " ") && !productOnSale.test(p));
+    }
+
     /**
      * vocabulary: a sorted set (TreeSet). Words not in the catalogue become the closest catalogue word (one edit for 4-6 letters, two from 7; swapping
      * two neighbours counts as one). Short words and `keep` (stop words, prices) are left alone.
      */
     public static String correct(String norm, Set<String> vocabulary, Set<String> keep) {
+        return correct(norm, vocabulary, keep, Map.of(), Map.of());
+    }
+
+    /**
+     * typed: accent-free word -> how the buyer typed it with accents (ChatCatalog.typedAccents); forms: accent-free
+     * catalogue word -> its accented spellings (ChatCatalog.forms). A word typed with accents is only corrected into a
+     * catalogue word whose accents contain those typed: "chốg" -> "chống", but "giặt" never -> "giày" or "giấy".
+     */
+    public static String correct(String norm, Set<String> vocabulary, Set<String> keep,
+                                 Map<String, String> typed, Map<String, Set<String>> forms) {
         if (vocabulary.isEmpty()) return norm;
         StringBuilder sb = new StringBuilder();
         for (String w : norm.split(" ")) {
             String out = w;
             if (w.length() >= 4 && !vocabulary.contains(w) && !keep.contains(w) && !w.matches(".*\\d.*")) {
                 int limit = w.length() >= 7 ? 2 : 1, best = limit + 1;
+                String accented = typed.get(w);
                 for (String v : vocabulary) {
                     // never into a short or stop word: "lanh" (tủ lạnh) must not become "anh"
                     if (v.length() < 4 || keep.contains(v) || Math.abs(v.length() - w.length()) > limit) continue;
+                    if (accented != null && !forms.getOrDefault(v, Set.of()).stream()
+                            .anyMatch(f -> ChatCatalog.compatible(accented, f))) continue;
                     int d = distance(w, v, limit);
                     if (d < best) {   // vocabulary sorted: ties go to the first word, the same every time
                         best = d;

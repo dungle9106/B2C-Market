@@ -127,7 +127,7 @@ class ShoppingAgentTest {
 
     @Test
     void offersEveryToolWithAnObjectSchema() {
-        assertEquals(9, ShoppingAgent.TOOLS.size());
+        assertEquals(10, ShoppingAgent.TOOLS.size());   // + compare_products
         ShoppingAgent.TOOLS.forEach(t -> assertEquals("object", t.schema().get("type"), t.name()));
     }
 }

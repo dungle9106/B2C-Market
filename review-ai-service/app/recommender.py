@@ -189,6 +189,123 @@ def _rankers(scorer, pairs, sequences):
     return model, popular, same_category
 
 
+def _svd_ranker(scorer, pairs, sequences, factors):
+    """Matrix factorisation baseline: truncated SVD of the users x items matrix, a user folded in from their history
+    (works for buyers who joined after training too). Compared in benchmark(), not served."""
+    from sklearn.decomposition import TruncatedSVD
+
+    x = _matrix(pairs, list(sequences), scorer.index)
+    factors = max(2, min(factors, min(x.shape) - 1))
+    comps = TruncatedSVD(n_components=factors, random_state=7).fit(x).components_
+
+    def rank(u, history_items=None):
+        items = sequences.get(u, []) if history_items is None else history_items
+        h = scorer.history_vector([(i, pairs.get((u, i), 1.0)) for i in items])
+        s = (h @ comps.T) @ comps if h.any() else scorer.popularity.copy()
+        return scorer.top(s, sequences.get(u, []), K)
+    return rank
+
+
+def _evaluate_many(rank_fn, held_out, catalogue_size, k=K):
+    """Several held-out products per user: Precision@k, Recall@k, NDCG@k (ideal = all of them on top), HitRate@k."""
+    prec, rec, ndcg, hit, shown = [], [], [], 0, set()
+    for u, targets in held_out.items():
+        ranked = rank_fn(u)[:k]
+        shown.update(ranked)
+        got = [1.0 if i in targets else 0.0 for i in ranked]
+        n_hit = sum(got)
+        prec.append(n_hit / k)
+        rec.append(n_hit / len(targets))
+        dcg = sum(g / math.log2(r + 2) for r, g in enumerate(got))
+        ideal = sum(1 / math.log2(r + 2) for r in range(min(k, len(targets))))
+        ndcg.append(dcg / ideal if ideal else 0.0)
+        hit += n_hit > 0
+    n = max(1, len(held_out))
+    return {"precision": round(float(np.mean(prec or [0])), 4), "recall": round(float(np.mean(rec or [0])), 4),
+            "ndcg": round(float(np.mean(ndcg or [0])), 4), "hitRate": round(hit / n, 4), "coverage": round(len(shown) / max(1, catalogue_size), 4)}
+
+
+SVD_FACTORS = [8, 16, 32, 64]
+COLD_HISTORY = [0, 1, 2, 3, 5]
+
+
+def benchmark(interactions: list[dict], items: list[dict], params: dict) -> dict:
+    """Extra evaluation for the report (does not change the served model):
+      many:      the last 30% of each buyer's products held out (>= 2, buyers with >= 5 products): Precision/Recall@10
+      coldStart: leave-last-out test buyers, keeping only their most recent 0, 1, 2, 3, 5 products: how the model does
+                 for a new buyer (0 = nothing known: every method falls back to best sellers)
+      byHistory: leave-last-out test buyers grouped by how many products they had before the held-out one
+    against best sellers, same category and matrix factorisation (SVD, factors chosen on validation)."""
+    items = [i for i in items if i.get("id") is not None]
+    known = {int(i["id"]) for i in items}
+    pairs, sequences = _aggregate([r for r in interactions if int(r["item"]) in known])
+    train_seq, val, test = _split(sequences)
+    if len(test) < 5:
+        return {}
+    beta, gamma = params["beta"], params["gamma"]
+
+    # SVD factors on validation
+    tr_pairs = _restrict(pairs, train_seq)
+    scorer = _Scorer(items, tr_pairs, list(train_seq))
+    factors = max(SVD_FACTORS, key=lambda f: _evaluate(_svd_ranker(scorer, tr_pairs, train_seq, f), val, len(items))["ndcg"])
+
+    # leave-last-out test buyers: cold start and history length
+    before_test = {u: s[:-1] if u in test else s for u, s in sequences.items()}
+    te_pairs = _restrict(pairs, before_test)
+    scorer = _Scorer(items, te_pairs, list(before_test))
+    model, popular, same_category = _rankers(scorer, te_pairs, before_test)
+    svd = _svd_ranker(scorer, te_pairs, before_test, factors)
+
+    def with_history(u, n):
+        return before_test.get(u, [])[-n:] if n else []
+
+    def model_cut(n):
+        return lambda u: scorer.top(scorer.scores(scorer.history_vector([(i, te_pairs.get((u, i), 1.0)) for i in with_history(u, n)]), beta, gamma),
+                                    before_test.get(u, []), K)
+
+    def same_cut(n):
+        def rank(u):
+            cats = {scorer.category[scorer.index[i]] for i in with_history(u, n) if i in scorer.index}
+            return scorer.top(scorer.popularity + np.isin(scorer.category, list(cats)) * 10.0, before_test.get(u, []), K)
+        return rank
+
+    cold = []
+    for n in COLD_HISTORY:
+        users = {u: t for u, t in test.items() if len(before_test[u]) >= n}
+        cold.append({"history": n, "users": len(users),
+                     "model": _evaluate(model_cut(n), users, len(items)),
+                     "popular": _evaluate(popular, users, len(items)),
+                     "sameCategory": _evaluate(same_cut(n), users, len(items)),
+                     "svd": _evaluate(lambda u, n=n: svd(u, with_history(u, n)), users, len(items))})
+
+    groups = [("2", 2, 2), ("3-4", 3, 4), ("5-9", 5, 9), ("10+", 10, 10 ** 9)]
+    by_history = []
+    for label, lo, hi in groups:
+        users = {u: t for u, t in test.items() if lo <= len(before_test[u]) <= hi}
+        if users:
+            by_history.append({"group": label, "users": len(users), "model": _evaluate(model(beta, gamma), users, len(items)),
+                               "popular": _evaluate(popular, users, len(items)), "sameCategory": _evaluate(same_category, users, len(items)),
+                               "svd": _evaluate(svd, users, len(items))})
+
+    # several held-out products per buyer
+    m_train, m_test = {}, {}
+    for u, s in sequences.items():
+        if len(s) >= 5:
+            n = max(2, round(len(s) * 0.3))
+            m_train[u], m_test[u] = s[:-n], set(s[-n:])
+        else:
+            m_train[u] = s
+    many = {}
+    if len(m_test) >= 5:
+        m_pairs = _restrict(pairs, m_train)
+        sc = _Scorer(items, m_pairs, list(m_train))
+        mdl, pop, same = _rankers(sc, m_pairs, m_train)
+        many = {"users": len(m_test), "avgHeldOut": round(float(np.mean([len(t) for t in m_test.values()])), 2),
+                "model": _evaluate_many(mdl(beta, gamma), m_test, len(items)), "popular": _evaluate_many(pop, m_test, len(items)),
+                "sameCategory": _evaluate_many(same, m_test, len(items)), "svd": _evaluate_many(_svd_ranker(sc, m_pairs, m_train, factors), m_test, len(items))}
+    return {"svdFactors": factors, "svd": _evaluate(svd, test, len(items)), "coldStart": cold, "byHistory": by_history, "many": many}
+
+
 BETAS = [0.0, 0.15, 0.3, 0.6, 1.0, 2.0, 4.0]
 GAMMAS = [0.0, 0.05, 0.15]
 
@@ -254,12 +371,31 @@ def load():
         return _model
 
 
+def serving(m: dict) -> tuple[bool, str]:
+    """Champion / challenger: the model replaces the shop's rules only if it beat them on the test buyers
+    (HitRate@10 against "best sellers" and "same category"). Otherwise the AI service says "not trained" and the
+    backend keeps its rules (RecommendationModelClient), until a retrain does better."""
+    metrics = (m or {}).get("metrics") or {}
+    if "model" not in metrics:
+        return True, "chưa có số đánh giá (quá ít dữ liệu để chia tập test): dùng mô hình"
+    rules = {k: metrics[k]["hitRate"] for k in ("popular", "sameCategory") if k in metrics}
+    if not rules:
+        return True, "không có luật để so"
+    best = max(rules, key=rules.get)
+    mine = metrics["model"]["hitRate"]
+    if mine >= rules[best]:
+        return True, f"mô hình {mine:.3f} ≥ luật tốt nhất {rules[best]:.3f} ({best})"
+    return False, f"mô hình {mine:.3f} < luật {best} {rules[best]:.3f}: tạm dùng luật đến lần huấn luyện sau"
+
+
 def info() -> dict:
     m = load()
     if not m:
         return {"trained": False, "minUsers": MIN_USERS, "minInteractions": MIN_INTERACTIONS}
+    ok, why = serving(m)
     return {"trained": True, "users": m["users"], "items": m["items"], "interactions": m["interactions"], "params": m["params"],
-            "metrics": m["metrics"], "trainedAt": m["trainedAt"], "minUsers": MIN_USERS, "minInteractions": MIN_INTERACTIONS}
+            "metrics": m["metrics"], "trainedAt": m["trainedAt"], "minUsers": MIN_USERS, "minInteractions": MIN_INTERACTIONS,
+            "serving": ok, "servingReason": why}
 
 
 def recommend(history: list[dict], exclude: list[int], k: int = 12) -> dict:
@@ -267,6 +403,8 @@ def recommend(history: list[dict], exclude: list[int], k: int = 12) -> dict:
     m = load()
     if not m:
         return {"trained": False, "items": []}
+    if not serving(m)[0]:
+        return {"trained": False, "items": [], "reason": serving(m)[1]}   # the backend's rules answer
     s = m["scorer"]
     h = s.history_vector([(r["item"], float(r.get("weight") or 1.0)) for r in history])
     scores = s.scores(h, m["params"]["beta"], m["params"]["gamma"])

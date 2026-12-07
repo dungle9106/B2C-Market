@@ -48,6 +48,23 @@ public class ProductRequest {
     @Max(value = 30, message = "Đổi trả tối đa 30 ngày")
     private Integer returnDays;
 
+    // "Mua nhiều giảm giá": up to 5 tiers (checked in ProductService)
+    @Size(max = 5, message = "Tối đa 5 khoảng giá sỉ")
+    private List<WholesaleTierRequest> wholesaleTiers = new ArrayList<>();
+
+    // "Thông số kỹ thuật" (service.spec.SpecCatalog keys); null = leave as is
+    private java.util.Map<String, String> specs;
+
+    // "Hàng đặt trước": 7-30 days to prepare the item
+    private boolean preOrder;
+    private Integer preOrderDays;
+
+    @Data
+    public static class WholesaleTierRequest {
+        private Integer minQty;
+        private BigDecimal price;
+    }
+
     // flash sale: all three set, or none
     @Positive(message = "Giá flash sale phải lớn hơn 0")
     private BigDecimal flashSalePrice;

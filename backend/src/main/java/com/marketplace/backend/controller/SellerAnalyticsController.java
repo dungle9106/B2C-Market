@@ -27,6 +27,13 @@ public class SellerAnalyticsController {
     private final SellerAnalyticsService analytics;
     private final SellerReportExcelService excel;
     private final ReviewService reviewService;
+    private final com.marketplace.backend.service.forecast.RevenueForecastService revenueForecast;
+
+    // "Dự báo doanh thu": next 30 days with an 80% range, this month's projection, and a backtest against a baseline
+    @GetMapping("/analytics/revenue-forecast")
+    public ResponseEntity<Map<String, Object>> revenueForecast() {
+        return ResponseEntity.ok(revenueForecast.forMyShop());
+    }
 
     @GetMapping("/analytics/revenue")
     public ResponseEntity<Map<String, Object>> revenue(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,

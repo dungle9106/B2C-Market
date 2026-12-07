@@ -3,17 +3,18 @@ import { Text } from 'react-native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useAuth } from '../auth'
-import { Button, C, Empty, Loading } from '../ui'
+import { Button, C, Empty, Loading, tabIcon, TAB_OPTIONS, STACK_OPTIONS } from '../ui'
 import LoginScreen from '../common/LoginScreen'
 import NotificationsScreen from '../common/NotificationsScreen'
 import { usePushNotifications } from '../push'
 import { ChatListScreen, ChatThreadScreen } from '../common/Chat'
 import DashboardScreen, { PerformanceScreen, RegisterShopScreen, SalesAssistantScreen, SellerAccountScreen } from './DashboardScreens'
 import SellerOrdersScreen, { SellerOrderScreen } from './OrdersScreens'
-import SellerProductsScreen, { ProductFormScreen } from './ProductsScreens'
+import SellerProductsScreen, { ProductFormScreen, AdCopyScreen } from './ProductsScreens'
 import { ReviewInboxScreen, SellerReturnsScreen, StockForecastScreen } from './AfterSalesScreens'
 import ChangePasswordScreen from '../common/ChangePasswordScreen'
 import SecurityScreen from '../common/SecurityScreen'
+import MailboxScreen, { MailDetailScreen } from '../common/MailboxScreen'
 import { HelpCenterScreen, NewTicketScreen, PoliciesScreen, PolicyScreen, TicketScreen } from '../common/SupportScreens'
 import { SellerAddOnDealsScreen, SellerAdsScreen, SellerCombosScreen, SellerFlashEventsScreen, SellerFlashSaleScreen, SellerVouchersScreen } from './MarketingScreens'
 import { CareSettingsScreen, SellerQuestionsScreen, SellerVideosScreen, ShopCategoriesScreen, ShopPoliciesScreen, ShopSettingsScreen, ShopVerificationScreen } from './ShopScreens'
@@ -50,11 +51,11 @@ function openLink(link = '') {
 
 const PUSH_FALLBACK = ['SellerNotifications']
 
-const icon = (glyph) => ({ color }) => <Text style={{ fontSize: 20, color }}>{glyph}</Text>
+const icon = tabIcon
 
 function SellerTabs() {
   return (
-    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: C.primary }}>
+    <Tab.Navigator screenOptions={TAB_OPTIONS}>
       <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Tổng quan', headerShown: false, tabBarIcon: icon('📈') }} />
       <Tab.Screen name="SellerOrders" component={SellerOrdersScreen} options={{ title: 'Đơn hàng', tabBarIcon: icon('📦') }} />
       <Tab.Screen name="SellerProducts" component={SellerProductsScreen} options={{ title: 'Sản phẩm', tabBarIcon: icon('🏷') }} />
@@ -81,10 +82,11 @@ export default function SellerApp() {
     )
   }
   return (
-    <Stack.Navigator screenOptions={{ headerTintColor: C.primary, headerTitleStyle: { color: C.text } }}>
+    <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="SellerTabs" component={SellerTabs} options={{ headerShown: false }} />
       <Stack.Screen name="SellerOrder" component={SellerOrderScreen} options={{ title: 'Chi tiết đơn hàng' }} />
       <Stack.Screen name="ProductForm" component={ProductFormScreen} options={{ title: 'Sản phẩm' }} />
+      <Stack.Screen name="AdCopy" component={AdCopyScreen} options={{ title: 'Viết quảng cáo' }} />
       <Stack.Screen name="SellerReturns" component={SellerReturnsScreen} options={{ title: 'Trả hàng/Hoàn tiền' }} />
       <Stack.Screen name="StockForecast" component={StockForecastScreen} options={{ title: '✨ Dự báo nhập hàng' }} />
       <Stack.Screen name="ReviewInbox" component={ReviewInboxScreen} options={{ title: 'Đánh giá của khách' }} />
@@ -109,6 +111,8 @@ export default function SellerApp() {
       <Stack.Screen name="AIReviews" component={AIReviewsScreen} options={{ title: '✨ AI phân tích đánh giá' }} />
       <Stack.Screen name="PromoTiming" component={PromoTimingScreen} options={{ title: '🗓 Thời điểm khuyến mãi' }} />
       <Stack.Screen name="Inventory" component={InventoryScreen} options={{ title: 'Tồn kho' }} />
+      <Stack.Screen name="Mailbox" component={MailboxScreen} options={{ title: 'Hộp thư Shoppi' }} />
+      <Stack.Screen name="MailDetail" component={MailDetailScreen} options={{ title: 'Email' }} />
       <Stack.Screen name="Security" component={SecurityScreen} options={{ title: 'Bảo mật tài khoản' }} />
       <Stack.Screen name="HelpCenter" component={HelpCenterScreen} options={{ title: 'Hỗ trợ từ Shoppi' }} />
       <Stack.Screen name="NewTicket" options={{ title: 'Gửi yêu cầu hỗ trợ' }}>

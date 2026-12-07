@@ -1,7 +1,7 @@
 // Buyer pages the web has and the app lacked: the online payment page, Shoppi campaigns and Flash Sale slots, and the
 // product page's extras (shipping estimate, shop vouchers, combos, add-on deals, questions & answers, report).
 import React, { useEffect, useState } from 'react'
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Linking, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native'
 import { get, post, errorText } from '../api'
 import { formatDateTime, formatVnd } from '../format'
 import { PROVINCES } from '../provinces'
@@ -401,6 +401,7 @@ export function ReportProductLink({ p }) {
 
 // home: Shoppi programmes and the next Flash Sale slot (web: HomeBanners + campaigns + FlashSaleSection)
 export function HomePromos({ navigation }) {
+  const { width } = useWindowDimensions()
   const [banners, setBanners] = useState([])
   const [campaigns, setCampaigns] = useState([])
   const [slots, setSlots] = useState([])
@@ -417,21 +418,22 @@ export function HomePromos({ navigation }) {
   }
   if (!banners.length && !campaigns.length && !slots.length) return null
   return (
-    <View style={{ backgroundColor: 'white', marginBottom: 8, paddingVertical: 8 }}>
+    <View style={{ marginBottom: 10 }}>
       {banners.length ? (
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={width - 32 + 10} decelerationRate="fast"
+                    contentContainerStyle={{ paddingHorizontal: 10, gap: 10 }}>
           {banners.map(b => (
             <Pressable key={b.id} onPress={() => { post(`/banners/${b.id}/click`).catch(() => {}); openLink(b.linkUrl) }}>
-              <Img uri={b.imageUrl} style={{ width: 360, height: 120, marginHorizontal: 8 }} />
+              <Img uri={b.imageUrl} style={{ width: width - 32, height: (width - 32) / 3, borderRadius: 14 }} />
             </Pressable>
           ))}
         </ScrollView>
       ) : null}
       {campaigns.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, padding: 8 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 10, paddingTop: 10 }}>
           {campaigns.map(c => (
             <Pressable key={c.id} onPress={() => navigation.navigate('Campaign', { slug: c.slug })}
-                       style={{ backgroundColor: c.themeColor || C.primary, padding: 10, borderRadius: 6, minWidth: 160 }}>
+                       style={{ backgroundColor: c.themeColor || C.primary, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, minWidth: 170 }}>
               <Text style={{ color: 'white', fontWeight: '700' }}>{c.name}</Text>
               {c.tagline ? <Text numberOfLines={1} style={{ color: 'white', fontSize: 12 }}>{c.tagline}</Text> : null}
             </Pressable>
@@ -439,7 +441,7 @@ export function HomePromos({ navigation }) {
         </ScrollView>
       ) : null}
       {slots.length ? (
-        <Pressable onPress={() => navigation.navigate('FlashSale')} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 4 }}>
+        <Pressable onPress={() => navigation.navigate('FlashSale')} style={{ flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: 10, marginTop: 10, padding: 12, backgroundColor: 'white', borderRadius: 14 }}>
           <Text style={{ color: C.primary, fontWeight: '700' }}>⚡ SHOPPI FLASH SALE · {slots.map(s => hm(s.startAt)).join(' · ')}</Text>
           <Text style={styles.muted}>Xem ›</Text>
         </Pressable>

@@ -12,3 +12,5 @@ export const exportReport = (params) => http.get('/seller/analytics/export', { p
 export const shopReviews = ({ rating, maxRating, productId, replied, page = 0, size = 10 } = {}) =>
   http.get('/seller/reviews', { params: { rating: rating || undefined, maxRating: maxRating || undefined, productId: productId || undefined, replied: replied ?? undefined, page, size } })
 export const replyReview = (id, reply) => http.put(`/seller/reviews/${id}/reply`, { reply })
+// "Dự báo doanh thu": { next7, next30, next30Low/High, monthProjected, history, forecast: [{ date, value, low, high }], backtest, method, usedBaseline }
+export const revenueForecast = () => http.get('/seller/analytics/revenue-forecast')

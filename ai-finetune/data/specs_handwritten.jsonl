@@ -1,0 +1,25 @@
+{"input": "Điện thoại Samsung Galaxy A55 5G\nSamsung Galaxy A55 5G chính hãng, nguyên seal.\n- Màn hình Super AMOLED 6.6 inch, 120Hz\n- Chip Exynos 1480\n- RAM 8GB, bộ nhớ trong 128GB\n- Camera sau 50MP + 12MP + 5MP, camera trước 32MP\n- Pin 5.000 mAh, sạc nhanh 25W\nBảo hành 12 tháng.", "output": {"screen_inch": 6.6, "ram_gb": 8, "storage_gb": 128, "camera_mp": 50, "battery_mah": 5000}}
+{"input": "Điện thoại Xiaomi Redmi Note 13\nRedmi Note 13 bản 8/256GB. Màn 6,67\" AMOLED. Camera chính 108MP. Viên pin 5000mAh hỗ trợ sạc 33W. Cam trước 16MP.", "output": {"ram_gb": 8, "storage_gb": 256, "screen_inch": 6.67, "camera_mp": 108, "battery_mah": 5000}}
+{"input": "Điện thoại OPPO Reno11 F\nTHÔNG SỐ\nCamera trước: 32MP\nCamera sau: 64MP + 8MP + 2MP\nMàn hình: 6.7 inch\nRAM: 8 GB\nROM: 256 GB\nDung lượng pin: 5000 mAh", "output": {"camera_mp": 64, "screen_inch": 6.7, "ram_gb": 8, "storage_gb": 256, "battery_mah": 5000}}
+{"input": "iPhone 15 128GB\niPhone 15 VN/A. Màn hình Super Retina XDR 6.1 inch. Camera kép 48MP. Chip A16 Bionic. Bảo hành 12 tháng tại Apple.", "output": {"storage_gb": 128, "screen_inch": 6.1, "camera_mp": 48}}
+{"input": "Điện thoại Realme C67\nRealme C67 cấu hình 8GB + 128GB, pin khủng 5.000mAh, sạc SuperVOOC 33W, camera AI 108MP, màn 6.72 inch 90Hz.", "output": {"ram_gb": 8, "storage_gb": 128, "battery_mah": 5000, "camera_mp": 108, "screen_inch": 6.72}}
+{"input": "Laptop ASUS Vivobook 15\nASUS Vivobook 15 OLED\n• CPU Intel Core i5-13500H\n• RAM 16GB DDR4 (nâng cấp tối đa 24GB)\n• SSD 512GB PCIe\n• Màn hình 15.6 inch OLED\n• Pin 50Wh, trọng lượng 1,7 kg", "output": {"ram_gb": 16, "storage_gb": 512, "screen_inch": 15.6}}
+{"input": "Laptop Lenovo IdeaPad Slim 3\nLenovo IdeaPad Slim 3: Ryzen 5 7520U, Ram 8G, ổ cứng SSD 256G, màn 14\" FHD, sạc 65W, nặng 1.4kg.", "output": {"ram_gb": 8, "storage_gb": 256, "screen_inch": 14}}
+{"input": "MacBook Air M2\nMacBook Air M2 2022 - 13.6 inch - 8GB/256GB - Midnight. Hàng chính hãng Apple Việt Nam.", "output": {"screen_inch": 13.6, "ram_gb": 8, "storage_gb": 256}}
+{"input": "Sạc dự phòng Anker PowerCore\nPin sạc dự phòng Anker dung lượng 10.000mAh, công suất 22.5W, sạc đầy iPhone 15 khoảng 2 lần. Nặng 200g.", "output": {"battery_mah": 10000, "power_w": 22.5}}
+{"input": "Sạc dự phòng Baseus\nBaseus Bipow 20000mAh - Công suất tối đa 20W - 2 cổng USB-A, 1 cổng Type-C. Tương thích điện thoại 6.7 inch trở xuống.", "output": {"battery_mah": 20000, "power_w": 20}}
+{"input": "Ốp lưng iPhone 15 Pro Max\nỐp lưng silicon cho iPhone 15 Pro Max 6.7 inch. Chất liệu silicon mềm, hỗ trợ sạc không dây 15W.", "output": {}}
+{"input": "Kính cường lực Samsung S24 Ultra\nCường lực full màn 6.8 inch, độ cứng 9H, dày 0.33mm. Tương thích camera 200MP, không cấn ốp.", "output": {}}
+{"input": "Nồi cơm điện Sharp\nNồi cơm điện Sharp KS-COM18V\n- Dung tích: 1,8 lít\n- Công suất: 830W\n- Lòng nồi chống dính 5 lớp\n- Điện áp 220V/50Hz", "output": {"volume_ml": 1800, "power_w": 830}}
+{"input": "Ấm siêu tốc Philips\nẤm đun siêu tốc Philips HD9350, dung tích 1.7L, công suất 2200 W, thân inox 304, tự ngắt khi sôi.", "output": {"volume_ml": 1700, "power_w": 2200}}
+{"input": "Máy sấy tóc Panasonic\nMáy sấy tóc Panasonic EH-ND65 công suất 2000W, 3 chế độ nhiệt, dây dài 1.7m.", "output": {"power_w": 2000}}
+{"input": "Quạt cây Senko\nQuạt đứng Senko DH1600, 3 cánh 40cm, công suất 47W, 3 tốc độ gió, hẹn giờ 4 tiếng.", "output": {"power_w": 47}}
+{"input": "Nước giặt OMO Matic\nNước giặt OMO Matic cửa trước túi 3,7kg. Hương ngàn hoa. HSD 24 tháng kể từ ngày sản xuất.", "output": {}}
+{"input": "Sữa rửa mặt Cetaphil\nSữa rửa mặt dịu nhẹ Cetaphil Gentle Skin Cleanser 500ml, dành cho da nhạy cảm. Xuất xứ: Canada.", "output": {"volume_ml": 500}}
+{"input": "Nước hoa Dior Sauvage\nDior Sauvage EDT 100ml. Nhóm hương: cam bergamot, tiêu, hổ phách. Lưu hương 8-10 tiếng.", "output": {"volume_ml": 100}}
+{"input": "Vali kéo Samsonite\nVali Samsonite size 24 inch, khung nhôm, 4 bánh xoay 360 độ, khóa TSA. Trọng lượng 3.9kg.", "output": {}}
+{"input": "Mỏ lết Stanley\nMỏ lết Stanley 10 inch (250mm), thép CR-V, mở tối đa 30mm.", "output": {}}
+{"input": "Máy ảnh Sony Alpha A6400\nSony A6400 body - Cảm biến APS-C 24.2MP - Màn hình lật 3 inch - Quay 4K - Pin NP-FW50 1020mAh.", "output": {"camera_mp": 24.2, "screen_inch": 3, "battery_mah": 1020}}
+{"input": "Đồng hồ thông minh Huawei Watch Fit 3\nMàn hình AMOLED 1.82 inch, pin dùng 10 ngày, chống nước 5ATM, dây 22mm.", "output": {"screen_inch": 1.82}}
+{"input": "Ổ cứng di động WD My Passport 2TB\nWD My Passport dung lượng 2TB, USB 3.2, tốc độ đọc 1050MB/s, bảo hành 3 năm.", "output": {"storage_gb": 2048}}
+{"input": "Sách Nhà Giả Kim\nNhà Giả Kim - Paulo Coelho. NXB Hội Nhà Văn, 228 trang, khổ 13 x 20.5 cm, xuất bản 2020.", "output": {}}

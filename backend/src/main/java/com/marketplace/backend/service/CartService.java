@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 // class-level: open-in-view is off, so mapping lazy associations to DTOs
@@ -33,8 +34,16 @@ public class CartService {
     private final UserRepository userRepository;
 
     public List<CartItemResponse> getCart() {
-        return cartItemRepository.findByUserId(CurrentUser.id()).stream()
-                .map(CartItemResponse::from).collect(Collectors.toList());
+        List<CartItem> items = cartItemRepository.findByUserId(CurrentUser.id());
+        // wholesale tiers count every variant of a product together
+        Map<Long, Integer> perProduct = quantities(items);
+        return items.stream().map(i -> CartItemResponse.from(i, perProduct.get(i.getProduct().getId()))).collect(Collectors.toList());
+    }
+
+    public static Map<Long, Integer> quantities(List<CartItem> items) {
+        Map<Long, Integer> perProduct = new java.util.HashMap<>();
+        for (CartItem i : items) perProduct.merge(i.getProduct().getId(), i.getQuantity(), Integer::sum);
+        return perProduct;
     }
 
     public CartItemResponse addItem(AddToCartRequest req) {

@@ -51,6 +51,8 @@
         </section>
 
         <section class="block">
+          <router-link to="/mailbox" class="row"><span>📬 Hộp thư Shoppi<b v-if="notifications.mail" class="mail-count"> ({{ notifications.mail }})</b></span><span class="chev">›</span></router-link>
+          <router-link to="/account/referrals" class="row"><span>🎁 Mời bạn bè nhận Xu</span><span class="chev">›</span></router-link>
           <router-link to="/account/lucky-spin" class="row"><span>🎡 Vòng quay may mắn</span><span class="chev">›</span></router-link>
           <router-link to="/account/likes" class="row"><span>❤️ Đã thích</span><span class="chev">›</span></router-link>
           <router-link to="/account/price-watches" class="row"><span>🔔 Theo dõi giá</span><span class="chev">›</span></router-link>
@@ -77,12 +79,14 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import AppHeader from '../../components/AppHeader.vue'
 import { useAuthStore } from '../../stores/auth'
+import { useNotificationStore } from '../../stores/notifications'
 import { myOrders } from '../../api/orders'
 import { myCoins, myWallet, myMembership } from '../../api/coins'
 import { formatVnd } from '../../utils/format'
 
 // "Toi": the account hub of the phone tab bar (also reachable on a computer at /me)
 const auth = useAuthStore()
+const notifications = useNotificationStore()
 const router = useRouter()
 const wallet = ref(null)
 const coins = ref(null)

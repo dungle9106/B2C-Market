@@ -92,8 +92,10 @@ public class ProductService {
         Product product = productRepository.findById(id).filter(p -> p.isActive() && p.getShop().isActive())
                 .orElseThrow(() -> new ApiException("Sản phẩm không tồn tại hoặc đã ngừng bán", HttpStatus.NOT_FOUND));
         Shop shop = product.getShop();
+        int handling = shop.getHandlingDays() != null ? shop.getHandlingDays() : 1;
+        if (product.isPreOrder() && product.getPreOrderDays() != null) handling = Math.max(handling, product.getPreOrderDays());
         List<ShippingService.ShippingOption> options = shippingService.options(shop.getProvince(), province, 1,
-                ShippingService.carrierCodes(shop.getCarriers()), shop.getHandlingDays() != null ? shop.getHandlingDays() : 1);
+                ShippingService.carrierCodes(shop.getCarriers()), handling);
         // a freeship product: the shop covers up to the cheapest economy fee, as at checkout
         BigDecimal covered = product.isFreeShipping() ? shippingService.economyFee(options) : BigDecimal.ZERO;
         Map<String, Object> m = new LinkedHashMap<>();
@@ -431,6 +433,20 @@ public class ProductService {
         product.setFlashSaleStock(anyFlash ? req.getFlashSaleStock() : null);
         product.setFlashSaleMaxPerBuyer(anyFlash ? req.getFlashSaleMaxPerBuyer() : null);
         product.setFreeShipping(req.isFreeShipping());
+        applyWholesale(product, req, price);
+        if (req.getSpecs() != null) {
+            product.setSpecs(new LinkedHashMap<>(com.marketplace.backend.service.spec.SpecCatalog.clean(req.getSpecs())));
+        }
+        if (req.isPreOrder()) {
+            if (req.getPreOrderDays() == null || req.getPreOrderDays() < 7 || req.getPreOrderDays() > 30) {
+                throw bad("Hàng đặt trước cần thời gian chuẩn bị từ 7 đến 30 ngày");
+            }
+            product.setPreOrder(true);
+            product.setPreOrderDays(req.getPreOrderDays());
+        } else {
+            product.setPreOrder(false);
+            product.setPreOrderDays(null);
+        }
         // not sent: the shop's default return window (shop policy)
         Integer shopDays = product.getShop() != null ? product.getShop().getDefaultReturnDays() : null;
         product.setReturnDays(req.getReturnDays() != null ? req.getReturnDays() : shopDays != null ? shopDays : 7);
@@ -451,6 +467,30 @@ public class ProductService {
         product.setStock(product.getVariants().isEmpty()
                 ? (req.getStock() != null ? req.getStock() : 0)
                 : product.getVariants().stream().mapToInt(ProductVariant::getStock).sum());
+    }
+
+    /**
+     * "Mua nhiều giảm giá" rules (as on big marketplaces): at most 5 tiers, each from at least 2 units, quantities
+     * increasing, prices decreasing, every price below the regular price and not under half of it.
+     */
+    private void applyWholesale(Product product, ProductRequest req, BigDecimal price) {
+        List<ProductRequest.WholesaleTierRequest> tiers = req.getWholesaleTiers() == null ? List.of() : req.getWholesaleTiers().stream()
+                .filter(t -> t != null && (t.getMinQty() != null || t.getPrice() != null)).toList();
+        List<com.marketplace.backend.entity.WholesaleTier> out = new ArrayList<>();
+        Integer lastQty = null;
+        BigDecimal lastPrice = price;
+        for (ProductRequest.WholesaleTierRequest t : tiers) {
+            if (t.getMinQty() == null || t.getPrice() == null) throw bad("Mỗi khoảng giá sỉ cần số lượng tối thiểu và đơn giá");
+            if (t.getMinQty() < 2) throw bad("Giá sỉ áp dụng từ 2 sản phẩm trở lên");
+            if (lastQty != null && t.getMinQty() <= lastQty) throw bad("Số lượng của khoảng giá sau phải lớn hơn khoảng trước");
+            if (t.getPrice().compareTo(lastPrice) >= 0) throw bad("Đơn giá sỉ phải thấp hơn giá bán và thấp dần theo số lượng");
+            if (t.getPrice().multiply(BigDecimal.valueOf(2)).compareTo(price) < 0) throw bad("Đơn giá sỉ không được thấp hơn 50% giá bán");
+            out.add(new com.marketplace.backend.entity.WholesaleTier(t.getMinQty(), t.getPrice()));
+            lastQty = t.getMinQty();
+            lastPrice = t.getPrice();
+        }
+        product.getWholesaleTiers().clear();
+        product.getWholesaleTiers().addAll(out);
     }
 
     private Set<ShopCategory> ownShopCategories(Shop shop, List<Long> ids) {

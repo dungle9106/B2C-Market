@@ -36,7 +36,7 @@ public class AIService {
             return "[AI tạm dừng] " + blocked;
         }
         long start = System.nanoTime();
-        AIProvider.Completion c = provider(s).call(s, systemPrompt, userPrompt);
+        AIProvider.Completion c = provider(s).call(s.forCall(), systemPrompt, userPrompt);
         ops.record(feature, s, c, (int) ((System.nanoTime() - start) / 1_000_000), null);
         if (c.error() != null) return "Xin lỗi, trợ lý AI hiện không phản hồi được. Vui lòng thử lại sau.";
         return c.text();
@@ -77,7 +77,7 @@ public class AIService {
             return null;
         }
         long start = System.nanoTime();
-        AIProvider.Completion c = provider(s).callWithImage(s, systemPrompt, userPrompt, image, mime);
+        AIProvider.Completion c = provider(s).callWithImage(s.forCall(), systemPrompt, userPrompt, image, mime);
         ops.record(feature, s, c, (int) ((System.nanoTime() - start) / 1_000_000), null);
         return c.error() != null || c.text() == null || c.text().isBlank() ? null : c.text().trim();
     }
@@ -100,7 +100,7 @@ public class AIService {
             return com.marketplace.backend.service.ai.Agent.Reply.failed(blocked);
         }
         long start = System.nanoTime();
-        var reply = provider(s).converse(s, systemPrompt, messages, tools);
+        var reply = provider(s).converse(s.forCall(), systemPrompt, messages, tools);
         ops.record(feature, s, new AIProvider.Completion(reply.text(), reply.promptTokens(), reply.completionTokens(), false, reply.error()),
                 (int) ((System.nanoTime() - start) / 1_000_000), null);
         return reply;
@@ -109,10 +109,10 @@ public class AIService {
     /** Admin "Kiem tra ket noi": one tiny call with the current settings, even when AI is switched off. */
     public Map<String, Object> testConnection() {
         AiSettings s = ops.settings();
-        if (!s.configured()) return AdminUserService.map("ok", false, "message", "Chưa cấu hình " + (s.huggingFace() ? "endpoint Hugging Face" : s.claude() ? "API key Claude" : "API key OpenAI"));
+        if (!s.configured()) return AdminUserService.map("ok", false, "message", "Chưa cấu hình " + (s.huggingFace() ? "endpoint Hugging Face" : s.claude() ? "API key Claude" : s.gemini() ? "API key Gemini" : "API key OpenAI"));
         long start = System.nanoTime();
         AIProvider.Completion c = provider(s)
-                .call(s, "Bạn là trợ lý kiểm tra kết nối. Chỉ trả lời đúng một từ.", "Trả lời: OK");
+                .call(s.forCall(), "Bạn là trợ lý kiểm tra kết nối. Chỉ trả lời đúng một từ.", "Trả lời: OK");
         int ms = (int) ((System.nanoTime() - start) / 1_000_000);
         ops.record("CONNECTION_TEST", s, c, ms, null);
         return AdminUserService.map("ok", c.error() == null, "model", s.model(), "latencyMs", ms,

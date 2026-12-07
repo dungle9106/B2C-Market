@@ -3,7 +3,7 @@ import { Text } from 'react-native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useAuth } from '../auth'
-import { C, Loading } from '../ui'
+import { C, Loading, tabIcon, TAB_OPTIONS, STACK_OPTIONS } from '../ui'
 import LoginScreen from '../common/LoginScreen'
 import NotificationsScreen from '../common/NotificationsScreen'
 import { usePushNotifications } from '../push'
@@ -17,12 +17,15 @@ import CheckoutScreen from './CheckoutScreen'
 import OrdersScreen, { OrderDetailScreen, ReviewScreen } from './OrdersScreen'
 import AddressesScreen, { AddressFormScreen } from './AddressesScreen'
 import LuckySpinScreen from './LuckySpinScreen'
+import ReferralScreen from './ReferralScreen'
+import CompareScreen from './CompareScreen'
 import VideosScreen from './VideosScreen'
 import ReturnRequestScreen from './ReturnScreens'
 import ChangePasswordScreen from '../common/ChangePasswordScreen'
 import { CampaignScreen, FlashSaleScreen, PaymentScreen } from './MoreScreens'
 import { HelpCenterScreen, NewTicketScreen, PoliciesScreen, PolicyScreen, TicketScreen } from '../common/SupportScreens'
 import SecurityScreen from '../common/SecurityScreen'
+import MailboxScreen, { MailDetailScreen } from '../common/MailboxScreen'
 import AccountScreen, { AIChatScreen, CoinsScreen, FollowingScreen, LikesScreen, PriceWatchesScreen, VoucherWalletScreen, WalletScreen } from './AccountScreens'
 
 const Stack = createNativeStackNavigator()
@@ -46,11 +49,11 @@ function openLink(link) {
 // a tapped push notification without its own screen opens the notifications tab
 const PUSH_FALLBACK = ['Tabs', { screen: 'Notifications' }]
 
-const icon = (glyph) => ({ color }) => <Text style={{ fontSize: 20, color }}>{glyph}</Text>
+const icon = tabIcon
 
 function Tabs() {
   return (
-    <Tab.Navigator screenOptions={{ tabBarActiveTintColor: C.primary, headerTintColor: C.text }}>
+    <Tab.Navigator screenOptions={TAB_OPTIONS}>
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Trang chủ', headerShown: false, tabBarIcon: icon('🏠') }} />
       <Tab.Screen name="Videos" component={VideosScreen} options={{ title: 'Video', headerShown: false, tabBarIcon: icon('▶️') }} />
       <Tab.Screen name="Notifications" options={{ title: 'Thông báo', tabBarIcon: icon('🔔') }}>
@@ -70,7 +73,7 @@ export default function BuyerApp() {
   if (!ready) return <Loading />
   if (!user) return <LoginScreen title="Shoppi" subtitle="Mua sắm online – Sàn TMĐT tích hợp AI" />
   return (
-    <Stack.Navigator screenOptions={{ headerTintColor: C.primary, headerTitleStyle: { color: C.text } }}>
+    <Stack.Navigator screenOptions={STACK_OPTIONS}>
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Search" component={SearchScreen} options={{ title: 'Tìm kiếm' }} />
       <Stack.Screen name="ImageSearch" component={ImageSearchScreen} options={{ title: 'Tìm bằng hình ảnh' }} />
@@ -88,6 +91,8 @@ export default function BuyerApp() {
       <Stack.Screen name="ReturnRequest" component={ReturnRequestScreen} options={{ title: 'Trả hàng/Hoàn tiền' }} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ title: 'Đổi mật khẩu' }} />
       <Stack.Screen name="LuckySpin" component={LuckySpinScreen} options={{ title: 'Vòng quay may mắn' }} />
+      <Stack.Screen name="Referral" component={ReferralScreen} options={{ title: 'Mời bạn bè' }} />
+      <Stack.Screen name="Compare" component={CompareScreen} options={{ title: 'So sánh sản phẩm' }} />
       <Stack.Screen name="Wallet" component={WalletScreen} options={{ title: 'Ví ShoppiPay' }} />
       <Stack.Screen name="Likes" component={LikesScreen} options={{ title: 'Đã thích' }} />
       <Stack.Screen name="PriceWatches" component={PriceWatchesScreen} options={{ title: 'Theo dõi giá' }} />
@@ -101,6 +106,8 @@ export default function BuyerApp() {
       <Stack.Screen name="Ticket" component={TicketScreen} options={{ title: 'Yêu cầu hỗ trợ' }} />
       <Stack.Screen name="Policies" component={PoliciesScreen} options={{ title: 'Chính sách Shoppi' }} />
       <Stack.Screen name="Policy" component={PolicyScreen} options={({ route }) => ({ title: route.params?.title || 'Chính sách' })} />
+      <Stack.Screen name="Mailbox" component={MailboxScreen} options={{ title: 'Hộp thư Shoppi' }} />
+      <Stack.Screen name="MailDetail" component={MailDetailScreen} options={{ title: 'Email' }} />
       <Stack.Screen name="Security" component={SecurityScreen} options={{ title: 'Bảo mật tài khoản' }} />
       <Stack.Screen name="ChatThread" options={({ route }) => ({ title: route.params?.title || 'Chat' })}>
         {(props) => <ChatThreadScreen {...props} side="buyer" />}

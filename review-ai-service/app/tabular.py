@@ -57,6 +57,35 @@ def metrics(y: np.ndarray, s: np.ndarray) -> dict:
             "precisionTop": round(float(y[top].mean()), 4), "recallTop": round(float(y[top].sum() / pos), 4)}
 
 
+def compare(y: np.ndarray, model_s: np.ndarray, rule_s: np.ndarray, rounds: int = 2000, seed: int = 42) -> dict:
+    """Is the model really better than the rule, or is it noise? Paired bootstrap on the test cases: draw them again
+    with replacement many times, each time ROC-AUC(model) - ROC-AUC(rule) on the same draw.
+    ci95: the middle 95% of those differences (contains 0 = no difference shown); modelBetter: share of draws won."""
+    rng = np.random.default_rng(seed)
+    n, diffs = len(y), []
+    for _ in range(rounds):
+        i = rng.integers(0, n, n)
+        if 0 < y[i].sum() < n:
+            diffs.append(roc_auc_score(y[i], model_s[i]) - roc_auc_score(y[i], rule_s[i]))
+    d = np.array(diffs)
+    lo, hi = (float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))) if len(d) else (0.0, 0.0)
+    return {"aucDiff": round(float(roc_auc_score(y, model_s) - roc_auc_score(y, rule_s)), 4),
+            "ci95": [round(lo, 4), round(hi, 4)], "modelBetter": round(float((d > 0).mean()) if len(d) else 0.0, 4),
+            "rounds": int(len(d)), "significant": bool(lo > 0 or hi < 0)}
+
+
+def serving(m: dict) -> tuple[bool, str]:
+    """Champion / challenger: the learned probability is used only if it ranked the test cases at least as well as
+    the hand-written rule (ROC-AUC). Otherwise the backend's rules decide alone (the anomaly part, if any, still runs)."""
+    metrics = (m or {}).get("metrics") or {}
+    if "model" not in metrics or "rule" not in metrics:
+        return True, "chưa có số đánh giá: dùng mô hình"
+    mine, rule = metrics["model"]["rocAuc"], metrics["rule"]["rocAuc"]
+    if mine >= rule:
+        return True, f"mô hình {mine:.3f} ≥ luật {rule:.3f}"
+    return False, f"mô hình {mine:.3f} < luật {rule:.3f}: tạm dùng luật đến lần huấn luyện sau"
+
+
 class RiskModel:
     def __init__(self, name: str, env: str, min_labelled: int, min_per_class: int, anomaly: bool = False):
         self.path = os.environ.get(env, os.path.join(os.path.dirname(__file__), "..", "models", f"{name}.joblib"))
@@ -85,8 +114,10 @@ class RiskModel:
         base = {"minLabelled": self.min_labelled, "minPerClass": self.min_per_class}
         if not m:
             return {"trained": False, **base}
+        ok, why = serving(m)
         return {"trained": True, **base, **{k: m[k] for k in ("samples", "labelled", "positives", "algorithm", "trainedAt",
-                                                               "metrics", "importance", "supervised", "testCases")}}
+                                                               "metrics", "importance", "supervised", "testCases")},
+                "serving": ok, "servingReason": why}
 
     def train(self, rows: list[dict]) -> dict:
         self.last_test = None
@@ -131,6 +162,7 @@ class RiskModel:
                 if self.anomaly:
                     model["metrics"]["anomaly"] = metrics(ty, -model["forest"].score_samples(tx))
                 model["metrics"]["validation"] = {k: round(float(v), 4) for k, v in valid.items()}
+                model["metrics"]["compare"] = compare(ty, self.last_test["model"], rule[b:])
                 model["testCases"] = int(len(ty))
             else:
                 best = "logistic"  # too few cases of one kind to split in time: a simple model, no test numbers
@@ -154,7 +186,8 @@ class RiskModel:
         if not m or not items:
             return {"trained": bool(m), "items": []}
         x = _matrix([i["features"] for i in items], m["columns"])
-        prob = m["classifier"].predict_proba(x)[:, 1] if m["classifier"] is not None else None
+        use = m["classifier"] is not None and serving(m)[0]   # worse than the rule on the test cases: rules decide
+        prob = m["classifier"].predict_proba(x)[:, 1] if use else None
         out = []
         for k, item in enumerate(items):
             r = {"id": item.get("id"), "probability": None if prob is None else round(float(prob[k]), 4), "factors": [], "unusual": []}

@@ -115,7 +115,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     long countSellerCancelled(@Param("shopId") Long shopId, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
     // [createdAt, shippedAt] of the orders handed to the carrier in the window (late shipment rate)
-    @Query("SELECT o.createdAt, o.shippedAt FROM Order o WHERE o.shop.id = :shopId AND o.shippedAt >= :from AND o.shippedAt < :to")
+    @Query("SELECT o.createdAt, o.shippedAt, o.handlingDays FROM Order o WHERE o.shop.id = :shopId AND o.shippedAt >= :from AND o.shippedAt < :to")
     List<Object[]> shippingTimes(@Param("shopId") Long shopId, @Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 
     @Query("SELECT COUNT(o) FROM Order o WHERE o.shop.id = :shopId AND o.deliveredAt >= :from "

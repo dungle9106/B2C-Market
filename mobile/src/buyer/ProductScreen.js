@@ -4,6 +4,7 @@ import { get, post, put, del, errorText } from '../api'
 import { compact, formatDateTime, formatVnd } from '../format'
 import { BottomBar, Badge, Button, C, Empty, Img, Loading, ProductCard, Row, Stars, styles } from '../ui'
 import { ProductExtras, ReportProductLink } from './MoreScreens'
+import { compareStore, useCompare, MAX_COMPARE } from './compare'
 
 const W = Dimensions.get('window').width
 
@@ -24,6 +25,8 @@ export default function ProductScreen({ route, navigation }) {
   const [likes, setLikes] = useState({ count: 0, liked: false })
   const [watch, setWatch] = useState({ watching: false, targetPrice: null })
   const [reviews, setReviews] = useState(null)
+  const [highlights, setHighlights] = useState(null)
+  const comparing = useCompare()
   const [similar, setSimilar] = useState([])
   const [opt1, setOpt1] = useState(null)
   const [opt2, setOpt2] = useState(null)
@@ -36,6 +39,7 @@ export default function ProductScreen({ route, navigation }) {
     get(`/products/${id}/likes`).then(setLikes).catch(() => {})
     get(`/buyer/price-watches/${id}`).then(setWatch).catch(() => {})
     get(`/products/${id}/reviews`, { size: 3 }).then(setReviews).catch(() => {})
+    get(`/products/${id}/reviews/highlights`).then(setHighlights).catch(() => {})
     get(`/products/${id}/similar`).then(setSimilar).catch(() => {})
   }, [id])
 
@@ -61,6 +65,18 @@ export default function ProductScreen({ route, navigation }) {
   }
 
   // "Bao khi giam gia": any drop, or only down to a price the buyer picks
+  // first tap adds the product; when it is already in the list (with another one) the comparison opens
+  function toggleCompare() {
+    if (compareStore.has(p.id)) {
+      if (comparing.length >= 2) navigation.navigate('Compare')
+      else Alert.alert('Chọn thêm sản phẩm', 'Mở một sản phẩm khác và bấm "So sánh" để so sánh.', [
+        { text: 'Bỏ sản phẩm này', onPress: () => compareStore.remove(p.id) }, { text: 'OK' }])
+      return
+    }
+    if (!compareStore.add(p)) { Alert.alert('Danh sách đã đủ', `Chỉ so sánh tối đa ${MAX_COMPARE} sản phẩm.`, [{ text: 'Xem so sánh', onPress: () => navigation.navigate('Compare') }, { text: 'OK' }]); return }
+    if (comparing.length >= 1) Alert.alert('Đã thêm vào so sánh', `${comparing.length + 1} sản phẩm`, [{ text: 'So sánh ngay', onPress: () => navigation.navigate('Compare') }, { text: 'Chọn thêm' }])
+  }
+
   function onWatch() {
     const now = Number(p.price)
     const at = (pct) => Math.round(now * (100 - pct) / 100 / 1000) * 1000
@@ -139,6 +155,11 @@ export default function ProductScreen({ route, navigation }) {
               <Text style={{ color: likes.liked ? C.primary : C.muted }}>{likes.liked ? '♥' : '♡'} {likes.count}</Text>
             </Pressable>
           </Row>
+          <Pressable onPress={toggleCompare} hitSlop={6} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
+            <Text style={{ color: comparing.some(x => x.id === p.id) ? C.primary : C.muted }}>
+              ⇄ {comparing.some(x => x.id === p.id) ? `Đang so sánh (${comparing.length}) · Xem` : 'So sánh với sản phẩm khác'}
+            </Text>
+          </Pressable>
           <Pressable onPress={onWatch} hitSlop={6} style={{ marginTop: 8, alignSelf: 'flex-start' }}>
             <Text style={{ color: watch.watching ? C.primary : C.muted }}>
               🔔 {watch.watching ? (watch.targetPrice ? `Báo khi ≤ ${formatVnd(watch.targetPrice)}` : 'Đang theo dõi giá') : 'Báo khi giảm giá'}
@@ -146,6 +167,27 @@ export default function ProductScreen({ route, navigation }) {
           </Pressable>
           {p.freeShipping ? <Text style={{ color: C.green, marginTop: 8 }}>🚚 Miễn phí vận chuyển</Text> : null}
           {p.returnDays ? <Text style={[styles.muted, { marginTop: 4 }]}>↩ Đổi trả trong {p.returnDays} ngày</Text> : null}
+          {p.preOrder ? (
+            <Text style={{ marginTop: 8, color: '#8a5a00', backgroundColor: '#fff8e6', padding: 6, borderRadius: 4 }}>
+              ⏳ Hàng đặt trước: shop cần {p.preOrderDays} ngày chuẩn bị hàng
+            </Text>
+          ) : null}
+          {p.wholesaleTiers?.length && !p.flashSale ? (
+            <View style={{ marginTop: 10 }}>
+              <Text style={styles.label}>Mua nhiều giảm giá</Text>
+              <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+                {p.wholesaleTiers.map((t, i) => {
+                  const on = qty >= t.minQty && !p.wholesaleTiers.some(u => u.minQty > t.minQty && qty >= u.minQty)
+                  return (
+                    <View key={i} style={{ borderWidth: 1, borderColor: on ? C.primary : C.border, backgroundColor: on ? C.primarySoft : 'white', borderRadius: 4, paddingHorizontal: 10, paddingVertical: 4 }}>
+                      <Text style={styles.muted}>Từ {t.minQty} sp</Text>
+                      <Text style={{ color: C.primary, fontWeight: '600' }}>{formatVnd(Number(t.price) + Number(variant?.extraPrice || 0))}</Text>
+                    </View>
+                  )
+                })}
+              </Row>
+            </View>
+          ) : null}
         </View>
 
         {variants.length ? (
@@ -183,10 +225,32 @@ export default function ProductScreen({ route, navigation }) {
 
         <ProductExtras p={p} navigation={navigation} />
 
+        {p.specList?.length ? (
+          <View style={styles.card}>
+            <Text style={styles.h2}>Thông số kỹ thuật</Text>
+            {p.specList.map(s => (
+              <Row key={s.key} style={{ paddingVertical: 5, borderBottomWidth: 1, borderBottomColor: C.border }}>
+                <Text style={{ width: 130, color: C.muted }}>{s.label}</Text>
+                <Text style={{ flex: 1 }}>{s.value}</Text>
+              </Row>
+            ))}
+          </View>
+        ) : null}
+
         <View style={styles.card}>
           <Text style={styles.h2}>Mô tả sản phẩm</Text>
           <Text style={{ lineHeight: 21 }}>{p.description || 'Chưa có mô tả'}</Text>
         </View>
+
+        {highlights?.withComment ? (
+          <View style={[styles.card, { backgroundColor: '#fffaf8' }]}>
+            <Text style={{ color: C.primary, fontWeight: '600' }}>✨ AI tóm tắt đánh giá <Text style={styles.muted}>· {highlights.reviews} đánh giá</Text></Text>
+            <Text style={{ marginTop: 6, lineHeight: 20 }}>{highlights.summary}</Text>
+            {highlights.pros.length ? <Text style={{ color: C.green, marginTop: 8 }}>👍 Khen: {highlights.pros.map(x => `${x.label} (${x.positive})`).join(', ')}</Text> : null}
+            {highlights.cons.length ? <Text style={{ color: C.danger, marginTop: 4 }}>👎 Lưu ý: {highlights.cons.map(x => `${x.label} (${x.negative})`).join(', ')}</Text> : null}
+            {highlights.cons[0]?.complaints?.[0] ? <Text style={[styles.muted, { marginTop: 4, fontStyle: 'italic' }]}>“{highlights.cons[0].complaints[0]}”</Text> : null}
+          </View>
+        ) : null}
 
         <View style={styles.card}>
           <Text style={styles.h2}>Đánh giá sản phẩm ({p.ratingCount})</Text>

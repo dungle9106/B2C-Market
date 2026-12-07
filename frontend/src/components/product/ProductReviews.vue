@@ -15,6 +15,8 @@
       </div>
     </div>
 
+    <ReviewHighlights :product-id="productId" />
+
     <div v-if="loading && !page.items.length" class="empty">Đang tải...</div>
     <div v-else-if="!page.items.length" class="empty">
       <svg width="64" height="64" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" /></svg>
@@ -59,6 +61,7 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import StarRating from '../StarRating.vue'
 import PaginationBar from '../PaginationBar.vue'
+import ReviewHighlights from './ReviewHighlights.vue'
 import { productReviews, reviewSummary } from '../../api/reviews'
 import { formatDateTime } from '../../utils/format'
 

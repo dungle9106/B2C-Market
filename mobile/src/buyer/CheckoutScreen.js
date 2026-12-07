@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Linking, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { get, post, errorText } from '../api'
 import { formatDay, formatVnd } from '../format'
@@ -31,6 +31,8 @@ export default function CheckoutScreen({ route, navigation }) {
   const [quote, setQuote] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  // one Idempotency-Key per "Đặt hàng" attempt, kept when the answer was lost so a retry cannot order twice
+  const placeKey = useRef(null)
 
   // the selected cart lines, one group per shop
   useEffect(() => {
@@ -67,13 +69,38 @@ export default function CheckoutScreen({ route, navigation }) {
     post('/orders/preview', body()).then(q => { setQuote(q); setError(null) }).catch(e => setError(errorText(e)))
   }, [groups, address, body])
 
+  // like Shopee: the best vouchers this buyer may use are picked once the checkout opens (they can still change them)
+  const [autoSaving, setAutoSaving] = useState(0)
+  const bestTried = useRef(false)
+  const applyBest = useCallback(async (manual = false) => {
+    try {
+      const r = await post('/orders/best-vouchers', body())
+      if (!manual && Number(r.saving) <= 0) return
+      setChoice(c => {
+        const next = { ...c }
+        groups.forEach((g, i) => { next[g.shopId] = { ...next[g.shopId], voucherCode: r.shopVoucherCodes[i] || undefined } })
+        return next
+      })
+      setPlatformCode(r.platformVoucherCode)
+      setAutoSaving(Number(r.saving))
+    } catch { /* vouchers can still be picked by hand */ }
+  }, [body, groups])
+  useEffect(() => {
+    if (!groups || address === undefined || bestTried.current) return
+    bestTried.current = true
+    applyBest()
+  }, [groups, address, applyBest])
+
   const setShop = (shopId, patch) => setChoice(c => ({ ...c, [shopId]: { ...c[shopId], ...patch } }))
 
   async function placeOrder() {
     if (!address) { Alert.alert('Thiếu địa chỉ', 'Vui lòng thêm địa chỉ nhận hàng'); return }
+    if (busy) return
     setBusy(true)
+    placeKey.current = placeKey.current || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`
     try {
-      const res = await post('/orders/checkout', body())
+      const res = await post('/orders/checkout', body(), undefined, { 'Idempotency-Key': placeKey.current })
+      placeKey.current = null
       if (res.paymentRequired) {
         // online payment: VNPay opens in the browser, the others on the payment screen (which also retries VNPay)
         navigation.reset({ index: 2, routes: [{ name: 'Tabs' }, { name: 'Orders' }, { name: 'Payment', params: { code: res.checkoutCode } }] })
@@ -85,6 +112,7 @@ export default function CheckoutScreen({ route, navigation }) {
       Alert.alert('Đặt hàng thành công', `${res.orders.length} đơn hàng · ${formatVnd(res.amount)}\n${paymentMethod === 'COD' ? 'Thanh toán khi nhận hàng.' : 'Đã thanh toán bằng ví ShoppiPay.'}`)
       navigation.reset({ index: 1, routes: [{ name: 'Tabs' }, { name: 'Orders' }] })
     } catch (e) {
+      if (e?.status !== 0) placeKey.current = null // the server answered: the next press is a new checkout
       Alert.alert('Không đặt được hàng', errorText(e))
     } finally {
       setBusy(false)
@@ -143,6 +171,11 @@ export default function CheckoutScreen({ route, navigation }) {
         ))}
 
         <View style={styles.card}>
+          <Pressable onPress={() => applyBest(true)} style={{ backgroundColor: C.primarySoft, borderRadius: 4, padding: 8, marginBottom: 10 }}>
+            <Text style={{ color: C.primary, fontSize: 13 }}>
+              {autoSaving > 0 ? `✨ Đã tự chọn voucher tốt nhất, tiết kiệm ${formatVnd(autoSaving)} · Chọn lại` : '✨ Tự chọn voucher giảm nhiều nhất'}
+            </Text>
+          </Pressable>
           <Select label="Shoppi Voucher" value={platformCode} options={voucherOpts(platformVouchers)} onChange={setPlatformCode} />
           {quote.platformVoucherError ? <Text style={{ color: C.danger, marginTop: -8 }}>{quote.platformVoucherError}</Text> : null}
           {quote.coinBalance > 0 ? (

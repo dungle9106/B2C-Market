@@ -76,8 +76,8 @@ async function refresh() {
 }
 
 // The access token lives 30 minutes: on a 401 renew it once with the refresh token and replay the request.
-export async function request(method, path, { body, params, form } = {}, retried = false) {
-  const headers = { Accept: 'application/json' }
+export async function request(method, path, { body, params, form, headers: extra } = {}, retried = false) {
+  const headers = { Accept: 'application/json', ...extra }
   if (session.token) headers.Authorization = `Bearer ${session.token}`
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   let res
@@ -97,7 +97,7 @@ export async function request(method, path, { body, params, form } = {}, retried
       session.onLogout?.()
       throw new ApiError(401, 'Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại')
     }
-    return request(method, path, { body, params, form }, true)
+    return request(method, path, { body, params, form, headers: extra }, true)
   }
   const text = await res.text()
   let data = null
@@ -110,7 +110,7 @@ export async function request(method, path, { body, params, form } = {}, retried
 }
 
 export const get = (path, params) => request('GET', path, { params })
-export const post = (path, body, params) => request('POST', path, { body, params })
+export const post = (path, body, params, headers) => request('POST', path, { body, params, headers })
 export const put = (path, body) => request('PUT', path, { body })
 export const patch = (path, body) => request('PATCH', path, { body })
 export const del = (path, params) => request('DELETE', path, { params })

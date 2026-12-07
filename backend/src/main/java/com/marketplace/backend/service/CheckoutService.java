@@ -61,6 +61,7 @@ public class CheckoutService {
     private final ShoppiPayService shoppiPayService;
     private final MembershipService membershipService;
     private final PlatformConfig config;
+    private final CheckoutIdempotencyService idempotency;
 
     // everything the pricing step works out, kept for placeOrders()
     private record Priced(CheckoutQuote quote, List<List<CartItem>> items, Address address,
@@ -71,7 +72,82 @@ public class CheckoutService {
         return price(req, false).quote();
     }
 
-    public Map<String, Object> placeOrders(CheckoutRequest req) {
+    /**
+     * "Tự chọn voucher tốt nhất": tries every voucher the buyer may use on this checkout with the real pricing
+     * (product / category limits, minimum order, shipping vouchers...) and keeps, shop by shop and then for the
+     * platform voucher, the one that lowers the total the most. Coins are left out so they don't hide a voucher's value.
+     * { shopVoucherCodes: [code | null per part], platformVoucherCode, saving, totalBefore, totalAfter, tried }
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> bestVouchers(CheckoutRequest req) {
+        CheckoutRequest r = new CheckoutRequest();
+        r.setAddressId(req.getAddressId());
+        r.setUseCoins(false);
+        for (CheckoutRequest.ShopPart p : req.getShops()) {
+            CheckoutRequest.ShopPart c = new CheckoutRequest.ShopPart();
+            c.setCartItemIds(p.getCartItemIds());
+            c.setShippingOption(p.getShippingOption());
+            r.getShops().add(c);
+        }
+        CheckoutQuote base = price(r, false).quote();
+        List<Long> shopIds = base.getShops().stream().map(CheckoutQuote.ShopQuote::getShopId).toList();
+        List<VoucherResponse> available = voucherService.availableFor(shopIds);
+        int tried = 0;
+
+        BigDecimal best = base.getTotal();
+        for (int i = 0; i < r.getShops().size(); i++) {
+            Long shopId = shopIds.get(i);
+            CheckoutRequest.ShopPart part = r.getShops().get(i);
+            String bestCode = null;
+            for (VoucherResponse v : available) {
+                if (v.getScope() != VoucherScope.SHOP || !shopId.equals(v.getShopId())) continue;
+                part.setVoucherCode(v.getCode());
+                tried++;
+                CheckoutQuote q = price(r, false).quote();
+                if (q.getShops().get(i).getShopVoucherError() == null && q.getTotal().compareTo(best) < 0) {
+                    best = q.getTotal();
+                    bestCode = v.getCode();
+                }
+            }
+            part.setVoucherCode(bestCode);
+        }
+        String platform = null;
+        for (VoucherResponse v : available) {
+            if (v.getScope() != VoucherScope.PLATFORM) continue;
+            r.setPlatformVoucherCode(v.getCode());
+            tried++;
+            CheckoutQuote q = price(r, false).quote();
+            if (q.getPlatformVoucherError() == null && q.getTotal().compareTo(best) < 0) {
+                best = q.getTotal();
+                platform = v.getCode();
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("shopVoucherCodes", r.getShops().stream().map(CheckoutRequest.ShopPart::getVoucherCode).toList());
+        out.put("platformVoucherCode", platform);
+        out.put("totalBefore", base.getTotal());
+        out.put("totalAfter", best);
+        out.put("saving", base.getTotal().subtract(best));
+        out.put("tried", tried);
+        return out;
+    }
+
+    /**
+     * idempotencyKey (optional, the Idempotency-Key header): pressing "Đặt hàng" twice, or the app re-sending
+     * after a lost answer, returns the first checkout's answer instead of placing the orders again.
+     */
+    public Map<String, Object> placeOrders(CheckoutRequest req, String idempotencyKey) {
+        String key = idempotencyKey == null || idempotencyKey.isBlank() ? null : idempotencyKey.trim();
+        if (key != null) {
+            Optional<Map<String, Object>> previous = idempotency.claimOrReplay(CurrentUser.id(), key);
+            if (previous.isPresent()) return previous.get();
+        }
+        Map<String, Object> result = place(req);
+        if (key != null) idempotency.remember(CurrentUser.id(), key, result);
+        return result;
+    }
+
+    private Map<String, Object> place(CheckoutRequest req) {
         if (req.getAddressId() == null) throw bad("Vui lòng chọn địa chỉ nhận hàng");
         if (req.getPaymentMethod() == null || req.getPaymentMethod() == PaymentMethod.MOCK_ONLINE) {
             throw bad("Vui lòng chọn phương thức thanh toán");
@@ -119,6 +195,7 @@ public class CheckoutService {
                     .shippingFee(sq.getShippingFee())
                     .shippingDiscount(sq.getShippingDiscount())
                     .total(sq.getTotal())
+                    .handlingDays(handlingDays(items.get(0).getProduct().getShop(), items))
                     .shippingMethod(ship.getMethod())
                     .carrier(ship.getCarrier())
                     .estimatedDeliveryFrom(ship.getEtaFrom())
@@ -138,6 +215,7 @@ public class CheckoutService {
                     .platformVoucher(p.platformVoucher())
                     .build();
 
+            Map<Long, Integer> perProduct = CartService.quantities(items);
             for (CartItem item : items) {
                 Product product = item.getProduct();
                 ProductVariant variant = item.getVariant();
@@ -155,7 +233,7 @@ public class CheckoutService {
                         .productNameSnapshot(product.getName())
                         .variantNameSnapshot(variant != null ? variant.getName() : null)
                         .variantId(variant != null ? variant.getId() : null)
-                        .priceAtPurchase(product.unitPriceFor(variant))
+                        .priceAtPurchase(product.unitPriceFor(variant, perProduct.get(product.getId())))
                         .quantity(item.getQuantity())
                         .flashSale(flash)
                         .build());
@@ -196,6 +274,16 @@ public class CheckoutService {
 
     // ==== pricing ====
 
+    /** The shop's packing time, or longer when a pre-order product is in the order ("Hàng đặt trước"). */
+    static int handlingDays(Shop shop, List<CartItem> items) {
+        int days = shop.getHandlingDays() != null ? shop.getHandlingDays() : 1;
+        for (CartItem i : items) {
+            Product p = i.getProduct();
+            if (p.isPreOrder() && p.getPreOrderDays() != null) days = Math.max(days, p.getPreOrderDays());
+        }
+        return days;
+    }
+
     private Priced price(CheckoutRequest req, boolean strict) {
         Long buyerId = CurrentUser.id();
         Address address = null;
@@ -223,8 +311,10 @@ public class CheckoutService {
             sq.setShopName(shop.getName());
             sq.setShopProvince(shop.getProvince());
             Map<Long, BigDecimal> lineTotals = new HashMap<>();
+            // wholesale tiers: all variants of a product in this order count together
+            Map<Long, Integer> perProduct = CartService.quantities(items);
             for (CartItem item : items) {
-                CartItemResponse line = CartItemResponse.from(item);
+                CartItemResponse line = CartItemResponse.from(item, perProduct.get(item.getProduct().getId()));
                 sq.getItems().add(line);
                 BigDecimal lineTotal = line.getUnitPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
                 lineTotals.put(item.getId(), lineTotal);
@@ -249,7 +339,7 @@ public class CheckoutService {
             // limited to the shop's carriers, dates pushed back by its packing time (shop policy)
             List<ShippingOption> options = shippingService.options(shop.getProvince(),
                     address != null ? address.getProvince() : null, sq.getQuantity(),
-                    ShippingService.carrierCodes(shop.getCarriers()), shop.getHandlingDays() != null ? shop.getHandlingDays() : 1);
+                    ShippingService.carrierCodes(shop.getCarriers()), handlingDays(shop, items));
             // carriers connected through their API (GHN, GHTK) price their own parcels (the table is the fallback)
             options = carrierGateways.adjustOptions(options, shop, address, sq.getQuantity(), sq.getSubtotal());
             sq.setShippingOptions(options);

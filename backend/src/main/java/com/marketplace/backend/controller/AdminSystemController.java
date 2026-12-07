@@ -25,12 +25,15 @@ public class AdminSystemController {
     private final LogBufferService logs;
     private final PolicyService policies;
     private final EmailService email;
+    private final com.marketplace.backend.service.spec.SpecService specService;
     private final AdminSecurityService security;
     private final VnpayService vnpay;
     private final com.marketplace.backend.security.SocialLoginSettings socialLogin;
     private final com.marketplace.backend.service.shipping.CarrierGateways carrierGateways;
     private final com.marketplace.backend.service.search.ImageSearchService imageSearch;
     private final com.marketplace.backend.service.search.SemanticSearchService semanticSearch;
+    private final com.marketplace.backend.service.ChatAnswerCache chatAnswerCache;
+    private final com.marketplace.backend.service.spec.NluModelClient nluModel;
 
     // ==================== AI ====================
 
@@ -38,6 +41,18 @@ public class AdminSystemController {
     @GetMapping("/api/admin/system/ai/embeddings")
     public ResponseEntity<Map<String, Object>> embeddings() {
         return ResponseEntity.ok(semanticSearch.status());
+    }
+
+    // chatbot answer cache: hits, misses, hit rate (no paid call on a hit)
+    @GetMapping("/api/admin/system/ai/chat-cache")
+    public ResponseEntity<Map<String, Object>> chatCache() {
+        return ResponseEntity.ok(chatAnswerCache.stats());
+    }
+
+    @DeleteMapping("/api/admin/system/ai/chat-cache")
+    public ResponseEntity<Map<String, Object>> clearChatCache() {
+        chatAnswerCache.clear();
+        return ResponseEntity.ok(chatAnswerCache.stats());
     }
 
     @PostMapping("/api/admin/system/ai/embeddings/reindex")
@@ -138,6 +153,24 @@ public class AdminSystemController {
     @PutMapping("/api/admin/system/email/config")
     public ResponseEntity<Map<String, Object>> updateEmailConfig(@RequestBody Map<String, Object> body) {
         return ResponseEntity.ok(email.update(body));
+    }
+
+    // fills "Thông số kỹ thuật" from names/descriptions (overwrite=true: every product)
+    @PostMapping("/api/admin/system/specs/backfill")
+    public ResponseEntity<Map<String, Object>> backfillSpecs(@RequestParam(defaultValue = "false") boolean overwrite) {
+        return ResponseEntity.ok(specService.backfill(overwrite));
+    }
+
+    // Shoppi's own language models (questions / descriptions): test scores, policy chosen, mode
+    @GetMapping("/api/admin/system/nlu")
+    public ResponseEntity<Map<String, Object>> nluStatus() {
+        return ResponseEntity.ok(nluModel.status());
+    }
+
+    // body: { mode: auto | off }
+    @PutMapping("/api/admin/system/nlu")
+    public ResponseEntity<Map<String, Object>> nluMode(@RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(nluModel.setMode(body.get("mode"), com.marketplace.backend.security.CurrentUser.id()));
     }
 
     // body: { to }

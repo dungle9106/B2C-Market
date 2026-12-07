@@ -1,15 +1,32 @@
-# Build check on every push / pull request: backend compiles and packages, frontend builds,
-# both Docker images build. (Deployment: Render redeploys the backend and Vercel the frontend from GitHub.)
+# CI on every push (any branch) and pull request:
+#   backend   - compiles and runs every JUnit test, against a real PostgreSQL (the tests that need one use it)
+#   frontend  - builds the Vue app
+#   review-ai - the FastAPI review service starts and classifies a review
+#   api-test  - the packaged backend runs on an empty database; the Postman suite (54 cases, Newman) and the
+#               end-to-end script (scripts/test-e2e.mjs) go through the real API; the Newman HTML report is kept
+#   docker    - the three Docker images build (only when everything above passed)
+# Deployment: Render redeploys the backend and Vercel the frontend from GitHub.
 name: CI
 
 on:
   push:
-    branches: [main, develop]
   pull_request:
+
+concurrency:   # a new push cancels the run still going on the same branch
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:   # database "shoppi_test" on 5433, as the tests expect (StockConcurrencyTest, WalletTopUpTest, ...)
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: "123456"
+          POSTGRES_DB: shoppi_test
+        ports: ["5433:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     defaults:
       run:
         working-directory: backend
@@ -20,7 +37,14 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: maven
-      - run: mvn -B -q package -DskipTests
+      - run: mvn -B test
+      - name: Test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
 
   frontend:
     runs-on: ubuntu-latest
@@ -50,9 +74,59 @@ jobs:
       - run: pip install -r requirements.txt httpx
       - run: python -c "from fastapi.testclient import TestClient; from app.main import app; c = TestClient(app); assert c.get('/health').json()['status'] == 'UP'; r = c.post('/analyze', json={'items':[{'id':1,'rating':1,'content':'Hàng giả, bị dị ứng'}]}).json(); assert 'AUTHENTICITY' in r['results'][0]['issues']"
 
+  api-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: "123456"
+          POSTGRES_DB: marketplace
+        ports: ["5433:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Package backend
+        run: mvn -B -q -f backend/pom.xml package -DskipTests   # the tests ran in the backend job
+      - name: Start backend
+        env:
+          APP_CAPTCHA_ENABLED: "false"   # accounts are created through the API; the puzzle itself has unit tests
+        run: |
+          nohup java -jar backend/target/backend.jar > backend.log 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf http://localhost:8081/api/categories > /dev/null && echo "backend up after ${i}s" && exit 0
+            sleep 1
+          done
+          echo "backend did not start"; tail -100 backend.log; exit 1
+      - name: Seed accounts for the Postman suite
+        run: node scripts/ci-seed-postman.mjs --out ci-postman-env.json
+      - name: Postman suite (Newman)
+        run: |
+          npx -y -p newman@6 -p newman-reporter-htmlextra newman run docs/postman/Shoppi-KiemThu.postman_collection.json \
+            -e ci-postman-env.json -r cli,htmlextra \
+            --reporter-htmlextra-export newman/bao-cao-kiem-thu.html --reporter-htmlextra-title "Shoppi - Báo cáo kiểm thử API (CI)"
+      - name: End-to-end script
+        run: node scripts/test-e2e.mjs
+      - name: Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-reports
+          path: |
+            newman/
+            backend.log
+
   docker:
     runs-on: ubuntu-latest
-    needs: [backend, frontend, review-ai]
+    needs: [backend, frontend, review-ai, api-test]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t shoppi-backend ./backend

@@ -55,6 +55,9 @@ public class AiOpsService {
     static final String CLAUDE_KEY = "ai.claude.key";
     static final String CLAUDE_URL = "ai.claude.url";
     static final String CLAUDE_MODEL = "ai.claude.model";
+    static final String GEMINI_KEY = "ai.gemini.key";
+    static final String GEMINI_URL = "ai.gemini.url";
+    static final String GEMINI_MODEL = "ai.gemini.model";
     static final String BUDGET = "ai.budget.monthlyUsd";
     static final String ALERT_PERCENT = "ai.budget.alertPercent";
     static final String HARD_STOP = "ai.budget.hardStop";
@@ -74,6 +77,9 @@ public class AiOpsService {
         DEFAULT_PRICING.put("claude-haiku-4-5-20251001", new BigDecimal[]{new BigDecimal("1.00"), new BigDecimal("5.00")});
         DEFAULT_PRICING.put("claude-sonnet-5-5", new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
         DEFAULT_PRICING.put("claude-opus-5-5", new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
+        DEFAULT_PRICING.put("gemini-2.5-flash", new BigDecimal[]{new BigDecimal("0.30"), new BigDecimal("2.50")});
+        DEFAULT_PRICING.put("gemini-2.5-flash-lite", new BigDecimal[]{new BigDecimal("0.10"), new BigDecimal("0.40")});
+        DEFAULT_PRICING.put("gemini-2.5-pro", new BigDecimal[]{new BigDecimal("1.25"), new BigDecimal("10.00")});
         DEFAULT_PRICING.put("vistral-7b-shoppi", new BigDecimal[]{BigDecimal.ZERO, BigDecimal.ZERO});
     }
 
@@ -126,6 +132,12 @@ public class AiOpsService {
     private String envClaudeUrl;
     @Value("${ANTHROPIC_MODEL:claude-sonnet-5-5}")
     private String envClaudeModel;
+    @Value("${GEMINI_API_KEY:}")
+    private String envGeminiKey;
+    @Value("${GEMINI_API_URL:https://generativelanguage.googleapis.com/v1beta/openai/chat/completions}")
+    private String envGeminiUrl;
+    @Value("${GEMINI_MODEL:gemini-2.5-flash}")
+    private String envGeminiModel;
 
     // ==================== configuration in force ====================
 
@@ -134,7 +146,8 @@ public class AiOpsService {
         return new AiSettings(!"false".equals(get(ENABLED)), or(get(PROVIDER), envProvider),
                 or(secret(OPENAI_KEY), envOpenaiKey), or(get(OPENAI_URL), envOpenaiUrl), or(get(OPENAI_MODEL), envModel),
                 or(get(HF_URL), envHfUrl), or(secret(HF_TOKEN), envHfToken),
-                or(secret(CLAUDE_KEY), envClaudeKey), or(get(CLAUDE_URL), envClaudeUrl), or(get(CLAUDE_MODEL), envClaudeModel));
+                or(secret(CLAUDE_KEY), envClaudeKey), or(get(CLAUDE_URL), envClaudeUrl), or(get(CLAUDE_MODEL), envClaudeModel),
+                or(secret(GEMINI_KEY), envGeminiKey), or(get(GEMINI_URL), envGeminiUrl), or(get(GEMINI_MODEL), envGeminiModel));
     }
 
     /** Why AI calls can't run now (switched off, not configured, budget used up), or null. */
@@ -206,6 +219,9 @@ public class AiOpsService {
         m.put("claudeModel", s.claudeModel());
         m.put("claudeUrl", s.claudeUrl());
         m.put("claudeKey", keyView(CLAUDE_KEY, envClaudeKey));
+        m.put("geminiModel", s.geminiModel());
+        m.put("geminiUrl", s.geminiUrl());
+        m.put("geminiKey", keyView(GEMINI_KEY, envGeminiKey));
         m.put("openaiModel", s.openaiModel());
         m.put("openaiUrl", s.openaiUrl());
         m.put("openaiKey", keyView(OPENAI_KEY, envOpenaiKey));
@@ -233,7 +249,8 @@ public class AiOpsService {
     public Map<String, Object> update(Map<String, Object> body) {
         boolean keysTouched = body.containsKey("openaiKey") || body.containsKey("clearOpenaiKey") || body.containsKey("hfToken")
                 || body.containsKey("clearHfToken") || body.containsKey("openaiUrl") || body.containsKey("hfUrl")
-                || body.containsKey("claudeKey") || body.containsKey("clearClaudeKey") || body.containsKey("claudeUrl");
+                || body.containsKey("claudeKey") || body.containsKey("clearClaudeKey") || body.containsKey("claudeUrl")
+                || body.containsKey("geminiKey") || body.containsKey("clearGeminiKey") || body.containsKey("geminiUrl");
         if (keysTouched && !isSuperAdmin()) throw new ApiException("Chỉ quản trị viên cấp cao được thay đổi API key và endpoint", HttpStatus.FORBIDDEN);
         List<String> changes = new ArrayList<>();
 
@@ -242,10 +259,10 @@ public class AiOpsService {
             changes.add(b ? "Bật các tính năng AI" : "Tắt toàn bộ tính năng AI");
         }
         if (body.get("provider") instanceof String p) {
-            if (!p.equals("openai") && !p.equals("huggingface") && !p.equals("claude")) throw bad("Nhà cung cấp không hợp lệ");
+            if (!p.equals("openai") && !p.equals("huggingface") && !p.equals("claude") && !p.equals("gemini")) throw bad("Nhà cung cấp không hợp lệ");
             if (!p.equals(settings().providerKey())) {
                 put(PROVIDER, p);
-                changes.add("Nhà cung cấp: " + (p.equals("openai") ? "OpenAI" : p.equals("claude") ? "Anthropic Claude" : "Mô hình tự train (Hugging Face)"));
+                changes.add("Nhà cung cấp: " + (p.equals("openai") ? "OpenAI" : p.equals("claude") ? "Anthropic Claude" : p.equals("gemini") ? "Google Gemini" : "Mô hình tự train (Hugging Face)"));
             }
         }
         if (body.get("openaiModel") instanceof String model) {
@@ -264,6 +281,16 @@ public class AiOpsService {
                 changes.add("Model Claude: " + v);
             }
         }
+        if (body.get("geminiModel") instanceof String model) {
+            String v = model.trim();
+            if (!v.matches("[A-Za-z0-9._:\\-]{2,60}")) throw bad("Tên model không hợp lệ");
+            if (!v.equals(settings().geminiModel())) {
+                put(GEMINI_MODEL, v);
+                changes.add("Model Gemini: " + v);
+            }
+        }
+        url(body, "geminiUrl", GEMINI_URL, "Endpoint Gemini", changes);
+        secretField(body, "geminiKey", "clearGeminiKey", GEMINI_KEY, "Gemini API key", changes);
         url(body, "claudeUrl", CLAUDE_URL, "Endpoint Claude", changes);
         secretField(body, "claudeKey", "clearClaudeKey", CLAUDE_KEY, "Claude API key", changes);
         url(body, "openaiUrl", OPENAI_URL, "Endpoint OpenAI", changes);

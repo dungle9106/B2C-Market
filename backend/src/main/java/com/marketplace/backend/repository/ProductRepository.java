@@ -93,9 +93,16 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findTop10ByActiveTrueOrderBySoldCountDesc();
 
+    /** The chatbot's fallback when only the question model knows the category asked. */
+    List<Product> findTop20ByCategory_IdAndActiveTrueOrderBySoldCountDesc(Long categoryId);
+
     // the words of the catalogue, for the chatbot's typo correction
     @Query("SELECT p.searchText FROM Product p WHERE p.active = true AND p.searchText IS NOT NULL")
     List<String> activeSearchTexts();
+
+    // the same names with their accents (ChatCatalog: "giặt" is not "giày")
+    @Query("SELECT p.name FROM Product p JOIN p.shop s WHERE p.active = true AND s.active = true")
+    List<String> activeProductNames();
 
     // flash sales running right now, ending soonest first
     @Query("SELECT p FROM Product p JOIN p.shop s WHERE p.active = true AND s.active = true " +
@@ -111,9 +118,10 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     List<Product> findBySearchTextIsNull();
 
-    // chatbot retrieval: products whose accent-free name contains one keyword (the service scores them)
+    // chatbot retrieval: products whose accent-free name contains a keyword / phrase as whole words
+    // (pattern "% dong ho %": "%ho%" would match half the catalogue and push the watches out of the top 40)
     @Query("SELECT p FROM Product p JOIN FETCH p.shop s WHERE p.active = true AND s.active = true " +
-           "AND p.searchText LIKE :pattern ORDER BY p.soldCount DESC")
+           "AND CONCAT(' ', p.searchText, ' ') LIKE :pattern ORDER BY p.soldCount DESC")
     List<Product> findForChatbot(@Param("pattern") String pattern, Pageable pageable);
 
     // ---- AI price suggestion: comparable products of other shops ----

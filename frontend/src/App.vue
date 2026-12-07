@@ -1,6 +1,7 @@
 <template>
   <router-view />
   <BottomTabBar ref="tabbar" />
+  <CompareBar />
   <BackToTop v-if="!inConsole" :lifted="hasTabbar" />
 </template>
 
@@ -12,6 +13,7 @@ import { ref, computed, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import BottomTabBar from './components/BottomTabBar.vue'
 import BackToTop from './components/BackToTop.vue'
+import CompareBar from './components/product/CompareBar.vue'
 
 const route = useRoute()
 const tabbar = ref(null)

@@ -285,9 +285,27 @@ public class ChatService {
         Conversation c = owned(ChatSide.SHOP, conversationId);
         ChatMessage last = messageRepository.findFirstByConversationIdAndSenderSideAndContentIsNotNullOrderByIdDesc(c.getId(), ChatSide.BUYER)
                 .orElseThrow(() -> new ApiException("Khách chưa gửi tin nhắn nào để gợi ý", HttpStatus.BAD_REQUEST));
+        // the thread, newest first: every buyer message since the shop last answered is one question
+        List<ChatMessage> recent = messageRepository.findByConversationIdOrderByIdDesc(c.getId(), org.springframework.data.domain.PageRequest.of(0, 12));
+        List<String> pending = new ArrayList<>();
+        for (ChatMessage m : recent) {
+            if (m.getSenderSide() == ChatSide.SHOP && !m.isAutoReply()) break;
+            if (m.getSenderSide() == ChatSide.BUYER && m.getContent() != null && !m.getContent().isBlank()) pending.add(0, m.getContent().trim());
+        }
+        String question = pending.isEmpty() ? last.getContent() : String.join(". ", pending);
+        List<String> history = new ArrayList<>();
+        for (int i = recent.size() - 1; i >= 0; i--) {
+            ChatMessage m = recent.get(i);
+            if (m.getContent() != null && !m.getContent().isBlank()) history.add((m.getSenderSide() == ChatSide.SHOP ? "Shop: " : "Khách: ") + m.getContent().trim());
+        }
         Product product = messageRepository.findFirstByConversationIdAndProductIsNotNullOrderByIdDesc(c.getId())
                 .map(ChatMessage::getProduct).orElse(null);
-        return suggestService.suggest(last.getContent(), product, c.getShop(), c.getBuyer().getFullName());
+        // the order the buyer is most likely asking about: one shared in the thread, else their latest with this shop
+        Order order = messageRepository.findByConversationIdOrderByIdDesc(c.getId(), org.springframework.data.domain.PageRequest.of(0, 50)).stream()
+                .map(ChatMessage::getOrder).filter(java.util.Objects::nonNull).findFirst()
+                .orElseGet(() -> orderRepository.findByBuyerIdAndShopIdOrderByCreatedAtDesc(c.getBuyer().getId(), c.getShop().getId())
+                        .stream().findFirst().orElse(null));
+        return suggestService.suggest(question, product, c.getShop(), c.getBuyer().getFullName(), order, history);
     }
 
     /** Opening a thread clears its unread counter and its "tin nhan moi" notification. */

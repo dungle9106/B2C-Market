@@ -46,6 +46,8 @@ public class EmailService {
     private final SecretCipher cipher;
     private final AdminAuditService auditService;
     private final org.springframework.context.ApplicationEventPublisher events;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final com.marketplace.backend.repository.UserRepository users;
 
     @Value("${app.messaging.rabbit:false}")
     private boolean rabbit;
@@ -59,6 +61,8 @@ public class EmailService {
     private String envPassword;
     @Value("${MAIL_FROM:no-reply@shoppi.local}")
     private String envFrom;
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
 
     private volatile String senderKey;
     private volatile JavaMailSenderImpl sender;
@@ -158,6 +162,93 @@ public class EmailService {
             senderKey = key;
         }
         return sender;
+    }
+
+    // ==================== bulk: one e-mail to many users ====================
+
+    /**
+     * An announcement e-mailed to every active user of a role (null = buyers and sellers), in one INSERT ... SELECT.
+     * With SMTP the background job sends them (20 every 5 s, gentle on the provider's limits); without SMTP they
+     * go straight to the users' in-app mailboxes. link: in-app route (/search?q=...) or null. Returns the count.
+     */
+    public int broadcast(com.marketplace.backend.entity.Role audience, String title, String content, String link) {
+        String abs = link == null || link.isBlank() ? null : link.startsWith("/") ? frontendUrl + link : link;
+        EmailTemplates.Mail mail = EmailTemplates.announcement(title, content, abs);
+        boolean smtp = smtp().configured();
+        LocalDateTime now = LocalDateTime.now();
+        String sql = "INSERT INTO email_messages (to_address, to_user_id, type, subject, html, status, attempts, last_error, created_at, next_attempt_at) "
+                + "SELECT email, id, 'BROADCAST', ?, ?, ?, 0, ?, ?, ? FROM users WHERE enabled = true AND deleted_at IS NULL "
+                + "AND email IS NOT NULL AND " + (audience == null ? "role <> 'ADMIN'" : "role = ?");
+        List<Object> args = new ArrayList<>(List.of(cut(mail.subject(), 250), mail.html(), smtp ? "QUEUED" : "LOGGED"));
+        args.add(smtp ? null : "Chưa cấu hình máy chủ SMTP: email chỉ có trong Hộp thư Shoppi");
+        args.add(java.sql.Timestamp.valueOf(now));
+        args.add(java.sql.Timestamp.valueOf(now));
+        if (audience != null) args.add(audience.name());
+        return jdbc.update(sql, args.toArray());
+    }
+
+    // ==================== the user's in-app mailbox ("Hộp thư Shoppi") ====================
+
+    private String myEmail() {
+        return users.findById(com.marketplace.backend.security.CurrentUser.id()).map(u -> u.getEmail() == null ? "" : u.getEmail().toLowerCase(Locale.ROOT)).orElse("");
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<Map<String, Object>> mailbox(boolean unread, String q, int page, int size) {
+        Long uid = com.marketplace.backend.security.CurrentUser.id();
+        return PageResponse.of(repository.mailbox(uid, myEmail(), unread, q == null ? "" : q.trim().toLowerCase(Locale.ROOT),
+                PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50), Sort.by("id").descending())), m -> mailView(m, false));
+    }
+
+    /** Opens one of my e-mails (marks it read). */
+    public Map<String, Object> mailboxMessage(Long id) {
+        EmailMessage m = repository.findById(id).filter(this::mine)
+                .orElseThrow(() -> new ApiException("Không tìm thấy email", HttpStatus.NOT_FOUND));
+        if (m.getReadAt() == null) m.setReadAt(LocalDateTime.now());
+        return mailView(m, true);
+    }
+
+    @Transactional(readOnly = true)
+    public long mailboxUnread() {
+        return repository.mailboxUnread(com.marketplace.backend.security.CurrentUser.id(), myEmail());
+    }
+
+    public int mailboxReadAll() {
+        return repository.mailboxReadAll(com.marketplace.backend.security.CurrentUser.id(), myEmail(), LocalDateTime.now());
+    }
+
+    private boolean mine(EmailMessage m) {
+        Long uid = com.marketplace.backend.security.CurrentUser.id();
+        return m.getToUserId() != null ? m.getToUserId().equals(uid) : m.getToAddress().equalsIgnoreCase(myEmail());
+    }
+
+    private static Map<String, Object> mailView(EmailMessage m, boolean full) {
+        // SENT: also delivered to the real address; otherwise only here (no SMTP / failed / still queued)
+        Map<String, Object> v = AdminUserService.map("id", m.getId(), "type", m.getType(), "subject", m.getSubject(), "to", m.getToAddress(),
+                "createdAt", m.getCreatedAt(), "read", m.getReadAt() != null, "delivery", m.getStatus().name(),
+                "preview", cut(preview(m), 140));
+        if (full) {
+            v.put("html", m.getHtml());
+            v.put("text", text(m.getHtml()));
+        }
+        return v;
+    }
+
+    // the body text without the "Shoppi" banner and the heading that repeats the subject
+    private static String preview(EmailMessage m) {
+        return Arrays.stream(text(m.getHtml()).split("\n"))
+                .filter(l -> !l.equals("Shoppi") && !m.getSubject().contains(l))
+                .collect(java.util.stream.Collectors.joining(" "));
+    }
+
+    /** The visible text of an e-mail (previews, and the mobile app that shows it without a web view). */
+    static String text(String html) {
+        if (html == null) return "";
+        String t = html.replaceAll("(?is)<(style|script|head)[^>]*>.*?</\\1>", " ")
+                .replaceAll("(?i)<br\\s*/?>|</p>|</tr>|</h[1-6]>", "\n")
+                .replaceAll("<[^>]+>", " ")
+                .replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&amp;", "&");
+        return t.replaceAll("[ \\t]+", " ").replaceAll(" *\\n[ \\n]*", "\n").trim();
     }
 
     // ==================== admin: settings ====================

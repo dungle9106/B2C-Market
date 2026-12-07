@@ -13,6 +13,8 @@
 //   notProduct: 'ao thun'        the first card is NOT this (after the buyer changed their mind)
 //   action: 'CART_ADDED'         the assistant did this (agent with an API key only: agentOnly: true)
 //   step: 'Gợi ý bằng mô hình AI' it used this tool (agent only)
+//   notAny: ['macbook air']      no card is one of these (it does not meet the specifications asked)
+//   ifSold: 'may hut bui'        (with noProducts) not counted once the catalogue sells it: the question is no longer out of scope
 
 export const GROUPS = {
   standard: 'Câu chuẩn',
@@ -25,6 +27,7 @@ export const GROUPS = {
   orders: 'Đơn hàng',
   human: 'Cần người thật',
   outOfScope: 'Ngoài phạm vi (không bịa)',
+  specs: 'Thông số kỹ thuật',
   agent: 'Hành động (cần API key)'
 }
 
@@ -123,6 +126,68 @@ export const CASES = [
     one('policy', 'bao lâu thì nhận được hàng', { reply: ['van chuyen', 'giao'] }),
     one('typo', 'tai nghe blutooth', { product: 'tai nghe' })
   ].map((c) => ({ ...c, heldOut: true })),
+
+  // ---------- bộ giữ lại 2 (06/12/2026): viết theo danh mục đang bán TRƯỚC khi sửa bot lần này, không dùng để sửa ----------
+  // sau khi tắt 24 sản phẩm ảnh minh họa, còn 182 sản phẩm. Nhiều câu "không có hàng" chứa một từ có trong danh mục
+  // ("máy", "lọc", "điện", "đánh"): bot không được đưa sản phẩm chỉ vì trùng một từ chung chung
+  ...[
+    one('standard', 'có bán chảo chống dính không', { product: 'chao' }),
+    one('noAccent', 'tim tai nghe khong day', { product: 'tai nghe' }),
+    one('typo', 'nuoc hao nu', { product: 'nuoc hoa' }),
+    one('abbreviation', 'dt samsung dưới 15 triệu', { product: 'samsung', maxPrice: 15000000 }),
+    one('standard', 'mình cần mua thớt gỗ', { product: 'thot' }),
+    one('noAccent', 'kinh mat chong uv', { product: 'kinh' }),
+    one('typo', 'đồng hồ rolx', { product: 'rolex' }),
+    one('standard', 'thức ăn cho mèo', { product: 'meo' }),
+    one('standard', 'bóng rổ', { product: 'bong ro' }),
+    one('noAccent', 'mat ong rung', { product: 'mat ong' }),
+    { group: 'followUp', turns: [{ say: 'tìm túi xách nữ' }, { say: 'cái nào dưới 2 triệu', expect: { product: 'tui', maxPrice: 2000000 } }] },
+    { group: 'changeMind', turns: [{ say: 'tìm điện thoại oppo' }, { say: 'thôi đổi sang vivo', expect: { product: 'vivo', notProduct: 'oppo' } }] },
+    one('outOfScope', 'có bán máy lọc không khí không', { noProducts: true, ifSold: 'may loc khong khi' }),
+    one('outOfScope', 'shop có xe đạp không', { noProducts: true, ifSold: 'xe dap' }),
+    one('outOfScope', 'có máy hút bụi không', { noProducts: true, ifSold: 'may hut bui' }),
+    one('outOfScope', 'co may hut bui khong', { noProducts: true, ifSold: 'may hut bui' }),
+    one('outOfScope', 'tìm quạt điện', { noProducts: true }),
+    one('outOfScope', 'có bán bàn chải đánh răng không', { noProducts: true, ifSold: 'ban chai' }),
+    one('policy', 'đổi trả trong mấy ngày', { reply: ['tra hang', 'doi tra', 'hoan tien'] }),
+    one('orders', 'kiểm tra giúp mình đơn hàng', { orders: true }),
+    one('human', 'cho mình nói chuyện với nhân viên', { support: true })
+  ].map((c) => ({ ...c, heldOut: 2 })),
+
+  // ---------- bộ giữ lại 3 (06/12/2026): viết SAU lần sửa đọc dấu, chạy một lần trên bản cũ và bản mới, không dùng để sửa ----------
+  ...[
+    one('standard', 'có kính râm không', { product: 'kinh' }),
+    one('standard', 'bán giày nữ không', { product: 'giay' }),
+    one('noAccent', 'tim noi inox', { product: 'noi' }),
+    one('standard', 'đồng hồ nữ dưới 5 triệu', { product: 'dong ho', maxPrice: 5000000 }),
+    one('standard', 'sạc dự phòng iphone', { product: 'du phong' }),
+    one('standard', 'có bán gạo không', { product: 'gao' }),
+    one('noAccent', 'laptop dell', { product: 'dell' }),
+    one('noAccent', 'son moi mau do', { product: 'son' }),
+    one('standard', 'đầm dạ hội', { product: 'dam' }),
+    one('noAccent', 'thuc an cho cho', { product: 'thuc an' }),
+    one('standard', 'bóng đá', { product: 'bong da' }),
+    one('standard', 'ốp lưng iphone', { product: 'op lung' }),
+    one('standard', 'tìm loa bluetooth', { product: 'loa' }),
+    one('standard', 'cà phê', { product: 'ca phe' }),
+    one('outOfScope', 'có bán tủ quần áo không', { noProducts: true }),
+    one('outOfScope', 'bán máy in không', { noProducts: true }),
+    one('outOfScope', 'có tivi samsung không', { noProducts: true }),
+    one('outOfScope', 'có bán sữa bột trẻ em không', { noProducts: true }),
+    one('outOfScope', 'có bán điều hòa không', { noProducts: true }),
+    one('policy', 'thanh toán bằng momo được không', { reply: ['momo'] }),
+    one('orders', 'đơn hàng của tôi giao chưa', { orders: true })
+  ].map((c) => ({ ...c, heldOut: 3 })),
+
+  // ---------- thông số kỹ thuật (AI-3: Product.specs, spec.SpecQuery) ----------
+  one('specs', 'laptop ram 16gb ssd 512gb', { product: 'laptop', productsAll: true, notAny: ['macbook air', 'surface'] }),
+  one('specs', 'điện thoại pin 5000mah', { product: ['realme c35', 'oppo a57'], productsAll: true }),
+  one('specs', 'tai nghe chống ồn', { product: ['airpods pro', 'airpods max', 'bose'], productsAll: true }),
+  one('specs', 'dt ram 8gb duoi 15tr', { product: 'dien thoai', productsAll: true, maxPrice: 15000000, notAny: ['iphone', 'nokia'] }),
+  one('specs', 'điện thoại camera 48MP', { product: 'dien thoai', notAny: ['iphone', 'nokia', 'galaxy s7'] }),
+  one('specs', 'Tôi muốn mua laptop học lập trình, ngân sách khoảng 15 triệu, ưu tiên RAM 16GB và SSD 512GB', { product: 'laptop', reply: ['chua co', 'gan nhat'] }),
+  one('specs', 'ổ cứng 1TB', { product: 'o cung', productsAll: true }),
+  { group: 'specs', turns: [{ say: 'tìm điện thoại' }, { say: 'loại ram 8gb', expect: { product: 'dien thoai', notAny: ['iphone', 'nokia'] } }] },
 
   // ---------- hành động (agent, cần API key) ----------
   one('agent', 'thêm tai nghe Apple AirPods vào giỏ giúp mình', { action: 'CART_ADDED' }, { agentOnly: true }),

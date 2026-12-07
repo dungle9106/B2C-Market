@@ -7,10 +7,12 @@ import java.time.LocalDateTime;
 
 // One e-mail in the outbox: queued by the application, sent by the background worker (with retries).
 // Without an SMTP server configured it is kept as LOGGED, readable in the admin "Email" page (demo / dev).
+// Every e-mail also lands in the recipient's in-app mailbox ("Hộp thư Shoppi"), sent through SMTP or not.
 @Entity
 @Table(name = "email_messages", indexes = {
         @Index(name = "idx_email_status", columnList = "status, next_attempt_at"),
-        @Index(name = "idx_email_created", columnList = "created_at")})
+        @Index(name = "idx_email_created", columnList = "created_at"),
+        @Index(name = "idx_email_user", columnList = "to_user_id, id")})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -56,4 +58,6 @@ public class EmailMessage {
     private LocalDateTime nextAttemptAt;
 
     private LocalDateTime sentAt;
+
+    private LocalDateTime readAt;     // opened in the in-app mailbox
 }

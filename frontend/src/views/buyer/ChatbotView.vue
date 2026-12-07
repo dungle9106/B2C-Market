@@ -46,6 +46,10 @@
                 </div>
               </router-link>
             </div>
+            <router-link v-if="m.products?.length >= 2" class="compare-link"
+                         :to="{ name: 'compare', query: { ids: m.products.slice(0, 4).map(p => p.id).join(',') } }">
+              ⇄ So sánh {{ Math.min(4, m.products.length) }} sản phẩm này
+            </router-link>
 
             <div v-if="m.orders?.length" class="order-links">
               <router-link v-for="o in m.orders" :key="o.id" :to="`/orders/${o.id}`" class="order-chip">
@@ -86,7 +90,7 @@ import { formatVnd, formatCount } from '../../utils/format'
 import { statusLabel } from '../../utils/orderStatus'
 
 const GREETING = { role: 'ai', text: 'Xin chào! Tôi là trợ lý mua sắm của Shoppi. Tôi có thể tìm và gợi ý sản phẩm hợp với bạn, thêm vào giỏ hàng, kiểm tra đơn hàng, voucher, hoặc giải đáp chính sách đổi trả, vận chuyển, thanh toán. Bạn cần gì hôm nay?' }
-const suggestions = ['Gợi ý sản phẩm hợp với tôi', 'Tìm sản phẩm bán chạy dưới 200k', 'Đơn hàng của tôi đang ở đâu?', 'Tôi có voucher nào dùng được?', 'Chính sách trả hàng hoàn tiền?']
+const suggestions = ['Gợi ý sản phẩm hợp với tôi', 'So sánh giúp tôi các loại kem chống nắng', 'Tìm sản phẩm bán chạy dưới 200k', 'Đơn hàng của tôi đang ở đâu?', 'Tôi có voucher nào dùng được?', 'Chính sách trả hàng hoàn tiền?']
 const cart = useCartStore()
 const placeholder = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="%23f0f0f0"/></svg>'
 
@@ -204,4 +208,5 @@ onMounted(async () => {
 @media (max-width: 600px) {
   .bubble { max-width: 88%; }
 }
+.compare-link { display: inline-block; margin-top: 8px; font-size: 13px; color: var(--color-primary); }
 </style>

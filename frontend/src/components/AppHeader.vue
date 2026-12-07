@@ -48,6 +48,10 @@
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.9A8 8 0 1 1 21 12Z" stroke="white" stroke-width="1.8" stroke-linejoin="round" /><path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke="white" stroke-width="2.4" stroke-linecap="round" /></svg>
             <span v-if="notifications.chat > 0" class="cart-badge">{{ notifications.chat > 99 ? '99+' : notifications.chat }}</span>
           </router-link>
+          <router-link to="/mailbox" class="chat-icon" title="Hộp thư Shoppi">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="white" stroke-width="1.8" /><path d="m4 7 8 6 8-6" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span v-if="notifications.mail > 0" class="cart-badge">{{ notifications.mail > 99 ? '99+' : notifications.mail }}</span>
+          </router-link>
           <NotificationBell tone="light" />
         </div>
 

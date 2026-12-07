@@ -24,3 +24,9 @@ export const promoTiming = () => http.get('/seller/ai/promo-timing')
 
 // rule-based "co the ban thich" recommendation feed
 export const forYouRecommendations = () => http.get('/buyer/recommendations/for-you')
+// "Từ khóa SEO" from real buyer searches: { name, categoryId, description } -> { keywords: [{ keyword, searches, inName, inDescription, group, source }], tips }
+export const seoKeywords = (data) => http.post('/seller/ai/seo-keywords', data)
+// "AI điền thông số": { name, description, categoryId } -> { specs, fields, source, found }
+export const extractSpecs = (data) => http.post('/seller/ai/extract-specs', data)
+// "Viết quảng cáo": { productId, channel: SOCIAL | SHORT | CHAT } -> { variants: [{ title, body }], source, facts }
+export const adCopy = (data) => http.post('/seller/ai/ad-copy', data)

@@ -18,7 +18,7 @@ import java.time.LocalDateTime;
 public class ShoppiPayTransaction {
 
     public enum Type {
-        TOP_UP,    // simulated bank transfer into the wallet
+        TOP_UP,    // money into the wallet: through VNPay (ref = NAP... reference) or simulated (ref = TU...)
         PAYMENT,   // paid a checkout; ref = checkout code
         REFUND     // cancelled or returned order; ref = the refund's reference
     }

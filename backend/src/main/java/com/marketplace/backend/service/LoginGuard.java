@@ -41,6 +41,11 @@ public class LoginGuard {
         hit("register:" + ip, config.registerPerIp(), 10, "Đã tạo quá nhiều tài khoản từ địa chỉ của bạn. Vui lòng thử lại sau.");
     }
 
+    // new slider puzzles per IP (each one is a generated picture)
+    public void checkCaptcha(String ip) {
+        hit("captcha:" + ip, 60, 10, "Bạn đã yêu cầu xác minh quá nhiều lần. Vui lòng thử lại sau ít phút.");
+    }
+
     public void checkResetCode(String ip) {
         hit("code:" + ip, 20, 15, "Bạn đã nhập mã quá nhiều lần. Vui lòng thử lại sau 15 phút.");
     }

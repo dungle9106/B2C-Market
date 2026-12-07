@@ -1,0 +1,141 @@
+{"input": "có bán điện thoại oppo không ạ", "output": {"category": "Điện thoại", "slots": {}, "prefs": []}}
+{"input": "iphone 13 pro max còn hàng ko", "output": {"category": "Điện thoại", "slots": {}, "prefs": []}}
+{"input": "dt realme loai nao re", "output": {"category": "Điện thoại", "slots": {}, "prefs": []}}
+{"input": "laptop dell xps", "output": {"category": "Máy tính & Laptop", "slots": {}, "prefs": []}}
+{"input": "may tinh xach tay cho sinh vien", "output": {"category": "Máy tính & Laptop", "slots": {}, "prefs": []}}
+{"input": "macbook air m1", "output": {"category": "Máy tính & Laptop", "slots": {}, "prefs": []}}
+{"input": "loa bluetooth jbl", "output": {"category": "Tai nghe & Loa", "slots": {}, "prefs": []}}
+{"input": "tai nghe chụp tai sony", "output": {"category": "Tai nghe & Loa", "slots": {}, "prefs": []}}
+{"input": "airpods pro chính hãng", "output": {"category": "Tai nghe & Loa", "slots": {}, "prefs": []}}
+{"input": "chuột không dây logitech", "output": {"category": "Phụ kiện điện tử", "slots": {}, "prefs": []}}
+{"input": "củ sạc nhanh iphone", "output": {"category": "Phụ kiện điện tử", "slots": {}, "prefs": []}}
+{"input": "ốp lưng ip 12", "output": {"category": "Phụ kiện điện tử", "slots": {}, "prefs": []}}
+{"input": "may anh canon cho nguoi moi", "output": {"category": "Máy ảnh", "slots": {}, "prefs": []}}
+{"input": "lens 50mm f1.8", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {}, "prefs": []}}
+{"input": "gậy tự sướng", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {}, "prefs": []}}
+{"input": "camera hành trình gopro", "output": {"category": "Camera hành trình & Action cam", "slots": {}, "prefs": []}}
+{"input": "đồng hồ casio nam", "output": {"category": "Đồng hồ nam", "slots": {}, "prefs": []}}
+{"input": "apple watch series 7", "output": {"category": "Đồng hồ thông minh", "slots": {}, "prefs": []}}
+{"input": "vòng đeo tay xiaomi mi band", "output": {"category": "Đồng hồ thông minh", "slots": {}, "prefs": []}}
+{"input": "nồi chiên không dầu", "output": {"category": "Đồ điện nhà bếp", "slots": {}, "prefs": []}}
+{"input": "ấm đun siêu tốc", "output": {"category": "Đồ điện nhà bếp", "slots": {}, "prefs": []}}
+{"input": "may xay sinh to", "output": {"category": "Đồ điện nhà bếp", "slots": {}, "prefs": []}}
+{"input": "quạt đứng điều khiển từ xa", "output": {"category": "Máy lọc không khí & Quạt", "slots": {}, "prefs": []}}
+{"input": "máy lọc kk xiaomi", "output": {"category": "Máy lọc không khí & Quạt", "slots": {}, "prefs": []}}
+{"input": "robot hut bui", "output": {"category": "Máy hút bụi", "slots": {}, "prefs": []}}
+{"input": "ban ui hoi nuoc", "output": {"category": "Bàn ủi & Máy may", "slots": {}, "prefs": []}}
+{"input": "chảo chống dính 28cm", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "thớt gỗ", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "cây lau nhà 360", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "kem dưỡng ẩm cerave", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "sua duong the vaseline", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "son thỏi màu đỏ", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "mascara chống trôi", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "dầu gội trị gàu", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "dau xa herbal essences", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "nuoc hoa chanel", "output": {"category": "Nước hoa", "slots": {}, "prefs": []}}
+{"input": "sách đắc nhân tâm", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "sach ky nang song", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "bút bi parker", "output": {"category": "Văn phòng phẩm", "slots": {}, "prefs": []}}
+{"input": "máy tính casio fx 580", "output": {"category": "Dụng cụ học tập", "slots": {}, "prefs": []}}
+{"input": "whey protein tăng cơ", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "khẩu trang n95", "output": {"category": "Vật tư y tế", "slots": {}, "prefs": []}}
+{"input": "máy đo huyết áp omron", "output": {"category": "Vật tư y tế", "slots": {}, "prefs": []}}
+{"input": "kem đánh răng colgate", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "lăn khử mùi nam", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "bàn chải điện oral b", "output": {"category": "Dụng cụ hỗ trợ sức khỏe", "slots": {}, "prefs": []}}
+{"input": "khăn ướt cho bé", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "bỉm pampers size m", "output": {"category": "Tã bỉm", "slots": {}, "prefs": []}}
+{"input": "balo đi học", "output": {"category": "Balo", "slots": {}, "prefs": []}}
+{"input": "túi xách nữ da", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "vali kéo size 24", "output": {"category": "Vali & Túi du lịch", "slots": {}, "prefs": []}}
+{"input": "kính râm chống uv", "output": {"category": "Kính mắt", "slots": {}, "prefs": []}}
+{"input": "nhẫn bạc 925", "output": {"category": "Nhẫn", "slots": {}, "prefs": []}}
+{"input": "bóng rổ số 7", "output": {"category": "Dụng cụ tập luyện", "slots": {}, "prefs": []}}
+{"input": "lều cắm trại 4 người", "output": {"category": "Đồ cắm trại & Dã ngoại", "slots": {}, "prefs": []}}
+{"input": "xe dap dia hinh", "output": {"category": "Xe đạp thể thao", "slots": {}, "prefs": []}}
+{"input": "mũ bảo hiểm fullface", "output": {"category": "Mũ bảo hiểm", "slots": {}, "prefs": []}}
+{"input": "bơm lốp ô tô mini", "output": {"category": "Phụ kiện ô tô", "slots": {}, "prefs": []}}
+{"input": "nước ngọt có ga", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "cà phê hòa tan", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "bánh quy socola", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "mì gói hảo hảo", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "gạo st25", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "thịt bò úc", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "lego technic", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {}, "prefs": []}}
+{"input": "cờ vua gỗ", "output": {"category": "Board game & Xếp hình", "slots": {}, "prefs": []}}
+{"input": "rubik 3x3", "output": {"category": "Đồ chơi giáo dục", "slots": {}, "prefs": []}}
+{"input": "hạt cho mèo", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "cát vệ sinh mèo", "output": {"category": "Vệ sinh cho thú cưng", "slots": {}, "prefs": []}}
+{"input": "nuoc giat omo", "output": {"category": "Nước giặt & Nước xả", "slots": {}, "prefs": []}}
+{"input": "nước rửa bát sunlight", "output": {"category": "Nước rửa chén", "slots": {}, "prefs": []}}
+{"input": "giấy vệ sinh", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "máy khoan pin", "output": {"category": "Dụng cụ điện", "slots": {}, "prefs": []}}
+{"input": "bộ tua vít", "output": {"category": "Dụng cụ cầm tay", "slots": {}, "prefs": []}}
+{"input": "đèn bàn học chống cận", "output": {"category": "Thiết bị chiếu sáng", "slots": {}, "prefs": []}}
+{"input": "ổ cắm điện nhiều lỗ", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {}, "prefs": []}}
+{"input": "máy ps5", "output": {"category": "Máy chơi game", "slots": {}, "prefs": []}}
+{"input": "tay cầm xbox", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {}, "prefs": []}}
+{"input": "đàn guitar acoustic", "output": {"category": "Nhạc cụ", "slots": {}, "prefs": []}}
+{"input": "giày nike nam", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "váy dự tiệc", "output": {"category": "Váy đầm", "slots": {}, "prefs": []}}
+{"input": "áo sơ mi nam công sở", "output": {"category": "Áo nam", "slots": {}, "prefs": []}}
+{"input": "đơn của em tới đâu rồi shop", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "ship ra hà nội mấy ngày", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "thanh toán qua momo được ko", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "mình muốn đổi size", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "hàng bị vỡ thì sao ạ", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "chào bạn nhé", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "bạn có phải người thật không", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "làm sao xem lịch sử mua hàng", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "có mã giảm giá cho đơn đầu không", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "thôi cảm ơn nha", "output": {"category": "NONE", "slots": {}, "prefs": []}}
+{"input": "điện thoại ram 8g bộ nhớ 128g", "output": {"category": "Điện thoại", "slots": {"ram_gb": 8, "storage_gb": 128}, "prefs": []}}
+{"input": "dt ram8gb rom256", "output": {"category": "Điện thoại", "slots": {"ram_gb": 8, "storage_gb": 256}, "prefs": []}}
+{"input": "điện thoại pin 5000mah dưới 4 triệu", "output": {"category": "Điện thoại", "slots": {"battery_mah": 5000, "price_max": 4000000}, "prefs": []}}
+{"input": "dien thoai pin 5 nghin mah", "output": {"category": "Điện thoại", "slots": {"battery_mah": 5000}, "prefs": []}}
+{"input": "đt camera 108mp", "output": {"category": "Điện thoại", "slots": {"camera_mp": 108}, "prefs": []}}
+{"input": "điện thoại màn 6.7 inch", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.7}, "prefs": []}}
+{"input": "dien thoai man hinh 6,5 inches", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.5}, "prefs": []}}
+{"input": "điện thoại chụp ảnh đẹp tầm 7 củ", "output": {"category": "Điện thoại", "slots": {"price_min": 4900000.0, "price_max": 9100000.0}, "prefs": ["camera_mp"]}}
+{"input": "điện thoại pin trâu giá rẻ dưới 3tr", "output": {"category": "Điện thoại", "slots": {"price_max": 3000000}, "prefs": ["battery"]}}
+{"input": "dt pin cuc trau", "output": {"category": "Điện thoại", "slots": {}, "prefs": ["battery"]}}
+{"input": "điện thoại màn hình to xem phim", "output": {"category": "Điện thoại", "slots": {}, "prefs": ["screen_inch"]}}
+{"input": "đt tầm 5tr5", "output": {"category": "Điện thoại", "slots": {"price_min": 3849999.9999999995, "price_max": 7150000.0}, "prefs": []}}
+{"input": "dien thoai tu 3 den 5 trieu", "output": {"category": "Điện thoại", "slots": {"price_min": 3000000, "price_max": 5000000}, "prefs": []}}
+{"input": "iphone duoi 10.000.000", "output": {"category": "Điện thoại", "slots": {"price_max": 10000000}, "prefs": []}}
+{"input": "điện thoại 128gb tầm 4 triệu", "output": {"category": "Điện thoại", "slots": {"storage_gb": 128, "price_min": 2800000.0, "price_max": 5200000.0}, "prefs": []}}
+{"input": "samsung ram 12gb trở lên", "output": {"category": "Điện thoại", "slots": {"ram_gb": 12}, "prefs": []}}
+{"input": "laptop ram 16gb ssd 512gb", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 16, "storage_gb": 512}, "prefs": []}}
+{"input": "laptop 16g ram ssd 1tb", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 16, "storage_gb": 1024}, "prefs": []}}
+{"input": "lap ram 32 giga", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 32}, "prefs": []}}
+{"input": "laptop màn 15.6 inch", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 15.6}, "prefs": []}}
+{"input": "laptop học lập trình tầm 20 triệu", "output": {"category": "Máy tính & Laptop", "slots": {"price_min": 14000000.0, "price_max": 26000000.0}, "prefs": ["ram_gb"]}}
+{"input": "laptop choi game duoi 30tr", "output": {"category": "Máy tính & Laptop", "slots": {"price_max": 30000000}, "prefs": ["ram_gb"]}}
+{"input": "máy tính xách tay làm đồ họa", "output": {"category": "Máy tính & Laptop", "slots": {}, "prefs": ["ram_gb"]}}
+{"input": "laptop lưu trữ 512gb", "output": {"category": "Máy tính & Laptop", "slots": {"storage_gb": 512}, "prefs": []}}
+{"input": "laptop 15 củ đổ lại", "output": {"category": "Máy tính & Laptop", "slots": {"price_max": 15000000}, "prefs": []}}
+{"input": "laptop từ 20tr trở lên", "output": {"category": "Máy tính & Laptop", "slots": {"price_min": 20000000}, "prefs": []}}
+{"input": "sạc dự phòng 10000mah", "output": {"category": "Phụ kiện điện tử", "slots": {"battery_mah": 10000}, "prefs": []}}
+{"input": "sac du phong 20k mah", "output": {"category": "Phụ kiện điện tử", "slots": {"battery_mah": 20000}, "prefs": []}}
+{"input": "pin dự phòng 10.000 mah dưới 500k", "output": {"category": "Phụ kiện điện tử", "slots": {"battery_mah": 10000, "price_max": 500000}, "prefs": []}}
+{"input": "máy ảnh 24mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24}, "prefs": []}}
+{"input": "ổ cứng di động 1tb", "output": {"category": "Phụ kiện điện tử", "slots": {"storage_gb": 1024}, "prefs": []}}
+{"input": "tai nghe bluetooth dưới 500 nghìn", "output": {"category": "Tai nghe & Loa", "slots": {"price_max": 500000}, "prefs": []}}
+{"input": "tai nghe tam 1tr", "output": {"category": "Tai nghe & Loa", "slots": {"price_min": 700000.0, "price_max": 1300000.0}, "prefs": []}}
+{"input": "son môi 200k trở xuống", "output": {"category": "Trang điểm", "slots": {"price_max": 200000}, "prefs": []}}
+{"input": "kem chống nắng khoảng 300k", "output": {"category": "Chăm sóc da", "slots": {"price_min": 210000.0, "price_max": 390000.0}, "prefs": []}}
+{"input": "nồi cơm điện từ 1 đến 2 triệu", "output": {"category": "Đồ điện nhà bếp", "slots": {"price_min": 1000000, "price_max": 2000000}, "prefs": []}}
+{"input": "dầu gội dưới 150 ngàn", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "nước hoa nữ trên 2 triệu", "output": {"category": "Nước hoa", "slots": {"price_min": 2000000}, "prefs": []}}
+{"input": "giày thể thao 500k - 1tr", "output": {"category": "Giày dép", "slots": {"price_min": 500000, "price_max": 1000000}, "prefs": []}}
+{"input": "đồng hồ nam không quá 5 củ", "output": {"category": "Đồng hồ nam", "slots": {"price_max": 5000000}, "prefs": []}}
+{"input": "balo tầm 300 nghìn", "output": {"category": "Balo", "slots": {"price_min": 210000.0, "price_max": 390000.0}, "prefs": []}}
+{"input": "sách dưới 100k", "output": {"category": "Sách", "slots": {"price_max": 100000}, "prefs": []}}
+{"input": "máy hút bụi tầm 3tr", "output": {"category": "Máy hút bụi", "slots": {"price_min": 2100000.0, "price_max": 3900000.0}, "prefs": []}}
+{"input": "xe đạp 5 triệu đổ lại", "output": {"category": "Xe đạp thể thao", "slots": {"price_max": 5000000}, "prefs": []}}
+{"input": "máy chơi game ổ 1tb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 1024}, "prefs": []}}
+{"input": "dưới 2 triệu thôi", "output": {"category": "NONE", "slots": {"price_max": 2000000}, "prefs": []}}
+{"input": "có cái nào rẻ hơn 500k không", "output": {"category": "NONE", "slots": {"price_max": 500000}, "prefs": []}}
+{"input": "loại 256gb ấy", "output": {"category": "NONE", "slots": {"storage_gb": 256}, "prefs": []}}
+{"input": "bản ram 12g có không", "output": {"category": "NONE", "slots": {"ram_gb": 12}, "prefs": []}}

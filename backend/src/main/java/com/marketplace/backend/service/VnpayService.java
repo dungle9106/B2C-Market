@@ -108,7 +108,17 @@ public class VnpayService {
         BigDecimal amount = total(orders);
         String txnRef = checkoutCode + "-" + (System.currentTimeMillis() % 100000);
         orders.forEach(o -> o.getPayment().setGatewayTxnRef(txnRef));
-        String now = LocalDateTime.now(VN).format(TS);
+        String url = buildPayUrl(txnRef, amount, "Thanh toan don hang " + checkoutCode, "/payment/vnpay-return", expires);
+        return AdminUserService.map("url", url, "txnRef", txnRef, "amount", amount, "expiresAt", expires);
+    }
+
+    /**
+     * The signed VNPay page for one transaction (orders and wallet top-ups both use it). returnPath is a page of
+     * the shop website VNPay sends the buyer back to; VNPay's server confirms on the one IPN address of the merchant.
+     */
+    public String buildPayUrl(String txnRef, BigDecimal amount, String info, String returnPath, LocalDateTime expires) {
+        Settings s = settings();
+        if (!s.ready()) throw new ApiException("Cổng thanh toán VNPay chưa được cấu hình", HttpStatus.SERVICE_UNAVAILABLE);
         TreeMap<String, String> p = new TreeMap<>();
         p.put("vnp_Version", "2.1.0");
         p.put("vnp_Command", "pay");
@@ -116,16 +126,26 @@ public class VnpayService {
         p.put("vnp_Amount", amount.multiply(BigDecimal.valueOf(100)).toBigInteger().toString());
         p.put("vnp_CurrCode", "VND");
         p.put("vnp_TxnRef", txnRef);
-        p.put("vnp_OrderInfo", ascii("Thanh toan don hang " + checkoutCode));
+        p.put("vnp_OrderInfo", ascii(info));
         p.put("vnp_OrderType", "other");
         p.put("vnp_Locale", "vn");
-        p.put("vnp_ReturnUrl", frontendUrl + "/payment/vnpay-return");
+        p.put("vnp_ReturnUrl", frontendUrl + returnPath);
         p.put("vnp_IpAddr", RequestInfo.current().ip());
-        p.put("vnp_CreateDate", now);
+        p.put("vnp_CreateDate", LocalDateTime.now(VN).format(TS));
         p.put("vnp_ExpireDate", expires.atZone(ZoneId.systemDefault()).withZoneSameInstant(VN).format(TS));
         String query = encode(p);
-        String url = s.payUrl() + "?" + query + "&vnp_SecureHash=" + hmac(s.secret(), query);
-        return AdminUserService.map("url", url, "txnRef", txnRef, "amount", amount, "expiresAt", expires);
+        return s.payUrl() + "?" + query + "&vnp_SecureHash=" + hmac(s.secret(), query);
+    }
+
+    /** Is this query string really from VNPay (signature over every vnp_ parameter)? */
+    @Transactional(readOnly = true)
+    public boolean signatureValid(Map<String, String> params) {
+        return verify(settings(), params);
+    }
+
+    /** VNPay's answer code in words. */
+    public static String responseMessage(String code) {
+        return RESPONSE.getOrDefault(code, "Giao dịch không thành công (mã " + code + ")");
     }
 
     /** The buyer comes back from VNPay: check the signature, record the result. */
@@ -196,27 +216,10 @@ public class VnpayService {
     // a refusal is reported to the caller, which decides; it must not doom the caller's transaction
     @Transactional(noRollbackFor = Exception.class)
     public String query(Order o) {
-        Settings s = settings();
         Payment p = o.getPayment();
-        if (!s.ready() || p.getGatewayTxnRef() == null) return null;
-        String requestId = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
-        String createDate = LocalDateTime.now(VN).format(TS);
-        String txnDate = o.getCreatedAt().atZone(ZoneId.systemDefault()).withZoneSameInstant(VN).format(TS);
-        String ip = "127.0.0.1", info = ascii("Kiem tra giao dich " + o.getCheckoutCode());
-        String hash = hmac(s.secret(), String.join("|", requestId, "2.1.0", "querydr", s.tmnCode(), p.getGatewayTxnRef(), txnDate, createDate, ip, info));
-        Map<String, String> body = new LinkedHashMap<>();
-        body.put("vnp_RequestId", requestId);
-        body.put("vnp_Version", "2.1.0");
-        body.put("vnp_Command", "querydr");
-        body.put("vnp_TmnCode", s.tmnCode());
-        body.put("vnp_TxnRef", p.getGatewayTxnRef());
-        body.put("vnp_OrderInfo", info);
-        body.put("vnp_TransactionDate", txnDate);
-        body.put("vnp_CreateDate", createDate);
-        body.put("vnp_IpAddr", ip);
-        body.put("vnp_SecureHash", hash);
-        JsonNode r = post(s.apiUrl(), body);
-        if (r == null || !"00".equals(r.path("vnp_ResponseCode").asText())) return null;
+        if (!settings().ready() || p.getGatewayTxnRef() == null) return null;
+        JsonNode r = queryTransaction(p.getGatewayTxnRef(), o.getCreatedAt(), "Kiem tra giao dich " + o.getCheckoutCode());
+        if (r == null) return null;
         String status = r.path("vnp_TransactionStatus").asText();
         List<Order> sameTxn = byTxnRef(p.getGatewayTxnRef());
         // paid, for the whole checkout's amount
@@ -228,6 +231,32 @@ public class VnpayService {
             confirm(sameTxn, params);
         }
         return status;
+    }
+
+    /** VNPay's querydr for one transaction reference: its answer when VNPay knows it (vnp_ResponseCode 00), else null. */
+    @Transactional(noRollbackFor = Exception.class)
+    public JsonNode queryTransaction(String txnRef, LocalDateTime createdAt, String info) {
+        Settings s = settings();
+        if (!s.ready()) return null;
+        String requestId = UUID.randomUUID().toString().replace("-", "").substring(0, 20);
+        String createDate = LocalDateTime.now(VN).format(TS);
+        String txnDate = createdAt.atZone(ZoneId.systemDefault()).withZoneSameInstant(VN).format(TS);
+        String ip = "127.0.0.1";
+        info = ascii(info);
+        String hash = hmac(s.secret(), String.join("|", requestId, "2.1.0", "querydr", s.tmnCode(), txnRef, txnDate, createDate, ip, info));
+        Map<String, String> body = new LinkedHashMap<>();
+        body.put("vnp_RequestId", requestId);
+        body.put("vnp_Version", "2.1.0");
+        body.put("vnp_Command", "querydr");
+        body.put("vnp_TmnCode", s.tmnCode());
+        body.put("vnp_TxnRef", txnRef);
+        body.put("vnp_OrderInfo", info);
+        body.put("vnp_TransactionDate", txnDate);
+        body.put("vnp_CreateDate", createDate);
+        body.put("vnp_IpAddr", ip);
+        body.put("vnp_SecureHash", hash);
+        JsonNode r = post(s.apiUrl(), body);
+        return r != null && "00".equals(r.path("vnp_ResponseCode").asText()) ? r : null;
     }
 
     /** Refunds through VNPay; returns VNPay's refund transaction number, or throws with VNPay's message. */

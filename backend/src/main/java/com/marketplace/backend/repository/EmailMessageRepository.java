@@ -30,4 +30,20 @@ public interface EmailMessageRepository extends JpaRepository<EmailMessage, Long
     // [status, count] since a time
     @Query("SELECT m.status, COUNT(m) FROM EmailMessage m WHERE m.createdAt > :since GROUP BY m.status")
     List<Object[]> countsSince(@Param("since") LocalDateTime since);
+
+    // ---- the in-app mailbox: the user's own e-mails (by account, or by address for those queued without one) ----
+
+    String MINE = "(m.toUserId = :uid OR (m.toUserId IS NULL AND LOWER(m.toAddress) = :email))";
+
+    @Query("SELECT m FROM EmailMessage m WHERE " + MINE + " AND (:unread = false OR m.readAt IS NULL) "
+            + "AND (:q = '' OR LOWER(m.subject) LIKE CONCAT('%', :q, '%'))")
+    Page<EmailMessage> mailbox(@Param("uid") Long uid, @Param("email") String email, @Param("unread") boolean unread,
+                               @Param("q") String q, Pageable pageable);
+
+    @Query("SELECT COUNT(m) FROM EmailMessage m WHERE " + MINE + " AND m.readAt IS NULL")
+    long mailboxUnread(@Param("uid") Long uid, @Param("email") String email);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE EmailMessage m SET m.readAt = :now WHERE " + MINE + " AND m.readAt IS NULL")
+    int mailboxReadAll(@Param("uid") Long uid, @Param("email") String email, @Param("now") LocalDateTime now);
 }

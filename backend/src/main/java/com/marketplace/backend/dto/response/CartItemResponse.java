@@ -22,8 +22,20 @@ public class CartItemResponse {
     private Integer availableStock;     // variant stock, or product stock without variants
     // false when the product was hidden/removed or sold out: shown greyed out, can't be checked out
     private boolean available;
+    // "Mua nhiều giảm giá": the wholesale tier price is in unitPrice; next tier to tell "mua thêm N để được giá X"
+    private boolean wholesale;
+    private Integer nextTierQty;            // units of the product (all variants) needed for the next tier
+    private BigDecimal nextTierPrice;       // unit price at the next tier (with the variant's extra price)
+    // "Hàng đặt trước": shipped after preOrderDays
+    private boolean preOrder;
+    private Integer preOrderDays;
 
     public static CartItemResponse from(CartItem item) {
+        return from(item, item.getQuantity());
+    }
+
+    /** productQuantity: units of this product in the same order (all its variants), for the wholesale tiers. */
+    public static CartItemResponse from(CartItem item, int productQuantity) {
         CartItemResponse r = new CartItemResponse();
         r.setId(item.getId());
         r.setProductId(item.getProduct().getId());
@@ -38,7 +50,17 @@ public class CartItemResponse {
             r.setVariantName(item.getVariant().getName());
         }
         // flash sale price while it runs, plus the variant's extra price
-        r.setUnitPrice(item.getProduct().unitPriceFor(item.getVariant()));
+        com.marketplace.backend.entity.Product p = item.getProduct();
+        r.setUnitPrice(p.unitPriceFor(item.getVariant(), productQuantity));
+        r.setWholesale(r.getUnitPrice().compareTo(p.unitPriceFor(item.getVariant())) < 0);
+        com.marketplace.backend.entity.WholesaleTier next = p.nextWholesaleTier(productQuantity);
+        if (next != null) {
+            r.setNextTierQty(next.getMinQty());
+            BigDecimal extra = item.getVariant() != null && item.getVariant().getExtraPrice() != null ? item.getVariant().getExtraPrice() : BigDecimal.ZERO;
+            r.setNextTierPrice(next.getPrice().add(extra));
+        }
+        r.setPreOrder(p.isPreOrder());
+        r.setPreOrderDays(p.isPreOrder() ? p.getPreOrderDays() : null);
         r.setFreeShipping(item.getProduct().isFreeShipping());
         BigDecimal original = item.getProduct().getDisplayOriginalPrice();
         if (original != null) {

@@ -54,6 +54,8 @@ public class AuthService {
     private final SecretCipher cipher;
     private final ApplicationEventPublisher events;
     private final OAuthAccountRepository oauthAccounts;
+    private final ReferralService referralService;
+    private final CaptchaService captcha;
 
     public AuthResponse register(RegisterRequest request) {
         RequestInfo info = RequestInfo.current();
@@ -63,6 +65,10 @@ public class AuthService {
             throw new ApiException("Email đã được sử dụng", HttpStatus.BAD_REQUEST);
         }
         PasswordPolicy.check(request.getPassword(), email);
+        // "Mời bạn bè": a wrong code is refused before the account exists
+        if (request.getReferralCode() != null && !request.getReferralCode().isBlank()) referralService.lookup(request.getReferralCode());
+        // the slider puzzle, spent last: a refused e-mail or password does not cost the buyer a new puzzle
+        captcha.consume(request.getCaptchaToken());
 
         // Self-registration is always a BUYER account, like Shopee. Becoming a
         // seller is a separate step done later (see ShopService#becomeSeller).
@@ -77,6 +83,7 @@ public class AuthService {
                 .passwordChangedAt(LocalDateTime.now())
                 .build();
         user = userRepository.save(user);
+        referralService.attach(user, request.getReferralCode());
         events.publishEvent(new SecurityEvent(user.getId(), "REGISTERED", Map.of()));
         return complete(user, "PASSWORD", info, false);
     }

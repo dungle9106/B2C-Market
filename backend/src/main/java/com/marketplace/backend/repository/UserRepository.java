@@ -15,6 +15,8 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByReferralCode(String referralCode);
+
     // accounts under the automatic lock after too many wrong passwords
     List<User> findByLoginLockedUntilAfter(LocalDateTime now);
     boolean existsByEmail(String email);

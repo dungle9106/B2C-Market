@@ -15,6 +15,10 @@
       @keydown.enter.prevent="onEnter"
       @keydown.esc="open = false"
     />
+    <button v-if="voiceSupported" type="button" class="camera-btn mic-btn" :class="{ listening }"
+            :title="listening ? 'Đang nghe... bấm để dừng' : 'Tìm kiếm bằng giọng nói'" aria-label="Tìm kiếm bằng giọng nói" @click="toggleVoice">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
     <button type="button" class="camera-btn" title="Tìm kiếm bằng hình ảnh" aria-label="Tìm kiếm bằng hình ảnh" @click="fileEl.click()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.6l1.4-2h7l1.4 2h1.6A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-9Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="13" r="3.5" stroke="currentColor" stroke-width="1.6"/></svg>
     </button>
@@ -78,6 +82,35 @@ function onImage(e) {
   pickImage(f)
   router.push({ name: 'image-search', query: { t: Date.now() } })
 }
+// "Tìm kiếm bằng giọng nói": the browser's speech recognition (Chrome, Edge, Safari), Vietnamese
+const SpeechRecognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null
+const voiceSupported = !!SpeechRecognition
+const listening = ref(false)
+let recognition = null
+function toggleVoice() {
+  if (listening.value) { recognition?.stop(); return }
+  recognition = new SpeechRecognition()
+  recognition.lang = 'vi-VN'
+  recognition.interimResults = true
+  recognition.maxAlternatives = 1
+  recognition.onresult = (e) => {
+    const r = e.results[e.results.length - 1]
+    keyword.value = r[0].transcript.replace(/[.?!]+$/, '').trim()
+    if (r.isFinal && keyword.value) {
+      recognition.stop()
+      submit(keyword.value)
+    }
+  }
+  recognition.onerror = (e) => {
+    if (e.error === 'not-allowed') alert('Hãy cho phép trình duyệt dùng micro để tìm kiếm bằng giọng nói.')
+  }
+  recognition.onend = () => { listening.value = false }
+  listening.value = true
+  keyword.value = ''
+  recognition.start()
+}
+onBeforeUnmount(() => recognition?.abort())
+
 const open = ref(false)
 const active = ref(-1)
 const suggestions = ref({ keywords: [], categories: [] })
@@ -210,4 +243,6 @@ onBeforeUnmount(() => {
 .entry-icon { color: var(--color-text-faint); flex-shrink: 0; }
 .camera-btn { background: none; border: none; color: var(--color-text-muted); cursor: pointer; padding: 0 10px; display: flex; align-items: center; }
 .camera-btn:hover { color: var(--color-primary); }
+.mic-btn.listening { color: var(--color-primary); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.18); } }
 </style>

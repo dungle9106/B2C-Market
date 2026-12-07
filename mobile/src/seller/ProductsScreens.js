@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Switch, Text, TextInput, View } from 'react-native'
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import * as DocumentPicker from 'expo-document-picker'
 import * as Sharing from 'expo-sharing'
@@ -103,7 +103,7 @@ export default function SellerProductsScreen({ navigation }) {
                   ListEmptyComponent={<Empty text="Chưa có sản phẩm. Bấm + để đăng sản phẩm đầu tiên, hoặc Excel để đăng hàng loạt." />}
                   contentContainerStyle={{ paddingBottom: 80 }}
                   renderItem={({ item: p }) => (
-                    <View style={[styles.card, { marginBottom: 1 }, picked.includes(p.id) && { backgroundColor: C.primarySoft }]}>
+                    <View style={[styles.card, { marginBottom: 8 }, picked.includes(p.id) && { backgroundColor: C.primarySoft }]}>
                       <Pressable onPress={() => (picking ? toggle(p.id) : navigation.navigate('ProductForm', { id: p.id }))}
                                  onLongPress={() => { setPicking(true); toggle(p.id) }} style={{ flexDirection: 'row', gap: 10 }}>
                         {picking ? <Text style={{ fontSize: 20, alignSelf: 'center', color: picked.includes(p.id) ? C.primary : C.faint }}>{picked.includes(p.id) ? '☑' : '☐'}</Text> : null}
@@ -126,6 +126,7 @@ export default function SellerProductsScreen({ navigation }) {
                             if (copy?.id) navigation.navigate('ProductForm', { id: copy.id })
                           })} />
                           <Button small kind="ghost" title="Kho hàng" onPress={() => navigation.navigate('ProductForm', { id: p.id })} />
+                          <Button small kind="ghost" title="Viết QC" onPress={() => navigation.navigate('AdCopy', { id: p.id, name: p.name })} />
                           <Button small kind="ghost" title={p.active ? 'Ẩn' : 'Hiện'} onPress={() => run(() => patch(`/seller/products/${p.id}/toggle-active`))} />
                           <Button small kind="danger" title="Xóa" onPress={() => remove(p)} />
                         </Row>
@@ -158,16 +159,40 @@ function toRequest(p) {
     freeShipping: !!p.freeShipping, returnDays: p.returnDays, flashSalePrice: p.flashSalePrice, flashSaleStart: p.flashSaleStart,
     flashSaleEnd: p.flashSaleEnd, flashSaleStock: p.flashSaleStock, flashSaleMaxPerBuyer: p.flashSaleMaxPerBuyer,
     tier1Name: p.tier1Name, tier2Name: p.tier2Name,
+    wholesaleTiers: (p.wholesaleTiers || []).map(t => ({ minQty: t.minQty, price: Number(t.price) })), preOrder: !!p.preOrder, preOrderDays: p.preOrderDays,
+    specs: { ...(p.specs || {}) },
     variants: (p.variants || []).map(v => ({ id: v.id, name: v.name, option1: v.option1, option2: v.option2, sku: v.sku, imageUrl: v.imageUrl, extraPrice: v.extraPrice, stock: v.stock }))
   }
 }
 
 export function ProductFormScreen({ route, navigation }) {
   const id = route.params?.id
-  const [f, setF] = useState(id ? null : { name: '', description: '', price: '', originalPrice: '', stock: '', categoryId: null, imageUrls: [], freeShipping: false, variants: [] })
+  const [f, setF] = useState(id ? null : { name: '', description: '', price: '', originalPrice: '', stock: '', categoryId: null, imageUrls: [], freeShipping: false, variants: [], wholesaleTiers: [], preOrder: false, preOrderDays: 7, specs: {} })
   const [categories, setCategories] = useState([])
   const [busy, setBusy] = useState(false)
   const [aiBusy, setAiBusy] = useState(false)
+  const [seo, setSeo] = useState({ busy: false, data: null })
+  // "Thông số kỹ thuật": the category's fields; "AI điền" reads them from the name and description
+  const [specFields, setSpecFields] = useState([])
+  const [specNote, setSpecNote] = useState('')
+  useEffect(() => {
+    get('/products/spec-template', { categoryId: f?.categoryId || undefined }).then(setSpecFields).catch(() => setSpecFields([]))
+  }, [f?.categoryId])
+  const setSpec = (k, v) => setF(x => ({ ...x, specs: { ...(x.specs || {}), [k]: v } }))
+  async function fillSpecs() {
+    setSpecNote('Đang đọc...')
+    try {
+      const r = await post('/seller/ai/extract-specs', { name: f.name, description: f.description, categoryId: f.categoryId })
+      let added = 0
+      const next = { ...(f.specs || {}) }
+      for (const [k, v] of Object.entries(r.specs)) if (!next[k]) { next[k] = v; added++ }
+      setF(x => ({ ...x, specs: next }))
+      const how = r.source === 'model' ? 'bằng mô hình Shoppi tự huấn luyện' : r.source === 'ai' ? 'bằng AI' : 'từ tên và mô tả'
+      setSpecNote(added ? `Đã điền ${added} thông số ${how}, hãy kiểm tra lại.` : 'Không tìm thấy thêm thông số trong tên/mô tả.')
+    } catch (e) {
+      setSpecNote(errorText(e))
+    }
+  }
   const set = (k) => (v) => setF(x => ({ ...x, [k]: v }))
 
   useEffect(() => {
@@ -211,6 +236,17 @@ export function ProductFormScreen({ route, navigation }) {
     }
   }
 
+  async function loadSeo() {
+    if (!f.name.trim()) { Alert.alert('Nhập tên sản phẩm trước'); return }
+    setSeo(x => ({ ...x, busy: true }))
+    try {
+      setSeo({ busy: false, data: await post('/seller/ai/seo-keywords', { name: f.name, categoryId: f.categoryId, description: f.description }) })
+    } catch (e) {
+      setSeo(x => ({ ...x, busy: false }))
+      Alert.alert('Lỗi', errorText(e))
+    }
+  }
+
   async function aiDescription() {
     if (!f.name.trim()) { Alert.alert('Nhập tên sản phẩm trước'); return }
     setAiBusy(true)
@@ -224,10 +260,26 @@ export function ProductFormScreen({ route, navigation }) {
     }
   }
 
+  function setTier(i, k, v) {
+    setF(x => ({ ...x, wholesaleTiers: x.wholesaleTiers.map((t, j) => (j === i ? { ...t, [k]: v === '' ? '' : Number(v) } : t)) }))
+  }
+  function addTier() {
+    setF(x => {
+      const last = x.wholesaleTiers[x.wholesaleTiers.length - 1]
+      const base = Number(last?.price || x.price || 0)
+      return { ...x, wholesaleTiers: [...x.wholesaleTiers, { minQty: last?.minQty ? last.minQty + 5 : 5, price: base ? Math.round(base * 0.95 / 100) * 100 : '' }] }
+    })
+  }
+
   async function save() {
     setBusy(true)
     const { moderationReason, moderationStatus, ...rest } = f
-    const body = { ...rest, price: Number(f.price), originalPrice: f.originalPrice ? Number(f.originalPrice) : null, stock: Number(f.stock || 0) }
+    const body = {
+      ...rest, price: Number(f.price), originalPrice: f.originalPrice ? Number(f.originalPrice) : null, stock: Number(f.stock || 0),
+      wholesaleTiers: (f.wholesaleTiers || []).filter(t => t.minQty && t.price).map(t => ({ minQty: Number(t.minQty), price: Number(t.price) })),
+      preOrder: !!f.preOrder, preOrderDays: f.preOrder ? Number(f.preOrderDays) : null,
+      specs: Object.fromEntries(Object.entries(f.specs || {}).filter(([, v]) => v !== '' && v != null).map(([k, v]) => [k, String(v)]))
+    }
     try {
       if (id) await put(`/seller/products/${id}`, body)
       else await post('/seller/products', body)
@@ -284,6 +336,33 @@ export function ProductFormScreen({ route, navigation }) {
           <Text onPress={aiDescription} style={{ color: C.primary, marginBottom: 4 }}>{aiBusy ? 'AI đang viết...' : '✨ AI viết mô tả'}</Text>
         </Row>
         <Field value={f.description || ''} onChangeText={set('description')} multiline />
+        <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+          <Text style={styles.label}>Thông số kỹ thuật</Text>
+          <Text onPress={fillSpecs} style={{ color: C.primary }}>🤖 AI điền thông số</Text>
+        </Row>
+        {specNote ? <Text style={[styles.muted, { marginBottom: 4 }]}>{specNote}</Text> : null}
+        {specFields.map(sf => (
+          <Field key={sf.key} label={sf.label + (sf.unit ? ` (${sf.unit})` : '')} value={String(f.specs?.[sf.key] ?? '')}
+                 onChangeText={v => setSpec(sf.key, v)} keyboardType={sf.numeric ? 'decimal-pad' : 'default'} />
+        ))}
+        <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+          <Text style={styles.label}>Từ khóa SEO (từ lượt tìm kiếm thật)</Text>
+          <Text onPress={loadSeo} style={{ color: C.primary }}>{seo.busy ? 'Đang phân tích...' : seo.data ? 'Phân tích lại' : '🔎 Gợi ý'}</Text>
+        </Row>
+        {seo.data ? (
+          <View style={{ marginBottom: 10 }}>
+            <Row style={{ flexWrap: 'wrap', gap: 6 }}>
+              {seo.data.keywords.map(k => (
+                <Text key={k.keyword} style={{ borderWidth: 1, borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2, fontSize: 12,
+                  borderColor: k.inName ? C.green : k.group === 'related' ? C.border : C.primary, color: k.inName ? C.green : k.group === 'related' ? C.muted : C.text }}>
+                  {k.inName ? '✓ ' : ''}{k.keyword} · {k.searches != null ? `${k.searches} lượt` : 'AI'}
+                </Text>
+              ))}
+            </Row>
+            {!seo.data.keywords.length ? <Text style={styles.muted}>Chưa đủ dữ liệu tìm kiếm cho sản phẩm này.</Text> : null}
+            {seo.data.tips.map(t => <Text key={t} style={{ color: '#8a5a00', fontSize: 12, marginTop: 4 }}>• {t}</Text>)}
+          </View>
+        ) : null}
       </View>
       <View style={styles.card}>
         <PriceSuggestion name={f.name} categoryId={f.categoryId} onApply={set('price')} />
@@ -307,6 +386,28 @@ export function ProductFormScreen({ route, navigation }) {
           <Text>Miễn phí vận chuyển</Text>
           <Switch value={f.freeShipping} onValueChange={set('freeShipping')} trackColor={{ true: C.primary }} />
         </Row>
+        <Row style={{ justifyContent: 'space-between', marginTop: 10 }}>
+          <Text>Hàng đặt trước (Pre-order)</Text>
+          <Switch value={!!f.preOrder} onValueChange={set('preOrder')} trackColor={{ true: C.primary }} />
+        </Row>
+        {f.preOrder ? <Field label="Thời gian chuẩn bị hàng (7–30 ngày)" value={String(f.preOrderDays ?? '')} onChangeText={set('preOrderDays')} keyboardType="number-pad" /> : null}
+        <Text style={[styles.label, { marginTop: 12 }]}>Mua nhiều giảm giá (giá sỉ, tối đa 5 khoảng)</Text>
+        {(f.wholesaleTiers || []).map((t, i) => (
+          <Row key={i} style={{ marginBottom: 6, gap: 6 }}>
+            <Text>Từ</Text>
+            <TextInput value={String(t.minQty ?? '')} keyboardType="number-pad" placeholder="SL" style={[styles.input, { width: 60 }]}
+                       onChangeText={v => setTier(i, 'minQty', v)} />
+            <Text>sp, giá</Text>
+            <TextInput value={String(t.price ?? '')} keyboardType="number-pad" placeholder="₫" style={[styles.input, { flex: 1 }]}
+                       onChangeText={v => setTier(i, 'price', v)} />
+            <Pressable onPress={() => setF(x => ({ ...x, wholesaleTiers: x.wholesaleTiers.filter((_, j) => j !== i) }))}>
+              <Text style={{ color: C.danger }}>Xóa</Text>
+            </Pressable>
+          </Row>
+        ))}
+        {(f.wholesaleTiers || []).length < 5 ? (
+          <Pressable onPress={addTier}><Text style={{ color: C.primary, marginTop: 4 }}>+ Thêm khoảng giá</Text></Pressable>
+        ) : null}
       </View>
       {id && f.moderationStatus && ['REJECTED', 'REMOVED'].includes(f.moderationStatus) ? (
         <Button title="Gửi duyệt lại" kind="ghost" style={{ marginHorizontal: 12, marginBottom: 8 }}
@@ -318,3 +419,30 @@ export function ProductFormScreen({ route, navigation }) {
 }
 
 const photoBtn = { width: 80, height: 80, borderWidth: 1, borderStyle: 'dashed', borderColor: C.primary, alignItems: 'center', justifyContent: 'center' }
+
+// "Viết quảng cáo": 3 versions for a social post, a short title or a message to followers, from the product's real data
+const AD_CHANNELS = [{ key: 'SOCIAL', label: 'Mạng xã hội' }, { key: 'SHORT', label: 'Tiêu đề ngắn' }, { key: 'CHAT', label: 'Tin nhắn' }]
+
+export function AdCopyScreen({ route }) {
+  const [channel, setChannel] = useState('SOCIAL')
+  const { data, error, reload } = useLoad(() => post('/seller/ai/ad-copy', { productId: route.params.id, channel }), [channel])
+  return (
+    <View style={styles.page}>
+      <Tabs items={AD_CHANNELS} value={channel} onChange={setChannel} />
+      {!data ? (error ? <Empty error={error} onRetry={reload} /> : <Loading />) : (
+        <ScrollView contentContainerStyle={{ padding: 12 }}>
+          <Text style={[styles.muted, { marginBottom: 8 }]}>{route.params.name} · {data.source === 'ai' ? 'viết bằng AI' : 'mẫu theo dữ liệu sản phẩm'}</Text>
+          {data.variants.map((v, i) => (
+            <View key={i} style={styles.card}>
+              {v.title ? <Text style={{ fontWeight: '700', marginBottom: 4 }}>{v.title}</Text> : null}
+              {v.body ? <Text selectable style={{ lineHeight: 21 }}>{v.body}</Text> : null}
+              <Button small kind="ghost" title="Chia sẻ / sao chép" style={{ marginTop: 8, alignSelf: 'flex-start' }}
+                      onPress={() => Share.share({ message: [v.title, v.body].filter(Boolean).join('\n') })} />
+            </View>
+          ))}
+          <Button title="Viết lại" kind="ghost" onPress={reload} />
+        </ScrollView>
+      )}
+    </View>
+  )
+}

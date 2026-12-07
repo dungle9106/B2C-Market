@@ -87,6 +87,9 @@ export const churnStatus = () => http.get('/admin/churn/status')
 export const trainChurn = () => http.post('/admin/churn/train', null, { timeout: 600000 })
 export const churnBuyers = ({ level = '', sort = 'risk', limit = 100 } = {}) => http.get('/admin/churn/buyers', { params: { level: level || undefined, sort, limit }, timeout: 120000 })
 export const sendWinback = (body) => http.post('/admin/churn/winback', body)
+// automatic personalised win-back with a holdout group (RetentionCampaignService)
+export const winbackCampaign = () => http.get('/admin/churn/campaign')
+export const runWinbackCampaign = () => http.post('/admin/churn/campaign/run', null, { timeout: 120000 })
 export const releaseReturnHold = (returnId) => http.post(`/admin/return-risk/${returnId}/release`)
 
 // ---- buyer / seller disputes ----
@@ -154,6 +157,9 @@ export const saveAiConfig = (body) => http.put('/admin/system/ai/config', body)
 export const testAi = () => http.post('/admin/system/ai/test')
 // semantic search index: { engine: 'pgvector' | ..., indexed, activeProducts, model, dimensions, available }
 export const aiEmbeddings = () => http.get('/admin/system/ai/embeddings')
+// Shoppi's own language models (questions / descriptions): scores, policy, mode auto | off
+export const nluStatus = () => http.get('/admin/system/nlu')
+export const setNluMode = (mode) => http.put('/admin/system/nlu', { mode })
 export const reindexEmbeddings = () => http.post('/admin/system/ai/embeddings/reindex')
 export const aiUsage = (from, to) => http.get('/admin/system/ai/usage', { params: { from, to } })
 export const aiCalls = ({ status = 'ALL', feature, page = 0, size = 20 } = {}) =>

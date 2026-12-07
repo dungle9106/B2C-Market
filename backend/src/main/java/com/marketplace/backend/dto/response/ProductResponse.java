@@ -33,6 +33,11 @@ public class ProductResponse {
     private Integer soldCount;
     private String thumbnailUrl;
     private boolean freeShipping;
+    private boolean preOrder;          // "Hàng đặt trước": shipped after preOrderDays
+    private Integer preOrderDays;
+    private List<com.marketplace.backend.entity.WholesaleTier> wholesaleTiers;   // detail: "Mua nhiều giảm giá"
+    private Map<String, String> specs;                 // detail: "Thông số kỹ thuật" key -> value (seller form)
+    private List<Map<String, String>> specList;        // detail: [{key, label, value}] in display order
     private Double ratingAvg;
     private Integer ratingCount;
     private Long shopId;
@@ -122,6 +127,8 @@ public class ProductResponse {
         r.setSoldCount(p.getSoldCount());
         r.setThumbnailUrl(p.getThumbnailUrl());
         r.setFreeShipping(p.isFreeShipping());
+        r.setPreOrder(p.isPreOrder());
+        r.setPreOrderDays(p.isPreOrder() ? p.getPreOrderDays() : null);
         r.setRatingAvg(p.getRatingAvg());
         r.setRatingCount(p.getRatingCount());
         r.setActive(p.isActive());
@@ -146,7 +153,11 @@ public class ProductResponse {
         r.setImageUrls(List.copyOf(p.getImageUrls()));
         r.setVideoUrl(p.getVideoUrl());
         r.setReturnDays(p.getReturnDays());
+        r.setWholesaleTiers(p.getWholesaleTiers().stream()
+                .map(t -> new com.marketplace.backend.entity.WholesaleTier(t.getMinQty(), t.getPrice())).toList());
         r.setVariants(p.getVariants().stream().map(v -> VariantResponse.from(p, v)).collect(Collectors.toList()));
+        r.setSpecs(p.getSpecs() == null ? Map.of() : new java.util.LinkedHashMap<>(p.getSpecs()));
+        r.setSpecList(com.marketplace.backend.service.spec.SpecCatalog.display(p.getSpecs()));
         r.setTier1Name(p.getTier1Name());
         r.setTier2Name(p.getTier2Name());
         r.setShopLogoUrl(p.getShop() != null ? p.getShop().getLogoUrl() : null);

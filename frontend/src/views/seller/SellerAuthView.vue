@@ -167,6 +167,7 @@
         </div>
       </div>
     </main>
+    <SliderCaptcha ref="captcha" />
   </div>
 </template>
 
@@ -176,6 +177,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
 import { becomeSeller } from '../../api/shop'
 import AuthHeader from '../../components/auth/AuthHeader.vue'
+import SliderCaptcha from '../../components/auth/SliderCaptcha.vue'
 import PasswordInput from '../../components/auth/PasswordInput.vue'
 import SocialLoginButtons from '../../components/auth/SocialLoginButtons.vue'
 import TwoFactorStep from '../../components/auth/TwoFactorStep.vue'
@@ -185,6 +187,7 @@ import { PROVINCES } from '../../utils/provinces'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const captcha = ref(null)   // slider puzzle shown before an account is created
 const challenge = ref(null)   // two-step verification in progress
 
 const isLogin = computed(() => route.meta.mode === 'login')
@@ -257,9 +260,11 @@ async function onLogin() {
 async function onCreateAccount() {
   error.value = validateRegister(account.value)
   if (error.value) return
+  let captchaToken
+  try { captchaToken = await captcha.value.ask() } catch { return }   // closed: stay on the form
   await run(async () => {
     const { confirmPassword, ...payload } = account.value
-    await auth.register(payload) // logs in as BUYER -> step becomes 2
+    await auth.register({ ...payload, captchaToken }) // logs in as BUYER -> step becomes 2
   })
 }
 

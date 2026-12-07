@@ -1,5 +1,7 @@
 package com.marketplace.backend.service;
 
+import com.marketplace.backend.entity.Order;
+import com.marketplace.backend.entity.OrderStatus;
 import com.marketplace.backend.entity.Product;
 import com.marketplace.backend.entity.ProductVariant;
 import com.marketplace.backend.entity.Shop;
@@ -32,30 +34,48 @@ public class ReplySuggestService {
 
     /** { answer, source: "ai" | "rule" } */
     public Map<String, String> suggest(String question, Product product, Shop shop, String customerName) {
+        return suggest(question, product, shop, customerName, null, List.of());
+    }
+
+    /** A chat: also the buyer's order with this shop and the last messages of the thread (oldest first). */
+    public Map<String, String> suggest(String question, Product product, Shop shop, String customerName, Order order, List<String> history) {
         List<String> facts = facts(product, shop);
+        if (order != null) facts.add(orderFact(order));
         if (aiService.isConfigured()) {
             String system = "Bạn là nhân viên chăm sóc khách hàng của shop \"" + shop.getName() + "\" trên sàn thương mại điện tử. "
                     + "Trả lời câu hỏi của khách bằng tiếng Việt, lịch sự, ngắn gọn (tối đa 60 từ), xưng \"shop\" và gọi khách là \"bạn\". "
                     + "Chỉ dùng các thông tin được cung cấp, không bịa thêm. Nếu thiếu thông tin, mời khách nhắn tin để shop kiểm tra. "
                     + "Chỉ trả về câu trả lời.";
-            String user = "Thông tin:\n- " + String.join("\n- ", facts) + "\n\nCâu hỏi của khách: " + question;
+            String user = "Thông tin:\n- " + String.join("\n- ", facts)
+                    + (history == null || history.size() <= 1 ? "" : "\n\nĐoạn chat gần đây:\n" + String.join("\n", history))
+                    + "\n\nCâu hỏi của khách: " + question;
             String answer = aiService.complete(system, user);
             // the provider answers with an apology text when the call fails: fall back to the rules then
             if (answer != null && !answer.isBlank() && !answer.startsWith("[AI") && !answer.startsWith("Xin lỗi, trợ lý AI")) {
                 return Map.of("answer", answer.trim(), "source", "ai");
             }
         }
-        return Map.of("answer", rules(question, product, shop, customerName), "source", "rule");
+        return Map.of("answer", rules(question, product, shop, customerName, order), "source", "rule");
     }
 
     // ==================== rule-based draft ====================
 
     String rules(String question, Product product, Shop shop, String customerName) {
+        return rules(question, product, shop, customerName, null);
+    }
+
+    String rules(String question, Product product, Shop shop, String customerName, Order order) {
         // accent-free words separated by single spaces, so keys match whole words ("khong" must not match "hong")
         String q = " " + TextNormalizer.normalize(question == null ? "" : question).replaceAll("[^a-z0-9]+", " ").trim() + " ";
         List<String> parts = new ArrayList<>();
         String name = product != null ? product.getName() : "sản phẩm";
 
+        boolean aboutOrder = has(q, "don hang", "don cua", "don em", "don minh", "don toi", "ma don", "van don", "ma van don", "kiem tra don",
+                "dat roi", "da dat", "bao gio giao", "khi nao giao", "bao gio nhan", "khi nao nhan", "toi dau", "den dau", "o dau roi",
+                "chua nhan", "chua giao", "chua thay", "huy don", "huy giup", "giao chua", "gui chua", "gui hang chua", "dong goi chua");
+        if (aboutOrder) {
+            parts.add(order == null ? "Bạn gửi giúp shop mã đơn hàng để shop kiểm tra ngay nhé" : orderAnswer(order, q));
+        }
         if (has(q, "con hang", "het hang", "con khong", "con ko", "con k", "con size", "con mau", "co san", "con nhieu")) {
             if (product == null) parts.add("Bạn gửi giúp shop sản phẩm bạn quan tâm để shop kiểm tra tồn kho nhé");
             else if (product.getStock() == null || product.getStock() <= 0) parts.add(name + " hiện đang tạm hết hàng, shop sẽ sớm nhập thêm ạ");
@@ -70,16 +90,20 @@ public class ReplySuggestService {
             parts.add((options.isEmpty() ? "Bạn" : "Sản phẩm có các phân loại: " + options + ". Bạn")
                     + " cho shop xin chiều cao, cân nặng hoặc nhu cầu sử dụng để shop tư vấn chính xác nhé");
         }
-        if (has(q, "gia", "giam", "sale", "voucher", "ma giam", "khuyen mai", "mua nhieu", "re hon", "bot", "bao nhieu tien")) {
+        if (has(q, "gia", "giam", "sale", "voucher", "ma giam", "khuyen mai", "mua nhieu", "re hon", "bot", "bao nhieu tien", "gia si", "si")) {
             if (product != null) parts.add("Giá hiện tại của " + name + " là " + vnd(product.getEffectivePrice()));
+            if (product != null && !product.getWholesaleTiers().isEmpty() && !product.isFlashSaleActive()) parts.add("Mua nhiều giá tốt hơn: "
+                    + product.getWholesaleTiers().stream().map(t -> "từ " + t.getMinQty() + " sản phẩm " + vnd(t.getPrice())).collect(Collectors.joining(", ")));
             String vouchers = vouchers(shop);
             parts.add(vouchers.isEmpty() ? "Bạn theo dõi shop để nhận mã giảm giá trong các chương trình sắp tới nhé"
                     : "Shop đang có mã giảm giá " + vouchers + ", bạn lưu mã và áp dụng khi thanh toán nhé");
         }
-        if (has(q, "giao", "ship", "van chuyen", "bao lau", "may ngay", "nhan hang", "freeship", "phi van chuyen", "phi ship")) {
+        if (!aboutOrder && has(q, "giao", "ship", "van chuyen", "bao lau", "may ngay", "nhan hang", "freeship", "phi van chuyen", "phi ship")) {
             String s = "Shop chuẩn bị hàng trong " + (shop.getHandlingDays() == null ? 1 : shop.getHandlingDays()) + " ngày"
                     + (shop.getProvince() != null ? " và gửi từ " + shop.getProvince() : "")
                     + ", thời gian giao tùy khu vực của bạn (hiển thị ở bước thanh toán)";
+            if (product != null && product.isPreOrder()) s = "Đây là hàng đặt trước, shop cần " + product.getPreOrderDays()
+                    + " ngày chuẩn bị" + (shop.getProvince() != null ? " rồi gửi từ " + shop.getProvince() : "") + ", thời gian giao tùy khu vực của bạn";
             if (product != null && product.isFreeShipping()) s += ". Sản phẩm được miễn phí vận chuyển";
             else if (shop.getFreeShipMinOrder() != null) s += ". Đơn từ " + vnd(shop.getFreeShipMinOrder()) + " được miễn phí vận chuyển";
             parts.add(s);
@@ -119,11 +143,66 @@ public class ReplySuggestService {
             f.add("Đổi trả: " + (p.getReturnDays() == null || p.getReturnDays() == 0 ? "không áp dụng" : p.getReturnDays() + " ngày"));
             if (p.isFreeShipping()) f.add("Miễn phí vận chuyển");
         }
+        if (p != null && !p.getWholesaleTiers().isEmpty()) f.add("Giá sỉ: " + p.getWholesaleTiers().stream()
+                .map(t -> "từ " + t.getMinQty() + " sp giá " + vnd(t.getPrice())).collect(Collectors.joining(", ")));
+        if (p != null && p.isPreOrder()) f.add("Hàng đặt trước: shop cần " + p.getPreOrderDays() + " ngày chuẩn bị");
         f.add("Shop chuẩn bị hàng trong " + shop.getHandlingDays() + " ngày, gửi từ " + shop.getProvince());
         if (shop.getReturnConditions() != null) f.add("Điều kiện đổi trả: " + shop.getReturnConditions());
         String v = vouchers(shop);
         if (!v.isEmpty()) f.add("Mã giảm giá đang chạy: " + v);
         return f;
+    }
+
+    private static final java.time.format.DateTimeFormatter DAY = java.time.format.DateTimeFormatter.ofPattern("dd/MM");
+
+    static String statusText(OrderStatus s) {
+        return switch (s) {
+            case AWAITING_PAYMENT -> "đang chờ thanh toán";
+            case PENDING -> "đang chờ shop xác nhận";
+            case CONFIRMED -> "đã được xác nhận, shop đang chuẩn bị hàng";
+            case SHIPPING -> "đang được giao";
+            case DELIVERED -> "đã giao thành công";
+            case CANCELLED -> "đã bị hủy";
+            default -> "đang ở trạng thái " + s.name();
+        };
+    }
+
+    private static String eta(Order o) {
+        if (o.getEstimatedDeliveryFrom() == null) return "";
+        return o.getEstimatedDeliveryTo() == null || o.getEstimatedDeliveryTo().equals(o.getEstimatedDeliveryFrom())
+                ? o.getEstimatedDeliveryFrom().format(DAY)
+                : o.getEstimatedDeliveryFrom().format(DAY) + " - " + o.getEstimatedDeliveryTo().format(DAY);
+    }
+
+    static String orderFact(Order o) {
+        String f = "Đơn gần nhất của khách: " + o.getCode() + ", " + statusText(o.getStatus());
+        if (o.getTrackingNumber() != null) f += ", mã vận đơn " + o.getTrackingNumber() + (o.getCarrier() != null ? " (" + o.getCarrier() + ")" : "");
+        if (!eta(o).isEmpty() && o.getStatus() != OrderStatus.DELIVERED && o.getStatus() != OrderStatus.CANCELLED) f += ", dự kiến giao " + eta(o);
+        if (o.getDeliveredAt() != null) f += ", giao ngày " + o.getDeliveredAt().format(DAY);
+        return f;
+    }
+
+    static String orderAnswer(Order o, String q) {
+        StringBuilder sb = new StringBuilder("Đơn " + o.getCode() + " của bạn " + statusText(o.getStatus()));
+        switch (o.getStatus()) {
+            case SHIPPING -> {
+                if (o.getTrackingNumber() != null) sb.append(", mã vận đơn ").append(o.getTrackingNumber())
+                        .append(o.getCarrier() != null ? " (" + o.getCarrier() + ")" : "");
+                if (!eta(o).isEmpty()) sb.append(", dự kiến giao ").append(eta(o));
+                sb.append(". Bạn xem hành trình chi tiết trong mục Đơn mua nhé");
+            }
+            case PENDING, CONFIRMED -> {
+                if (!eta(o).isEmpty()) sb.append(", dự kiến giao ").append(eta(o));
+                if (has(q, "huy don", "huy giup")) sb.append(". Bạn có thể bấm Hủy đơn trong mục Đơn mua khi đơn chưa được giao cho đơn vị vận chuyển");
+                else sb.append(". Shop sẽ gửi hàng sớm nhất cho bạn");
+            }
+            case DELIVERED -> sb.append(o.getDeliveredAt() != null ? " ngày " + o.getDeliveredAt().format(DAY) : "")
+                    .append(". Nếu chưa nhận được hàng hoặc có vấn đề, bạn báo shop để shop kiểm tra với đơn vị vận chuyển nhé");
+            case CANCELLED -> sb.append(o.getCancelReason() != null ? " (" + o.getCancelReason() + ")" : "")
+                    .append(". Bạn có thể đặt lại, shop luôn sẵn sàng hỗ trợ");
+            default -> { }
+        }
+        return sb.toString();
     }
 
     private String vouchers(Shop shop) {

@@ -30,6 +30,8 @@
             <textarea v-model="form.content" rows="4" maxlength="1000" placeholder="Chi tiết chương trình..."></textarea>
             <label>Liên kết khi bấm vào (không bắt buộc)</label>
             <input v-model.trim="form.link" maxlength="300" placeholder="VD: /search?q=ao thun" />
+            <label class="email-opt"><input v-model="form.sendEmail" type="checkbox" /> Gửi kèm email
+              <span class="faint">(qua SMTP nếu đã cấu hình; nếu chưa, email nằm trong Hộp thư Shoppi của từng người)</span></label>
 
             <div class="preview">
               <span class="pv-label">Xem trước</span>
@@ -43,7 +45,7 @@
             </div>
 
             <p v-if="error" class="error">{{ error }}</p>
-            <p v-if="done" class="done">Đã gửi tới {{ done }} người dùng.</p>
+            <p v-if="done" class="done">Đã gửi tới {{ done }} người dùng<template v-if="doneEmails != null">, kèm {{ doneEmails }} email</template>.</p>
             <button class="btn" type="submit" :disabled="busy || !form.title.trim()">{{ busy ? 'Đang gửi...' : 'Gửi thông báo' }}</button>
           </form>
         </section>
@@ -55,7 +57,7 @@
             <li v-for="b in history" :key="b.id">
               <div class="h-title">{{ b.type === 'PROMOTION' ? '🎁' : '🔔' }} {{ b.title }}</div>
               <div v-if="b.content" class="h-content">{{ b.content }}</div>
-              <div class="h-meta">{{ AUDIENCE[b.audience] }} · {{ b.recipients }} người nhận · {{ formatDateTime(b.createdAt) }}</div>
+              <div class="h-meta">{{ AUDIENCE[b.audience] }} · {{ b.recipients }} người nhận<template v-if="b.emails != null"> · ✉️ {{ b.emails }} email</template> · {{ formatDateTime(b.createdAt) }}</div>
             </li>
           </ul>
         </section>
@@ -72,7 +74,8 @@ import { extractError } from '../../utils/apiError'
 
 const AUDIENCE = { null: 'Tất cả người dùng', BUYER: 'Người mua', SELLER: 'Người bán' }
 
-const form = reactive({ type: 'PROMOTION', audience: null, title: '', content: '', link: '' })
+const form = reactive({ type: 'PROMOTION', audience: null, title: '', content: '', link: '', sendEmail: false })
+const doneEmails = ref(null)
 const history = ref([])
 const busy = ref(false)
 const error = ref('')
@@ -93,6 +96,7 @@ async function onSend() {
   try {
     const { data } = await sendBroadcast({ ...form, link: form.link || null })
     done.value = data.recipients
+    doneEmails.value = data.emails
     Object.assign(form, { title: '', content: '', link: '' })
     loadHistory()
   } catch (e) {
@@ -121,6 +125,8 @@ onMounted(loadHistory)
 .pv-title { font-weight: 500; }
 .pv-content { font-size: 13px; color: var(--color-text-muted); margin-top: 2px; white-space: pre-line; }
 .error { color: #d33; font-size: 13px; }
+.email-opt { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; margin-top: 10px; font-weight: normal; }
+.email-opt .faint { font-size: 12px; color: var(--color-text-muted); }
 .done { color: var(--color-success); font-size: 13px; }
 .history { list-style: none; margin: 8px 0 0; padding: 0; }
 .history li { padding: 12px 0; border-bottom: 1px solid var(--color-border); }

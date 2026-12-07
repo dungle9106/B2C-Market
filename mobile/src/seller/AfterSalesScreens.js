@@ -193,7 +193,7 @@ export function StockForecastScreen() {
         renderItem={({ item: r }) => {
           const [label, color] = STOCK_STATUS[r.status]
           return (
-            <Pressable onPress={() => { setRestock(r); setQty(r.suggestQty ? String(r.suggestQty) : '') }} style={[styles.card, { marginBottom: 1 }]}>
+            <Pressable onPress={() => { setRestock(r); setQty(r.suggestQty ? String(r.suggestQty) : '') }} style={[styles.card, { marginBottom: 8 }]}>
               <Row style={{ gap: 10, alignItems: 'flex-start' }}>
                 <Img uri={r.thumbnailUrl} style={{ width: 48, height: 48 }} />
                 <View style={{ flex: 1 }}>

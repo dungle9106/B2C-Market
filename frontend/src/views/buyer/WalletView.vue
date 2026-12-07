@@ -4,6 +4,11 @@
     <div class="container page">
       <div v-if="!wallet" class="shopee-section empty">{{ error || 'Đang tải...' }}</div>
       <template v-else>
+        <div v-if="result" class="result" :class="result.success ? 'ok' : 'ko'">
+          <b>{{ result.success ? 'Nạp tiền thành công' : 'Nạp tiền không thành công' }}</b>
+          <span v-if="result.success"> · +{{ formatVnd(result.amount) }} qua VNPay<template v-if="result.bankCode"> ({{ result.bankCode }})</template>, mã GD {{ result.transactionNo || result.txnRef }}</span>
+          <span v-else> · {{ result.message }}</span>
+        </div>
         <section class="shopee-section balance">
           <span class="icon">💳</span>
           <div>
@@ -14,13 +19,14 @@
 
         <section class="shopee-section">
           <h2>Nạp tiền</h2>
-          <p class="sandbox">Môi trường thử nghiệm: tiền nạp là mô phỏng, không trừ tiền thật.</p>
+          <p v-if="wallet.vnpay" class="sandbox vnpay">Thanh toán qua cổng <b>VNPay</b>: bạn sẽ được chuyển sang trang VNPay (thẻ ATM nội địa, QR, thẻ quốc tế); số dư chỉ được cộng khi VNPay xác nhận.</p>
+          <p v-else class="sandbox">Môi trường thử nghiệm: tiền nạp là mô phỏng, không trừ tiền thật (quản trị viên chưa cấu hình VNPay).</p>
           <div class="presets">
             <button v-for="v in PRESETS" :key="v" type="button" class="preset" :class="{ active: amount === v }" @click="amount = v">{{ formatVnd(v) }}</button>
           </div>
           <form class="topup" @submit.prevent="onTopUp">
             <input v-model.number="amount" type="number" :min="wallet.minTopUp" :max="wallet.maxTopUp" step="1000" placeholder="Số tiền muốn nạp" />
-            <button type="submit" class="btn" :disabled="!amount || busy">{{ busy ? 'Đang nạp...' : 'Nạp tiền' }}</button>
+            <button type="submit" class="btn" :disabled="!amount || busy">{{ busy ? 'Đang xử lý...' : wallet.vnpay ? 'Nạp qua VNPay' : 'Nạp tiền' }}</button>
           </form>
           <p class="text-muted hint">Mỗi lần nạp từ {{ formatVnd(wallet.minTopUp) }} đến {{ formatVnd(wallet.maxTopUp) }}, số dư tối đa {{ formatVnd(wallet.maxBalance) }}.</p>
           <p v-if="error" class="error">{{ error }}</p>
@@ -46,10 +52,12 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppHeader from '../../components/AppHeader.vue'
 import AppFooter from '../../components/AppFooter.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
-import { myWallet, topUpWallet, walletHistory } from '../../api/coins'
+import { myWallet, topUpWallet, topUpWalletVnpay, walletHistory } from '../../api/coins'
+import { vnpayReturn } from '../../api/payments'
 import { extractError } from '../../utils/apiError'
 import { formatVnd, formatDateTime } from '../../utils/format'
 
@@ -60,6 +68,9 @@ const history = ref({ items: [], page: 0, totalPages: 0 })
 const amount = ref(100000)
 const busy = ref(false)
 const error = ref('')
+const result = ref(null)   // what VNPay answered, when coming back from it
+const route = useRoute()
+const router = useRouter()
 
 async function loadHistory(page = 0) {
   const { data } = await walletHistory(page)
@@ -70,6 +81,11 @@ async function onTopUp() {
   busy.value = true
   error.value = ''
   try {
+    if (wallet.value.vnpay) {
+      const { data } = await topUpWalletVnpay(amount.value)
+      window.location.href = data.url   // off to VNPay; it sends the buyer back to /account/wallet/vnpay-return
+      return
+    }
     const { data } = await topUpWallet(amount.value)
     wallet.value = data
     await loadHistory()
@@ -80,8 +96,22 @@ async function onTopUp() {
   }
 }
 
+// back from VNPay: the server checks the signature and credits the wallet (once) before the balance is read
+async function confirmReturn() {
+  if (!route.query.vnp_TxnRef) return
+  try {
+    const { data } = await vnpayReturn(route.query)
+    result.value = data
+  } catch (e) {
+    result.value = { success: false, message: extractError(e) }
+  }
+  // a reload must not send the query again; replaceState keeps this page (and the result) instead of re-mounting it
+  window.history.replaceState(window.history.state, '', router.resolve({ name: 'my-wallet' }).href)
+}
+
 onMounted(async () => {
   try {
+    await confirmReturn()
     const { data } = await myWallet()
     wallet.value = data
     await loadHistory()
@@ -110,4 +140,8 @@ h2 { font-size: 16px; font-weight: 500; margin: 0 0 12px; }
 .plus { color: var(--color-success); }
 .minus { color: var(--color-primary); }
 .error { color: #d33; font-size: 14px; }
+.vnpay { background: #eaf3ff; color: #0b4a8b; }
+.result { padding: 12px 16px; border-radius: 3px; margin-bottom: 12px; font-size: 14px; }
+.result.ok { background: #e8f7ee; color: #1e7b45; }
+.result.ko { background: #fdecec; color: #b42318; }
 </style>

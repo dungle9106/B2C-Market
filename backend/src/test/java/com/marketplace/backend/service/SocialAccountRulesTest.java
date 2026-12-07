@@ -21,7 +21,7 @@ class SocialAccountRulesTest {
     private final UserRepository users = mock(UserRepository.class);
     private final OAuthAccountRepository links = mock(OAuthAccountRepository.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
-    private final AuthService auth = new AuthService(users, null, null, null, null, null, null, null, null, null, events, links);
+    private final AuthService auth = new AuthService(users, null, null, null, null, null, null, null, null, null, events, links, null, null);
 
     private static OAuthAccount link(long userId, AuthProvider p, String subject) {
         return OAuthAccount.builder().userId(userId).provider(p).subject(subject).build();

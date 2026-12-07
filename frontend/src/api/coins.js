@@ -8,6 +8,9 @@ export const coinHistory = (page = 0, size = 20) => http.get('/buyer/coins/histo
 // "Vi ShoppiPay" and "Hang thanh vien" (backend ShoppiPayController)
 export const myWallet = () => http.get('/buyer/wallet')
 export const topUpWallet = (amount) => http.post('/buyer/wallet/top-up', { amount })
+// real top-up through VNPay (when the admin configured it): { url, txnRef, amount, expiresAt }
+export const topUpWalletVnpay = (amount) => http.post('/buyer/wallet/top-up/vnpay', { amount })
+export const getTopUp = (txnRef) => http.get(`/buyer/wallet/top-ups/${txnRef}`)
 export const walletHistory = (page = 0, size = 20) => http.get('/buyer/wallet/history', { params: { page, size } })
 export const myMembership = () => http.get('/buyer/membership')
 

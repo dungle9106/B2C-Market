@@ -91,6 +91,16 @@ final class EmailTemplates {
         };
     }
 
+    /** An announcement from the admin to many users (the same text for everyone). link: absolute URL or null. */
+    static Mail announcement(String title, String content, String link) {
+        StringBuilder body = new StringBuilder(p("Chào bạn,"));
+        if (content != null) for (String para : content.split("\\r?\\n")) {
+            if (!para.isBlank()) body.append(p(esc(para.trim())));
+        }
+        return new Mail("[Shoppi] " + title, page(title, body.toString(), link == null ? null : "Xem chi tiết", link)
+                + note("Bạn nhận email này vì là thành viên Shoppi."));
+    }
+
     // ==================== layout ====================
 
     private static String page(String title, String body, String button, String link) {

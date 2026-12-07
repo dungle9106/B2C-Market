@@ -4,7 +4,6 @@ import com.marketplace.backend.entity.ErrorEvent;
 import com.marketplace.backend.repository.ErrorEventRepository;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringBootVersion;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -28,8 +27,7 @@ public class SystemHealthService {
     private final ErrorEventRepository errorRepository;
     private final AiOpsService aiOps;
 
-    @Value("${app.upload.dir:uploads}")
-    private String uploadDir;
+    private final UploadService uploadService;
 
     public Map<String, Object> health() {
         List<Map<String, Object>> checks = new ArrayList<>();
@@ -72,7 +70,7 @@ public class SystemHealthService {
         }
 
         // ---- disk (uploaded files) ----
-        File dir = new File(uploadDir).getAbsoluteFile();
+        File dir = uploadService.root().toFile();
         File probe = dir.exists() ? dir : dir.getParentFile() != null ? dir.getParentFile() : new File(".");
         long free = probe.getUsableSpace(), total = probe.getTotalSpace();
         double freePct = total == 0 ? 100 : Math.round(free * 1000.0 / total) / 10.0;

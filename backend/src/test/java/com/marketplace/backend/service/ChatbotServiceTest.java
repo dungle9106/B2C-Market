@@ -32,7 +32,8 @@ class ChatbotServiceTest {
     private final AIService ai = mock(AIService.class);
     private final ShoppingAgent agent = mock(ShoppingAgent.class);
     private final ChatbotService bot = new ChatbotService(products, mock(OrderRepository.class), history, mock(UserRepository.class),
-            ai, mock(PlatformTransactionManager.class), mock(SemanticSearchService.class), agent);
+            ai, mock(PlatformTransactionManager.class), mock(SemanticSearchService.class), agent, new ChatAnswerCache(),
+            mock(com.marketplace.backend.service.spec.NluModelClient.class));
     private final List<Product> catalogue = new ArrayList<>();
 
     ChatbotServiceTest() {
@@ -48,8 +49,9 @@ class ChatbotServiceTest {
         }
         when(products.activeSearchTexts()).thenReturn(catalogue.stream().map(Product::getSearchText).toList());
         when(products.findForChatbot(anyString(), any())).thenAnswer(inv -> {
+            // the query: CONCAT(' ', searchText, ' ') LIKE '% word %' (whole words)
             String w = ((String) inv.getArgument(0)).replace("%", "");
-            return catalogue.stream().filter(p -> p.getSearchText().contains(w)).toList();
+            return catalogue.stream().filter(p -> (" " + p.getSearchText() + " ").contains(w)).toList();
         });
     }
 

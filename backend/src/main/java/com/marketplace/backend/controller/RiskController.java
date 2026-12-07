@@ -17,6 +17,7 @@ public class RiskController {
 
     private final FraudService fraudService;
     private final ChurnService churnService;
+    private final com.marketplace.backend.service.risk.RetentionCampaignService campaignService;
 
     // ==================== fraud ====================
 
@@ -68,6 +69,17 @@ public class RiskController {
         return churnService.sendWinback(req.userIds(), req.percent() == null ? 15 : req.percent(),
                 req.maxDiscount() == null ? 50000 : req.maxDiscount(), req.minOrder() == null ? 0 : req.minOrder(),
                 req.days() == null ? 14 : req.days());
+    }
+
+    // automatic personalised win-back with a holdout group: status + measured uplift, and "Chạy ngay"
+    @GetMapping("/api/admin/churn/campaign")
+    public Map<String, Object> campaign() {
+        return campaignService.status();
+    }
+
+    @PostMapping("/api/admin/churn/campaign/run")
+    public Map<String, Object> runCampaign() {
+        return campaignService.run(com.marketplace.backend.security.CurrentUser.id());
     }
 
     private static ResponseEntity<Map<String, Object>> training(Supplier<Map<String, Object>> train) {

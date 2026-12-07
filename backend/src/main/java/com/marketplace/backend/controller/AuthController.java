@@ -26,11 +26,31 @@ public class AuthController {
     private final AccountSecurityService security;
     private final com.marketplace.backend.service.EmailAccountService emailAccount;
     private final com.marketplace.backend.security.SocialLoginSettings socialLogin;
+    private final com.marketplace.backend.service.CaptchaService captcha;
 
     // { providers: [{ id, name }], startBase } - the social sign-in buttons to show
     @GetMapping("/api/auth/oauth2/providers")
     public ResponseEntity<Map<String, Object>> socialProviders() {
         return ResponseEntity.ok(socialLogin.publicInfo());
+    }
+
+    // slider puzzle before sign-up: { enabled, id, image, piece, pieceY, width, height, pieceSize }
+    @GetMapping("/api/auth/captcha")
+    public ResponseEntity<Map<String, Object>> captcha() {
+        if (!captcha.enabled()) return ResponseEntity.ok(Map.of("enabled", false));
+        Map<String, Object> c = new java.util.LinkedHashMap<>(captcha.create(com.marketplace.backend.security.RequestInfo.current().ip()));
+        c.put("enabled", true);
+        return ResponseEntity.ok(c);
+    }
+
+    // { id, x, durationMs, trail: [x...] } -> { ok, token? | message }
+    @PostMapping("/api/auth/captcha/verify")
+    public ResponseEntity<Map<String, Object>> verifyCaptcha(@RequestBody Map<String, Object> body) {
+        Object x = body.get("x"), d = body.get("durationMs"), t = body.get("trail");
+        @SuppressWarnings("unchecked")
+        java.util.List<Number> trail = t instanceof java.util.List<?> l ? (java.util.List<Number>) l : null;
+        return ResponseEntity.ok(captcha.verify((String) body.get("id"), x instanceof Number n ? n.doubleValue() : null,
+                d instanceof Number n ? n.longValue() : null, trail));
     }
 
     @PostMapping("/api/auth/register")
@@ -84,9 +104,11 @@ public class AuthController {
         return ResponseEntity.ok(emailAccount.verify(body.get("token")));
     }
 
-    // body: { email } - always 204, whether or not the e-mail has an account
+    // body: { email, captchaToken } - always 204, whether or not the e-mail has an account.
+    // The slider puzzle comes first: each request sends an e-mail, a bot must not flood someone's inbox
     @PostMapping("/api/auth/forgot-password")
     public ResponseEntity<Void> forgotPassword(@RequestBody Map<String, String> body) {
+        captcha.consume(body.get("captchaToken"));
         emailAccount.forgotPassword(body.get("email"));
         return ResponseEntity.noContent().build();
     }

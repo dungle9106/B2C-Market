@@ -4,8 +4,8 @@ import React, { useState } from 'react'
 import { Alert, FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { get, post, patch, errorText } from '../api'
 import { useAuth } from '../auth'
-import { formatDateTime, formatVnd, compact, ORDER_STATUS } from '../format'
-import { Badge, BottomBar, Button, C, Empty, Field, Img, Loading, Row, Select, styles, useLoad } from '../ui'
+import { formatDateTime, formatVnd, compact, compactVnd, ORDER_STATUS } from '../format'
+import { Badge, BottomBar, Button, C, Empty, Field, HeroHeader, IconTile, Img, Loading, MenuGroup, MenuItem, Row, Section, Select, Stat, styles, useLoad } from '../ui'
 import { TICKET_CATEGORIES, TICKET_STATUS_STAFF, TICKET_PRIORITY } from '../support'
 import DisputeThread from '../common/DisputeThread'
 import {
@@ -35,16 +35,12 @@ const Status = ({ value, labels }) => <Badge text={labels[value] || value} color
 const pad = (n) => String(n).padStart(2, '0')
 const day = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 
-function Kpi({ label, value, prev, money }) {
+function Kpi({ label, value, prev, money, tone }) {
   const change = prev ? Math.round(((value - prev) / prev) * 100) : null
   return (
-    <View style={{ width: '50%', padding: 4 }}>
-      <View style={{ backgroundColor: 'white', padding: 12, borderRadius: 4 }}>
-        <Text style={styles.muted}>{label}</Text>
-        <Text style={{ fontSize: 18, fontWeight: '700', marginTop: 4 }}>{money ? formatVnd(value) : Number(value || 0).toLocaleString('vi-VN')}</Text>
-        {change !== null ? <Text style={{ fontSize: 12, color: change >= 0 ? C.green : C.danger }}>{change >= 0 ? '▲' : '▼'} {Math.abs(change)}% so với kỳ trước</Text> : null}
-      </View>
-    </View>
+    <Stat label={label} tone={tone} style={{ flexBasis: '47%', flexGrow: 1 }}
+          value={money ? formatVnd(value) : Number(value || 0).toLocaleString('vi-VN')}
+          hint={change !== null ? `${change >= 0 ? '▲' : '▼'} ${Math.abs(change)}% so với kỳ trước` : undefined} />
   )
 }
 
@@ -78,54 +74,56 @@ export function AdminDashboardScreen({ navigation }) {
   ].filter(t => can(t[2]))
   return (
     <ScrollView style={styles.page} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-      <View style={{ backgroundColor: C.primary, padding: 16, paddingTop: 48 }}>
-        <Text style={{ color: 'white', fontSize: 20, fontWeight: '700' }}>Shoppi Admin</Text>
-        <Text style={{ color: 'white', opacity: 0.9 }}>Xin chào {me?.fullName}{me?.superAdmin ? ' · Quản trị viên cấp cao' : ''}</Text>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.h2}>Việc cần xử lý</Text>
-        {tasks.map(([label, n, , go]) => (
-          <Pressable key={label} onPress={go} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.border }}>
-            <Text>{label}</Text>
-            <Text style={{ color: n ? C.primary : C.faint, fontWeight: '600' }}>{n || 0} ›</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 4 }}>
-        <Kpi label="Tổng doanh thu (GMV)" value={s.totalRevenue} money />
-        <Kpi label="Tổng đơn hàng" value={s.totalOrders} />
-        <Kpi label="Người mua" value={s.buyers} />
-        <Kpi label="Người bán" value={s.sellers} />
-      </View>
+      <HeroHeader title="Shoppi Admin" avatar="🛡" subtitle={`Xin chào ${me?.fullName || ''}${me?.superAdmin ? ' · Quản trị viên cấp cao' : ''}`}>
+        <Row style={{ marginTop: 16, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 14, paddingVertical: 10 }}>
+          {[['GMV', compactVnd(s.totalRevenue)], ['Đơn hàng', compact(s.totalOrders)], ['Người mua', compact(s.buyers)], ['Người bán', compact(s.sellers)]].map(([label, value], i) => (
+            <View key={label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.25)' }}>
+              <Text style={{ color: 'white', fontWeight: '700', fontSize: 14 }} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+              <Text style={{ color: 'white', opacity: 0.85, fontSize: 11, marginTop: 2 }}>{label}</Text>
+            </View>
+          ))}
+        </Row>
+      </HeroHeader>
+      {tasks.length ? (
+        <Section title="Việc cần xử lý" icon="📋">
+          {tasks.map(([label, n, , go], i) => (
+            <Pressable key={label} onPress={go} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }}>
+              <Text style={{ flex: 1 }}>{label}</Text>
+              <Text style={{ minWidth: 26, textAlign: 'center', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 11, overflow: 'hidden', fontWeight: '700', fontSize: 12,
+                             backgroundColor: n ? C.primary : '#eef0f2', color: n ? 'white' : C.faint }}>{n || 0}</Text>
+              <Text style={{ color: C.faint, fontSize: 18, marginLeft: 6 }}>›</Text>
+            </Pressable>
+          ))}
+        </Section>
+      ) : null}
       {o ? (
         <>
-          <View style={styles.card}>
-            <Text style={styles.h2}>30 ngày qua</Text>
+          <Section title="30 ngày qua" icon="📈">
+            <Row style={{ flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+              <Kpi label="GMV" value={o.summary.gmv} prev={o.previous.gmv} money />
+              <Kpi label="Đơn hàng" value={o.summary.orders} prev={o.previous.orders} tone="blue" />
+              <Kpi label="Hoa hồng sàn" value={o.summary.commission} prev={o.previous.commission} money tone="green" />
+              <Kpi label="Người dùng mới" value={o.summary.newUsers} prev={o.previous.newUsers} tone="amber" />
+            </Row>
             <Bars series={o.series || []} />
             <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
               <Text style={[styles.muted, { fontSize: 11 }]}>{o.series?.[0]?.label}</Text>
               <Text style={[styles.muted, { fontSize: 11 }]}>{o.series?.[o.series.length - 1]?.label}</Text>
             </Row>
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 4 }}>
-            <Kpi label="GMV" value={o.summary.gmv} prev={o.previous.gmv} money />
-            <Kpi label="Đơn hàng" value={o.summary.orders} prev={o.previous.orders} />
-            <Kpi label="Hoa hồng sàn" value={o.summary.commission} prev={o.previous.commission} money />
-            <Kpi label="Người dùng mới" value={o.summary.newUsers} prev={o.previous.newUsers} />
-          </View>
+          </Section>
           {o.categories?.length ? (
-            <View style={styles.card}>
-              <Text style={styles.h2}>Ngành hàng bán chạy</Text>
+            <Section title="Ngành hàng bán chạy" icon="🏷">
               {o.categories.map(c => (
-                <View key={c.name} style={{ paddingVertical: 5 }}>
+                <View key={c.name} style={{ paddingVertical: 6 }}>
                   <Row style={{ justifyContent: 'space-between' }}><Text>{c.name}</Text><Text style={styles.muted}>{formatVnd(c.revenue)} · {c.share}%</Text></Row>
-                  <View style={{ height: 4, backgroundColor: C.bg, marginTop: 3 }}><View style={{ height: 4, width: `${Math.min(100, c.share)}%`, backgroundColor: C.primary }} /></View>
+                  <View style={{ height: 6, backgroundColor: C.bg, marginTop: 4, borderRadius: 3 }}><View style={{ height: 6, borderRadius: 3, width: `${Math.min(100, c.share)}%`, backgroundColor: C.primary }} /></View>
                 </View>
               ))}
-            </View>
+            </Section>
           ) : null}
         </>
       ) : null}
+      <View style={{ height: 16 }} />
     </ScrollView>
   )
 }
@@ -146,14 +144,14 @@ export function AdminModerationScreen({ navigation }) {
   ].filter(x => can(x[3]))
   return (
     <ScrollView style={styles.page} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-      {items.length ? items.map(([icon, label, n, , screen]) => (
-        <Pressable key={screen} onPress={() => navigation.navigate(screen)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', marginBottom: 1 }]}>
-          <Text style={{ fontSize: 22, width: 36 }}>{icon}</Text>
-          <Text style={{ flex: 1, fontSize: 15 }}>{label}</Text>
-          {n ? <Text style={{ backgroundColor: C.primary, color: 'white', borderRadius: 10, paddingHorizontal: 7, fontSize: 12, overflow: 'hidden', marginRight: 6 }}>{n}</Text> : null}
-          <Text style={{ color: C.faint }}>›</Text>
-        </Pressable>
-      )) : <Empty text="Tài khoản của bạn chưa được giao quyền kiểm duyệt." />}
+      <View style={{ height: 12 }} />
+      {items.length ? (
+        <MenuGroup>
+          {items.map(([icon, label, n, , screen]) => (
+            <MenuItem key={screen} icon={icon} label={label} hint={n ? `${n} chờ xử lý` : undefined} onPress={() => navigation.navigate(screen)} />
+          ))}
+        </MenuGroup>
+      ) : <Empty text="Tài khoản của bạn chưa được giao quyền kiểm duyệt." />}
     </ScrollView>
   )
 }
@@ -828,32 +826,32 @@ export function AdminTicketScreen({ route }) {
 export function AdminAccountScreen({ navigation }) {
   const { user, signOut } = useAuth()
   const { me, can } = useAdmin()
-  const rows = [
-    ['🔐', 'Bảo mật tài khoản', 'Security', true],
-    ['🔔', 'Thông báo', 'AdminNotifications', true],
-    ['⚖️', 'Khiếu nại trả hàng', 'AdminDisputes', can('ORDERS')],
-    ['💸', 'Hoàn tiền', 'AdminRefunds', can('FINANCE')],
-    ['🎧', 'Yêu cầu hỗ trợ', 'AdminTickets', can('SUPPORT')],
-    ['📄', 'Chính sách Shoppi', 'Policies', true]
-  ].filter(r => r[3])
+  const go = (screen) => () => navigation.navigate(screen)
+  const perms = me?.superAdmin ? 'Quản trị viên cấp cao: mọi quyền'
+    : `Quyền: ${(me?.allPermissions || []).filter(p => me?.permissions?.includes(p.key)).map(p => p.label).join(', ') || 'chưa có'}`
   return (
-    <ScrollView style={styles.page}>
-      <View style={{ backgroundColor: C.primary, padding: 16, paddingTop: 48 }}>
-        <Text style={{ color: 'white', fontSize: 18, fontWeight: '700' }}>{user?.fullName}</Text>
-        <Text style={{ color: 'white', opacity: 0.9 }}>{user?.email}</Text>
-        <Text style={{ color: 'white', opacity: 0.9, fontSize: 12, marginTop: 4 }}>
-          {me?.superAdmin ? 'Quản trị viên cấp cao: mọi quyền' : `Quyền: ${(me?.allPermissions || []).filter(p => me?.permissions?.includes(p.key)).map(p => p.label).join(', ') || 'chưa có'}`}
-        </Text>
-      </View>
-      {rows.map(([icon, label, screen]) => (
-        <Pressable key={screen} onPress={() => navigation.navigate(screen)} style={[styles.card, { flexDirection: 'row', alignItems: 'center', marginBottom: 1 }]}>
-          <Text style={{ fontSize: 20, width: 34 }}>{icon}</Text>
-          <Text style={{ flex: 1, fontSize: 15 }}>{label}</Text>
-          <Text style={{ color: C.faint }}>›</Text>
-        </Pressable>
-      ))}
-      <Text style={[styles.muted, { padding: 14 }]}>Cấu hình sàn, nhân viên, banner, chiến dịch, đối soát và báo cáo Excel dùng trên trang quản trị web.</Text>
-      <Button kind="ghost" title="Đăng xuất" style={{ margin: 14 }} onPress={() => confirm('Đăng xuất?', '', signOut, 'Đăng xuất')} />
+    <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
+      <HeroHeader title={user?.fullName} subtitle={`${user?.email || ''}\n${perms}`} avatar={(user?.fullName || 'A').charAt(0).toUpperCase()} />
+      {can('ORDERS') || can('FINANCE') || can('SUPPORT') ? (
+        <MenuGroup title="Xử lý">
+          {can('ORDERS') ? <MenuItem icon="⚖️" label="Khiếu nại trả hàng" onPress={go('AdminDisputes')} /> : null}
+          {can('FINANCE') ? <MenuItem icon="💸" label="Hoàn tiền" onPress={go('AdminRefunds')} /> : null}
+          {can('SUPPORT') ? <MenuItem icon="🎧" label="Yêu cầu hỗ trợ" onPress={go('AdminTickets')} /> : null}
+        </MenuGroup>
+      ) : null}
+      {can('SETTINGS') || can('BROADCAST') ? (
+        <MenuGroup title="Hệ thống">
+          {can('SETTINGS') ? <MenuItem icon="🤖" label="Trí tuệ nhân tạo" hint="Nhà cung cấp, NLU" onPress={go('AdminAi')} /> : null}
+          {can('BROADCAST') ? <MenuItem icon="📢" label="Gửi thông báo hàng loạt" hint="Kèm email" onPress={go('AdminBroadcast')} /> : null}
+        </MenuGroup>
+      ) : null}
+      <MenuGroup title="Tài khoản">
+        <MenuItem icon="🔐" label="Bảo mật tài khoản" onPress={go('Security')} />
+        <MenuItem icon="🔔" label="Thông báo" onPress={go('AdminNotifications')} />
+        <MenuItem icon="📄" label="Chính sách Shoppi" onPress={go('Policies')} />
+      </MenuGroup>
+      <Text style={[styles.muted, { paddingHorizontal: 16, fontSize: 12 }]}>Cấu hình sàn, nhân viên, banner, chiến dịch, đối soát và báo cáo Excel dùng trên trang quản trị web.</Text>
+      <Button kind="ghost" title="Đăng xuất" style={{ marginHorizontal: 12, marginTop: 14 }} onPress={() => confirm('Đăng xuất?', '', signOut, 'Đăng xuất')} />
     </ScrollView>
   )
 }

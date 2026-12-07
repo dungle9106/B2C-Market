@@ -14,7 +14,8 @@ export const useNotificationStore = defineStore('notifications', {
   state: () => ({
     total: 0,
     byType: {},
-    chat: 0
+    chat: 0,
+    mail: 0
   }),
 
   actions: {
@@ -24,6 +25,7 @@ export const useNotificationStore = defineStore('notifications', {
         this.total = data.total
         this.byType = data.byType
         this.chat = data.chat
+        this.mail = data.mail || 0
       } catch {
         // offline / logged out: keep the last numbers, the next poll retries
       }

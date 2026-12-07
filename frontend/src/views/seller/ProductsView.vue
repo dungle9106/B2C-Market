@@ -125,6 +125,7 @@
               <td class="actions">
                 <router-link :to="{ name: 'seller-product-edit', params: { id: p.id } }" class="action-link">Sửa</router-link>
                 <a v-if="!p.moderationStatus || p.moderationStatus === 'APPROVED'" href="#" class="action-link" @click.prevent="onToggle(p)">{{ p.active ? 'Ẩn' : 'Hiện' }}</a>
+                <a href="#" class="action-link" @click.prevent="adFor = p">Viết QC</a>
                 <a href="#" class="action-link" @click.prevent="onDuplicate(p)">Sao chép</a>
                 <a v-if="p.stock > 0" href="#" class="action-link" @click.prevent="soldOut(p)">Hết hàng</a>
                 <a href="#" class="action-link danger" @click.prevent="onDelete(p)">Xóa</a>
@@ -151,6 +152,7 @@
         </tbody>
       </table>
     </div>
+    <AdCopyModal v-if="adFor" :product="adFor" @close="adFor = null" />
   </section>
 </template>
 
@@ -166,6 +168,7 @@ const MODERATION = { PENDING: 'Chờ duyệt', REJECTED: 'Không được duyệ
 import { formatVnd } from '../../utils/format'
 import { extractError } from '../../utils/apiError'
 import { saveBlob } from '../../utils/download'
+import AdCopyModal from '../../components/seller/AdCopyModal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -177,6 +180,7 @@ const categoryFilter = ref(null)
 const sort = ref('newest')
 const selected = reactive(new Set())
 const expanded = reactive(new Set())
+const adFor = ref(null)          // product whose ads are being written ("Viết QC")
 const drafts = reactive({})       // variantId -> stock being edited
 const busy = ref(false)
 const exporting = ref(false)

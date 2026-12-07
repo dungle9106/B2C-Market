@@ -32,10 +32,19 @@ public class ProductController {
     private final ProductService productService;
     private final com.marketplace.backend.service.search.ImageSearchService imageSearch;
     private final ReviewService reviewService;
+    private final com.marketplace.backend.service.ReviewInsightService reviewInsights;
+    private final com.marketplace.backend.service.ProductCompareService compareService;
     private final QuestionService questionService;
     private final AdService adService;
     private final ComboService comboService;
     private final ProductEventService eventService;
+    private final com.marketplace.backend.service.spec.SpecService specService;
+
+    // the "Thông số kỹ thuật" fields of a category: [{ key, label, unit, numeric }]
+    @GetMapping("/spec-template")
+    public ResponseEntity<List<Map<String, Object>>> specTemplate(@RequestParam(required = false) Long categoryId) {
+        return ResponseEntity.ok(specService.template(categoryId));
+    }
     private final ProductModerationService moderationService;
     private final com.marketplace.backend.service.TrendingService trendingService;
 
@@ -157,6 +166,18 @@ public class ProductController {
                                                                 @RequestParam(defaultValue = "0") int page,
                                                                 @RequestParam(defaultValue = "6") int size) {
         return ResponseEntity.ok(reviewService.list(id, filter, page, size));
+    }
+
+    // "AI tóm tắt đánh giá": what buyers praise / complain about, and a short overview
+    @GetMapping("/{id}/reviews/highlights")
+    public ResponseEntity<java.util.Map<String, Object>> reviewHighlights(@PathVariable Long id) {
+        return ResponseEntity.ok(reviewInsights.highlights(id));
+    }
+
+    // "So sánh sản phẩm": ?ids=1,2,3 (2 to 4 products)
+    @GetMapping("/compare")
+    public ResponseEntity<java.util.Map<String, Object>> compare(@RequestParam java.util.List<Long> ids) {
+        return ResponseEntity.ok(compareService.compare(ids, true));
     }
 
     @GetMapping("/{id}/reviews/summary")

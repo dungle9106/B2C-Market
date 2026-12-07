@@ -18,10 +18,12 @@
       <div class="kpi"><span>Doanh thu có nguy cơ mất (ước tính)</span><b>{{ formatVnd(list.valueAtRisk ?? 0) }}</b></div>
     </div>
 
+    <RetentionCampaignCard @ran="refresh" />
+
     <div v-if="results.length" class="results">
       <div v-for="r in results" :key="r.type" class="result">
         <b>{{ ACTION[r.type] || r.type }}</b>
-        <span>Đã gửi {{ formatCount(r.sent) }} · {{ formatCount(r.returned) }} người quay lại mua trong 30 ngày
+        <span>{{ r.type === 'HOLDOUT' ? 'Theo dõi' : 'Đã gửi' }} {{ formatCount(r.sent) }} · {{ formatCount(r.returned) }} người quay lại mua trong 30 ngày
           (<b>{{ r.sent ? Math.round(100 * r.returned / r.sent) : 0 }}%</b>)</span>
       </div>
     </div>
@@ -100,6 +102,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { churnBuyers, churnStatus, sendWinback, trainChurn } from '../../api/admin'
 import RiskModelCard from '../../components/admin/RiskModelCard.vue'
+import RetentionCampaignCard from '../../components/admin/RetentionCampaignCard.vue'
 import { extractError } from '../../utils/apiError'
 import { formatCount, formatDateTime, formatVnd } from '../../utils/format'
 
@@ -108,7 +111,7 @@ const LABELS = {
   spendTotal: 'Tổng chi', avgGapDays: 'Nhịp mua', views30d: 'Lượt xem 30 ngày', carts30d: 'Thêm giỏ 30 ngày', likes30d: 'Lượt thích 30 ngày',
   logins30d: 'Đăng nhập 30 ngày', cancelRatio: 'Tỉ lệ hủy', returns: 'Trả hàng', badReviews: 'Đánh giá xấu', avgRating: 'Điểm đánh giá', tenureDays: 'Thâm niên'
 }
-const ACTION = { WINBACK_VOUCHER: 'Voucher giữ chân', CART_REMINDER: 'Nhắc giỏ hàng bị bỏ quên' }
+const ACTION = { WINBACK_VOUCHER: 'Voucher giữ chân (gửi tay)', AUTO_WINBACK: 'Voucher giữ chân tự động', HOLDOUT: 'Nhóm đối chứng (không gửi)', CART_REMINDER: 'Nhắc giỏ hàng bị bỏ quên' }
 
 const m = ref({})
 const list = ref({})

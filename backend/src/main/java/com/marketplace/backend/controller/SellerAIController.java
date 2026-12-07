@@ -28,6 +28,33 @@ public class SellerAIController {
     private final SalesAssistantService salesAssistant;
     private final PromoAdvisorService promoAdvisor;
     private final VisionCategoryService visionCategory;
+    private final com.marketplace.backend.service.SeoKeywordService seoKeywords;
+    private final com.marketplace.backend.service.spec.SpecService specService;
+    private final com.marketplace.backend.service.AdCopyService adCopy;
+
+    // body: { name, description, categoryId } -> { specs, fields, source, found }: "AI điền thông số"
+    @PostMapping("/extract-specs")
+    public ResponseEntity<Map<String, Object>> extractSpecs(@RequestBody Map<String, Object> body) {
+        Object cat = body.get("categoryId");
+        return ResponseEntity.ok(specService.suggest((String) body.get("name"), (String) body.get("description"),
+                cat instanceof Number n ? n.longValue() : null));
+    }
+
+    // body: { productId, channel: SOCIAL | SHORT | CHAT } -> { variants: [{ title, body }], source, facts }
+    @PostMapping("/ad-copy")
+    public ResponseEntity<Map<String, Object>> adCopy(@RequestBody Map<String, Object> body) {
+        Object id = body.get("productId");
+        if (!(id instanceof Number n)) throw new com.marketplace.backend.exception.ApiException("Chọn sản phẩm", org.springframework.http.HttpStatus.BAD_REQUEST);
+        return ResponseEntity.ok(adCopy.generate(n.longValue(), (String) body.get("channel")));
+    }
+
+    // "Từ khóa SEO" from real buyer searches: { name, categoryId?, description? } -> { keywords: [{ keyword, searches, inName, inDescription, source }], tips }
+    @PostMapping("/seo-keywords")
+    public ResponseEntity<Map<String, Object>> seoKeywords(@RequestBody Map<String, Object> body) {
+        Object cat = body.get("categoryId");
+        return ResponseEntity.ok(seoKeywords.suggest((String) body.get("name"),
+                cat == null || cat.toString().isBlank() ? null : Long.valueOf(cat.toString()), (String) body.get("description")));
+    }
 
     // computer vision: { imageUrl } -> { available, items: [{ categoryId, name, path, probability }] } (the seller picks)
     @PostMapping("/category-from-image")

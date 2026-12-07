@@ -19,6 +19,7 @@
             <select v-model="form.provider">
               <option value="openai">OpenAI (hoặc API tương thích)</option>
               <option value="claude">Anthropic Claude</option>
+              <option value="gemini">Google Gemini</option>
               <option value="huggingface">Mô hình tự train (Hugging Face)</option>
             </select>
           </label>
@@ -29,6 +30,10 @@
           <label v-if="form.provider === 'claude'">Model Claude
             <input v-model.trim="form.claudeModel" list="claude-models" />
             <datalist id="claude-models"><option v-for="m in cfg.models.filter(x => x.startsWith('claude'))" :key="m" :value="m" /></datalist>
+          </label>
+          <label v-if="form.provider === 'gemini'">Model Gemini
+            <input v-model.trim="form.geminiModel" list="gemini-models" />
+            <datalist id="gemini-models"><option v-for="m in cfg.models.filter(x => x.startsWith('gemini'))" :key="m" :value="m" /></datalist>
           </label>
         </div>
 
@@ -57,6 +62,19 @@
             <label>Endpoint<input v-model.trim="form.claudeUrl" /></label>
           </div>
           <p class="faint">Tìm kiếm ngữ nghĩa vẫn dùng embeddings của OpenAI: nhập thêm OpenAI key nếu muốn giữ tính năng này.</p>
+        </template>
+        <template v-if="form.provider === 'gemini'">
+          <div class="key-row">
+            <div><strong>Gemini API key</strong><div class="faint">{{ keyText(cfg.geminiKey) }}</div></div>
+            <template v-if="cfg.canEditKeys">
+              <input v-model.trim="form.geminiKey" type="password" autocomplete="new-password" placeholder="Dán key mới (AIza...) để thay" />
+              <button v-if="cfg.geminiKey.source === 'ADMIN'" type="button" class="link danger" @click="clearKey('clearGeminiKey')">Xóa key</button>
+            </template>
+          </div>
+          <div v-if="cfg.canEditKeys" class="grid">
+            <label>Endpoint<input v-model.trim="form.geminiUrl" /></label>
+          </div>
+          <p class="faint">Lấy key miễn phí tại Google AI Studio (aistudio.google.com → Get API key). Tìm kiếm ngữ nghĩa vẫn dùng embeddings của OpenAI.</p>
         </template>
         <template v-if="form.provider === 'huggingface'">
           <div class="grid">
@@ -100,6 +118,45 @@
         <p v-if="trainMsg" class="tw-mb-0 tw-mt-2 tw-text-sm" :class="trainOk ? 'tw-text-green-700' : 'tw-text-red-600'">{{ trainMsg }}</p>
       </section>
 
+      <!-- Shoppi's own language models (review-ai-service/app/nlu.py, trained by train_from_db.py nlu specs) -->
+      <section v-if="nlu" class="sc-card">
+        <div class="sc-card-head tw-items-center">
+          <h2 class="sc-card-title">Mô Hình Ngôn Ngữ Shoppi Tự Huấn Luyện</h2>
+          <label class="tw-ml-auto tw-flex tw-items-center tw-gap-2 tw-text-sm">Chế độ
+            <select :value="nlu.mode" :disabled="nluBusy || !nlu.configured" @change="changeNlu($event.target.value)">
+              <option value="auto">Bật (theo kết quả so với luật)</option>
+              <option value="off">Tắt (chỉ dùng luật)</option>
+            </select></label>
+        </div>
+        <p v-if="!nlu.configured" class="tw-m-0 tw-text-sm tw-text-neutral-500">Chưa bật dịch vụ AI (biến <code>REVIEW_AI_URL</code>): chatbot và "AI điền thông số" dùng luật.</p>
+        <p v-else-if="nlu.down" class="tw-m-0 tw-text-sm tw-text-red-600">Không kết nối được dịch vụ AI: đang dùng luật.</p>
+        <div v-else class="tw-grid tw-gap-3 tw-text-[13px] md:tw-grid-cols-2">
+          <div>
+            <b>Hiểu câu hỏi của người mua</b> (danh mục, RAM, bộ nhớ, pin, camera, màn hình, giá, nhu cầu)
+            <div v-if="!nlu.queries?.trained" class="tw-text-neutral-500">Chưa huấn luyện: <code>python train_from_db.py nlu</code></div>
+            <template v-else>
+              <div>Cách dùng: <b>{{ policyName(nlu.queries.policy) }}</b> · ngưỡng tin danh mục {{ nlu.queries.threshold }}</div>
+              <table class="nlu-table"><tr><th>Bộ test</th><th>Danh mục: từ khóa → kết hợp</th><th>Thông số/giá F1: luật → đang dùng</th></tr>
+                <tr v-for="(r, k) in nlu.queries.report" :key="k"><td>{{ setName(k) }} ({{ r.n }})</td>
+                  <td>{{ pctN(r.category.keyword) }} → <b>{{ pctN(r.category.combined) }}</b></td>
+                  <td>{{ r.slots.rules.f1.toFixed(3) }} → <b>{{ r.slots[nlu.queries.policy].f1.toFixed(3) }}</b></td></tr></table>
+            </template>
+          </div>
+          <div>
+            <b>Đọc thông số trong mô tả sản phẩm</b> (nút "AI điền thông số" của người bán)
+            <div v-if="!nlu.specs?.trained" class="tw-text-neutral-500">Chưa huấn luyện: <code>python train_from_db.py specs</code></div>
+            <template v-else>
+              <div>Cách dùng: <b>{{ policyName(nlu.specs.policy) }}</b></div>
+              <table class="nlu-table"><tr><th>Bộ test</th><th>F1: luật → đang dùng</th></tr>
+                <tr v-for="(r, k) in nlu.specs.report" :key="k"><td>{{ setName(k) }} ({{ r.n }})</td>
+                  <td>{{ r.scores.rules.f1.toFixed(3) }} → <b>{{ r.scores[nlu.specs.policy].f1.toFixed(3) }}</b></td></tr></table>
+            </template>
+          </div>
+        </div>
+        <p class="tw-mb-0 tw-mt-2 tw-text-xs tw-text-neutral-400">scikit-learn trên CPU, không tốn phí API. Cách kết hợp với luật được chọn trên tập kiểm định
+          chưa từng huấn luyện; mô hình không hơn luật thì không được dùng. Số đo trên sản phẩm mới, cách viết chưa học và câu viết tay.</p>
+      </section>
+
       <!-- "tim bang hinh anh": the product image index -->
       <section v-if="img" class="sc-card">
         <div class="sc-card-head tw-items-center">
@@ -116,7 +173,7 @@
           ảnh người mua tải lên được so với các vector đó và ưu tiên danh mục mà mô hình thị giác đoán được.
           Thử trên 256 ảnh sản phẩm: đúng sản phẩm ở vị trí đầu 79%, trong top 5 là 93% (so màu: 38% / 60%).
           Không có dịch vụ AI thì quay về so màu sắc và hình dáng. Chỉ mục tự cập nhật mỗi 2 phút khi ảnh đổi.
-          Khi bật AI (OpenAI hoặc Claude), ảnh người mua tải lên được AI nhận diện thành mô tả để tìm chính xác hơn; bước này chỉ chạy với người dùng đã đăng nhập.</p>
+          Khi bật AI (OpenAI, Claude hoặc Gemini), ảnh người mua tải lên được AI nhận diện thành mô tả để tìm chính xác hơn; bước này chỉ chạy với người dùng đã đăng nhập.</p>
       </section>
 
       <!-- semantic search index (embeddings, pgvector) - Tailwind utilities -->
@@ -252,7 +309,7 @@
 import { ref, computed, onMounted } from 'vue'
 import TrendChart from '../../components/analytics/TrendChart.vue'
 import PaginationBar from '../../components/PaginationBar.vue'
-import { aiConfig, saveAiConfig, testAi, aiUsage, aiCalls, aiEmbeddings, reindexEmbeddings, imageIndexStatus, reindexImageIndex } from '../../api/admin'
+import { aiConfig, saveAiConfig, testAi, aiUsage, aiCalls, aiEmbeddings, reindexEmbeddings, imageIndexStatus, reindexImageIndex, nluStatus, setNluMode } from '../../api/admin'
 import { reviewAiStatus, trainReviewAi } from '../../api/reviewHub'
 import { isoDate, daysAgo } from '../../composables/useAnalyticsRange'
 import { formatVnd, formatDateTime } from '../../utils/format'
@@ -273,7 +330,8 @@ const msg = ref('')
 const error = ref('')
 
 const activeModel = computed(() => (form.value.provider === 'huggingface' ? 'vistral-7b-shoppi'
-  : form.value.provider === 'claude' ? form.value.claudeModel : form.value.openaiModel))
+  : form.value.provider === 'claude' ? form.value.claudeModel
+    : form.value.provider === 'gemini' ? form.value.geminiModel : form.value.openaiModel))
 const num = (v) => Number(v || 0).toLocaleString('vi-VN')
 const fmtUsd = (v) => {
   const n = Number(v || 0)
@@ -288,6 +346,7 @@ function fill(c) {
   Object.entries(c.pricing).forEach(([m, p]) => { pricing[m] = { input: p.input, output: p.output } })
   form.value = { provider: c.provider, openaiModel: c.openaiModel, openaiUrl: c.openaiUrl, hfUrl: c.hfUrl || '', openaiKey: '', hfToken: '',
     claudeModel: c.claudeModel, claudeUrl: c.claudeUrl, claudeKey: '',
+    geminiModel: c.geminiModel, geminiUrl: c.geminiUrl, geminiKey: '',
     budgetUsd: c.budgetUsd ?? '', alertPercent: c.alertPercent, hardStop: c.hardStop, usdRate: c.usdRate, pricing }
 }
 
@@ -308,11 +367,13 @@ async function save(body, okText) {
 
 function saveConnection() {
   const f = form.value
-  const body = { provider: f.provider, openaiModel: f.openaiModel, claudeModel: f.claudeModel }
+  const body = { provider: f.provider, openaiModel: f.openaiModel, claudeModel: f.claudeModel, geminiModel: f.geminiModel }
   if (cfg.value.canEditKeys) {
     body.openaiUrl = f.openaiUrl
     body.claudeUrl = f.claudeUrl
     if (f.claudeKey) body.claudeKey = f.claudeKey
+    body.geminiUrl = f.geminiUrl
+    if (f.geminiKey) body.geminiKey = f.geminiKey
     body.hfUrl = f.hfUrl
     if (f.openaiKey) body.openaiKey = f.openaiKey
     if (f.hfToken) body.hfToken = f.hfToken
@@ -352,6 +413,7 @@ async function train() {
     trainOk.value = true
     trainMsg.value = `Đã huấn luyện trên ${data.samples} đánh giá` + (data.metrics?.issuesMicroF1 != null ? `, F1 = ${data.metrics.issuesMicroF1}` : '')
     loadRai()
+    loadNlu()
   } catch (e) {
     trainOk.value = false
     trainMsg.value = extractError(e)
@@ -384,6 +446,23 @@ async function reindex() {
   }
 }
 
+// Shoppi's own language models
+const nlu = ref(null)
+const nluBusy = ref(false)
+const POLICY = { rules: 'Chỉ luật (mô hình chưa hơn luật)', 'rules+model': 'Luật trước, mô hình bù chỗ luật bỏ sót',
+  'model+rules': 'Mô hình trước, luật bù', model: 'Mô hình' }
+const SETS = { test_seen: 'Sản phẩm mới', test_unseen: 'Cách viết chưa học', handwritten: 'Câu viết tay' }
+const policyName = (p) => POLICY[p] || p
+const setName = (k) => SETS[k] || k
+const pctN = (v) => (v * 100).toFixed(1) + '%'
+async function loadNlu() {
+  try { nlu.value = (await nluStatus()).data } catch { nlu.value = null }
+}
+async function changeNlu(mode) {
+  nluBusy.value = true
+  try { nlu.value = (await setNluMode(mode)).data } catch (e) { error.value = extractError(e) } finally { nluBusy.value = false }
+}
+
 onMounted(async () => {
   try {
     fill((await aiConfig()).data)
@@ -391,6 +470,7 @@ onMounted(async () => {
     loadEmb()
     loadImg()
     loadRai()
+    loadNlu()
   } catch (e) {
     error.value = extractError(e)
   }
@@ -406,6 +486,8 @@ onMounted(async () => {
 .bad { color: #d33; }
 .small { font-size: 12px; }
 .faint { color: var(--color-text-faint); font-size: 12px; }
+.nlu-table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 12px; }
+.nlu-table th, .nlu-table td { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--color-border, #eee); }
 .note { padding: 8px 12px; border-radius: 4px; font-size: 13px; margin: 0 0 12px; }
 .note.warn { background: #fff7e6; color: #b35c00; }
 .note.bad { background: #fdecea; }

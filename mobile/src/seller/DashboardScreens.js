@@ -3,23 +3,40 @@ import { Alert, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, Tex
 import { get, post, errorText } from '../api'
 import { useAuth } from '../auth'
 import { PROVINCES } from '../provinces'
-import { compact, formatDateTime, formatVnd } from '../format'
-import { MenuItem } from '../buyer/AccountScreens'
-import { BottomBar, Button, C, Empty, Field, Loading, Row, Select, styles, useLoad } from '../ui'
+import { compact, compactVnd, formatDateTime, formatVnd } from '../format'
+import { BottomBar, Button, C, Empty, Field, HeroHeader, IconTile, Loading, MenuGroup, MenuItem, Row, Section, Select, Stat, styles, useLoad } from '../ui'
 
-function Todo({ value, label, onPress }) {
-  return (
-    <Pressable onPress={onPress} style={{ width: '33.33%', alignItems: 'center', paddingVertical: 12 }}>
-      <Text style={{ fontSize: 20, color: value ? C.primary : C.text, fontWeight: '600' }}>{value}</Text>
-      <Text style={{ fontSize: 12, color: C.muted, textAlign: 'center' }}>{label}</Text>
-    </Pressable>
-  )
+function change(now, before) {
+  if (!before) return 'Hôm qua: 0'
+  const pct = Math.round(((now - before) / before) * 100)
+  return `${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)}% so với hôm qua`
 }
 
-function Change({ now, before }) {
-  if (!before) return <Text style={{ fontSize: 11, color: C.faint }}>Hôm qua: 0</Text>
-  const pct = Math.round(((now - before) / before) * 100)
-  return <Text style={{ fontSize: 11, color: pct >= 0 ? C.green : C.danger }}>{pct >= 0 ? '▲' : '▼'} {Math.abs(pct)}% so với hôm qua</Text>
+// "Dự báo doanh thu (AI)", as on the web: the next 30 days as bars, with the totals and the backtest
+function RevenueForecast() {
+  const { data: f } = useLoad(() => get('/seller/analytics/revenue-forecast'))
+  if (!f) return null
+  if (!f.enough) return <View style={styles.card}><Text style={styles.h2}>📈 Dự báo doanh thu</Text><Text style={styles.muted}>{f.message}</Text></View>
+  const max = Math.max(1, ...f.forecast.map(d => d.high))
+  return (
+    <View style={styles.card}>
+      <Text style={styles.h2}>📈 Dự báo doanh thu (AI)</Text>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <View><Text style={styles.muted}>7 ngày tới</Text><Text style={{ color: C.primary, fontWeight: '600' }}>{formatVnd(f.next7)}</Text></View>
+        <View><Text style={styles.muted}>30 ngày tới</Text><Text style={{ color: C.primary, fontWeight: '600' }}>{formatVnd(f.next30)}</Text></View>
+        <View><Text style={styles.muted}>Cả tháng này</Text><Text style={{ color: C.primary, fontWeight: '600' }}>{formatVnd(f.monthProjected)}</Text></View>
+      </Row>
+      <Row style={{ alignItems: 'flex-end', height: 70, gap: 2, marginTop: 10 }}>
+        {f.forecast.map(d => (
+          <View key={d.date} style={{ flex: 1, height: Math.max(2, (d.value / max) * 70), backgroundColor: C.primary, opacity: 0.75, borderRadius: 1 }} />
+        ))}
+      </Row>
+      <Text style={[styles.muted, { marginTop: 6, fontSize: 12 }]}>
+        {f.changePercent != null ? `${f.changePercent >= 0 ? '▲' : '▼'} ${Math.abs(f.changePercent)}% so với 30 ngày qua · ` : ''}{f.method}
+        {f.backtest ? ` · Kiểm tra lại ${f.backtest.days} ngày qua: sai ${f.usedBaseline ? f.backtest.baselineWape : f.backtest.wape}%/ngày` : ''}
+      </Text>
+    </View>
+  )
 }
 
 export default function DashboardScreen({ navigation }) {
@@ -27,64 +44,68 @@ export default function DashboardScreen({ navigation }) {
   const { data: shop } = useLoad(() => get('/seller/shop'))
   if (!s) return error ? <Empty error={error} onRetry={reload} /> : <Loading />
   const go = (tab) => navigation.navigate('SellerTabs', { screen: tab })
+  const orders = () => go('SellerOrders')
   return (
-    <ScrollView style={styles.page} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-      <View style={{ backgroundColor: C.primary, paddingTop: 52, paddingBottom: 16, paddingHorizontal: 16 }}>
-        <Text style={{ color: 'white', fontSize: 18, fontWeight: '600' }}>{shop?.name || 'Shop của tôi'}</Text>
-        <Text style={{ color: 'white', opacity: 0.85 }}>Kênh Người Bán Shoppi</Text>
-      </View>
+    <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 20 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+      <HeroHeader title={shop?.name || 'Shop của tôi'} subtitle="Kênh Người Bán Shoppi" avatar={(shop?.name || 'S').charAt(0).toUpperCase()}>
+        <Row style={{ marginTop: 16, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 14, paddingVertical: 10 }}>
+          {[['Doanh thu', compactVnd(s.totalRevenue)], ['Đơn hàng', String(s.totalOrders)], ['Sản phẩm', String(s.totalProducts)]].map(([label, value], i) => (
+            <View key={label} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.25)' }}>
+              <Text style={{ color: 'white', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{value}</Text>
+              <Text style={{ color: 'white', opacity: 0.85, fontSize: 11.5, marginTop: 2 }}>{label}</Text>
+            </View>
+          ))}
+        </Row>
+      </HeroHeader>
       {shop && shop.status !== 'APPROVED' ? (
-        <Text style={[styles.card, { color: '#b26a00' }]}>
-          {shop.status === 'PENDING' ? '⏳ Shop đang chờ Shoppi duyệt. Bạn vẫn có thể đăng sản phẩm.' : `⚠ Shop bị từ chối: ${shop.statusReason || ''}`}
-        </Text>
+        <View style={[styles.card, { backgroundColor: C.amberSoft }]}>
+          <Text style={{ color: '#8a5a00' }}>
+            {shop.status === 'PENDING' ? '⏳ Shop đang chờ Shoppi duyệt. Bạn vẫn có thể đăng sản phẩm.' : `⚠ Shop bị từ chối: ${shop.statusReason || ''}`}
+          </Text>
+        </View>
       ) : null}
-      <View style={styles.card}>
-        <Text style={styles.h2}>Việc cần làm</Text>
-        <Row style={{ flexWrap: 'wrap' }}>
-          <Todo value={s.pendingOrders} label="Chờ xác nhận" onPress={() => go('SellerOrders')} />
-          <Todo value={s.toShipOrders} label="Chờ lấy hàng" onPress={() => go('SellerOrders')} />
-          <Todo value={s.shippingOrders} label="Đang giao" onPress={() => go('SellerOrders')} />
-          <Todo value={s.pendingReturns} label="Trả hàng/Hoàn tiền" onPress={() => go('SellerOrders')} />
-          <Todo value={s.outOfStockProducts} label="Sản phẩm hết hàng" onPress={() => go('SellerProducts')} />
-          <Todo value={s.unansweredQuestions} label="Câu hỏi chưa trả lời" />
+      <Section title="Việc cần làm" icon="📋" action="Đơn hàng" onAction={orders}>
+        <Row style={{ alignItems: 'flex-start' }}>
+          <IconTile icon="📝" label="Chờ xác nhận" count={s.pendingOrders} onPress={orders} />
+          <IconTile icon="📦" label="Chờ lấy hàng" count={s.toShipOrders} onPress={orders} tint={C.blueSoft} />
+          <IconTile icon="🚚" label="Đang giao" count={s.shippingOrders} onPress={orders} tint={C.greenSoft} />
         </Row>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.h2}>Hôm nay</Text>
-        <Row style={{ flexWrap: 'wrap', rowGap: 14 }}>
-          {[['Doanh số', formatVnd(s.todaySales), s.todaySales, s.yesterdaySales], ['Đơn hàng', s.todayOrders, s.todayOrders, s.yesterdayOrders],
-            ['Lượt truy cập', s.todayVisitors, s.todayVisitors, s.yesterdayVisitors], ['Người mua', s.todayBuyers, s.todayBuyers, s.yesterdayBuyers]]
-            .map(([label, shown, now, before]) => (
-              <View key={label} style={{ width: '50%' }}>
-                <Text style={styles.muted}>{label}</Text>
-                <Text style={{ fontSize: 18, fontWeight: '600' }}>{shown}</Text>
-                <Change now={now} before={before} />
-              </View>
-            ))}
+        <Row style={{ alignItems: 'flex-start', marginTop: 14 }}>
+          <IconTile icon="↩" label="Trả hàng" count={s.pendingReturns} onPress={() => navigation.navigate('SellerReturns')} tint={C.amberSoft} />
+          <IconTile icon="🚫" label="Hết hàng" count={s.outOfStockProducts} onPress={() => go('SellerProducts')} tint={C.dangerSoft} />
+          <IconTile icon="❓" label="Câu hỏi chờ" count={s.unansweredQuestions} onPress={() => navigation.navigate('SellerQuestions')} tint="#f3ecff" />
         </Row>
-      </View>
-      <View style={styles.card}>
-        <Text style={styles.h2}>Tổng quan</Text>
-        <Text>Doanh thu (đơn đã giao thành công): <Text style={{ color: C.primary, fontWeight: '600' }}>{formatVnd(s.totalRevenue)}</Text></Text>
-        <Text>{s.totalOrders} đơn hàng · {s.totalProducts} sản phẩm · {s.hiddenProducts} đang ẩn</Text>
-      </View>
+      </Section>
+      <Section title="Hôm nay" icon="☀️" action="Phân tích" onAction={() => navigation.navigate('Analytics')}>
+        <Row style={{ gap: 8 }}>
+          <Stat label="Doanh số" value={formatVnd(s.todaySales)} hint={change(s.todaySales, s.yesterdaySales)} />
+          <Stat label="Đơn hàng" value={String(s.todayOrders)} hint={change(s.todayOrders, s.yesterdayOrders)} tone="blue" />
+        </Row>
+        <Row style={{ gap: 8, marginTop: 8 }}>
+          <Stat label="Lượt truy cập" value={String(s.todayVisitors)} hint={change(s.todayVisitors, s.yesterdayVisitors)} tone="green" />
+          <Stat label="Người mua" value={String(s.todayBuyers)} hint={change(s.todayBuyers, s.yesterdayBuyers)} tone="amber" />
+        </Row>
+      </Section>
+      <RevenueForecast />
       {s.topProducts?.length ? (
-        <View style={styles.card}>
-          <Text style={styles.h2}>Sản phẩm bán chạy</Text>
+        <Section title="Sản phẩm bán chạy" icon="🔥">
           {s.topProducts.slice(0, 5).map((p, i) => (
-            <Row key={p.id} style={{ justifyContent: 'space-between', paddingVertical: 4 }}>
-              <Text numberOfLines={1} style={{ flex: 1 }}>{i + 1}. {p.name}</Text>
+            <Row key={p.id} style={{ paddingVertical: 7, gap: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.border }}>
+              <Text style={{ width: 22, height: 22, borderRadius: 11, textAlign: 'center', lineHeight: 22, fontSize: 12, fontWeight: '700', overflow: 'hidden',
+                             backgroundColor: i < 3 ? C.primary : '#eef0f2', color: i < 3 ? 'white' : C.muted }}>{i + 1}</Text>
+              <Text numberOfLines={1} style={{ flex: 1 }}>{p.name}</Text>
               <Text style={styles.muted}>Đã bán {compact(p.soldCount)}</Text>
             </Row>
           ))}
-        </View>
+          <Text style={[styles.muted, { marginTop: 6, fontSize: 12 }]}>{s.hiddenProducts} sản phẩm đang ẩn</Text>
+        </Section>
       ) : null}
-      <MenuItem icon="↩" label="Trả hàng/Hoàn tiền" onPress={() => navigation.navigate('SellerReturns')} />
-      <MenuItem icon="⭐" label="Trả lời đánh giá" hint="AI soạn sẵn" onPress={() => navigation.navigate('ReviewInbox')} />
-      <MenuItem icon="📦" label="Dự báo nhập hàng" hint="AI" onPress={() => navigation.navigate('StockForecast')} />
-      <MenuItem icon="🤖" label="Trợ lý bán hàng AI" hint="Hỏi về doanh số" onPress={() => navigation.navigate('SalesAssistant')} />
-      <MenuItem icon="📊" label="Hiệu quả hoạt động" onPress={() => navigation.navigate('Performance')} />
-      <View style={{ height: 20 }} />
+      <MenuGroup title="Công cụ nhanh">
+        <MenuItem icon="⭐" label="Trả lời đánh giá" hint="AI soạn sẵn" onPress={() => navigation.navigate('ReviewInbox')} />
+        <MenuItem icon="📦" label="Dự báo nhập hàng" hint="AI" onPress={() => navigation.navigate('StockForecast')} />
+        <MenuItem icon="🤖" label="Trợ lý bán hàng AI" hint="Hỏi về doanh số" onPress={() => navigation.navigate('SalesAssistant')} />
+        <MenuItem icon="📊" label="Hiệu quả hoạt động" onPress={() => navigation.navigate('Performance')} />
+      </MenuGroup>
     </ScrollView>
   )
 }
@@ -185,57 +206,59 @@ export function SellerAccountScreen({ navigation }) {
   const { user, signOut } = useAuth()
   const { data: shop } = useLoad(() => get('/seller/shop'))
   return (
-    <ScrollView style={styles.page}>
-      <View style={{ backgroundColor: C.primary, paddingTop: 56, paddingBottom: 20, paddingHorizontal: 16 }}>
-        <Text style={{ color: 'white', fontSize: 18, fontWeight: '600' }}>{shop?.name}</Text>
-        <Text style={{ color: 'white', opacity: 0.85 }}>{user?.fullName} · {user?.email}</Text>
-      </View>
+    <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
+      <HeroHeader title={shop?.name || 'Shop của tôi'} subtitle={`${user?.fullName || ''} · ${user?.email || ''}`} avatar={(shop?.name || 'S').charAt(0).toUpperCase()} />
       {shop ? (
-        <View style={styles.card}>
-          <Text>📍 Lấy hàng: {shop.pickupAddress}{shop.province ? `, ${shop.province}` : ''}</Text>
-          <Text>📞 {shop.pickupPhone}</Text>
+        <Section>
+          <Text style={{ marginBottom: 4 }}>📍 Lấy hàng: {shop.pickupAddress}{shop.province ? `, ${shop.province}` : ''}</Text>
+          <Text style={{ marginBottom: 4 }}>📞 {shop.pickupPhone}</Text>
           <Text>↩ Đổi trả {shop.defaultReturnDays} ngày · chuẩn bị hàng {shop.handlingDays} ngày</Text>
-        </View>
+        </Section>
       ) : null}
-      <Section title="Đơn hàng & Chăm sóc khách hàng" />
-      <MenuItem icon="↩" label="Trả hàng/Hoàn tiền" onPress={() => navigation.navigate('SellerReturns')} />
-      <MenuItem icon="⭐" label="Trả lời đánh giá" onPress={() => navigation.navigate('ReviewInbox')} />
-      <MenuItem icon="❓" label="Hỏi đáp sản phẩm" onPress={() => navigation.navigate('SellerQuestions')} />
-      <MenuItem icon="💬" label="Tin nhắn tự động & mẫu trả lời" onPress={() => navigation.navigate('CareSettings')} />
-      <MenuItem icon="🔔" label="Thông báo" onPress={() => navigation.navigate('SellerNotifications')} />
-      <Section title="Kênh Marketing" />
-      <MenuItem icon="🎟" label="Mã giảm giá của Shop" onPress={() => navigation.navigate('SellerVouchers')} />
-      <MenuItem icon="⚡" label="Flash Sale của Shop" onPress={() => navigation.navigate('SellerFlashSale')} />
-      <MenuItem icon="🏬" label="Đăng ký Shoppi Flash Sale" onPress={() => navigation.navigate('SellerFlashEvents')} />
-      <MenuItem icon="🎁" label="Combo khuyến mãi" onPress={() => navigation.navigate('SellerCombos')} />
-      <MenuItem icon="🔥" label="Mua kèm deal sốc / Quà tặng" onPress={() => navigation.navigate('SellerAddOnDeals')} />
-      <MenuItem icon="📣" label="Quảng cáo Shoppi" onPress={() => navigation.navigate('SellerAds')} />
-      <MenuItem icon="🎬" label="Shoppi Video" onPress={() => navigation.navigate('SellerVideos')} />
-      <Section title="Báo cáo & AI" />
-      <MenuItem icon="📈" label="Phân tích bán hàng" hint="Doanh thu, sản phẩm, lượt xem, đánh giá" onPress={() => navigation.navigate('Analytics')} />
-      <MenuItem icon="💰" label="Doanh thu & Đối soát" onPress={() => navigation.navigate('Finance')} />
-      <MenuItem icon="📊" label="Hiệu quả hoạt động" onPress={() => navigation.navigate('Performance')} />
-      <MenuItem icon="🤖" label="Trợ lý bán hàng AI" onPress={() => navigation.navigate('SalesAssistant')} />
-      <MenuItem icon="✨" label="AI phân tích đánh giá" onPress={() => navigation.navigate('AIReviews')} />
-      <MenuItem icon="🗓" label="AI gợi ý thời điểm khuyến mãi" onPress={() => navigation.navigate('PromoTiming')} />
-      <MenuItem icon="📦" label="Tồn kho" onPress={() => navigation.navigate('Inventory')} />
-      <MenuItem icon="🔮" label="Dự báo nhập hàng (AI)" onPress={() => navigation.navigate('StockForecast')} />
-      <Section title="Quản lý Shop" />
-      <MenuItem icon="🏪" label="Hồ sơ Shop" onPress={() => navigation.navigate('ShopSettings')} />
-      <MenuItem icon="🗂" label="Danh mục của Shop" onPress={() => navigation.navigate('ShopCategories')} />
-      <MenuItem icon="📜" label="Chính sách Shop (đổi trả, vận chuyển)" onPress={() => navigation.navigate('ShopPolicies')} />
-      <MenuItem icon="✅" label="Xác minh Shop" onPress={() => navigation.navigate('ShopVerification')} />
-      <Section title="Tài khoản & Hỗ trợ" />
-      <MenuItem icon="🔒" label="Bảo mật tài khoản" hint="Mật khẩu, xác thực 2 lớp, thiết bị" onPress={() => navigation.navigate('Security')} />
-      <MenuItem icon="🛟" label="Hỗ trợ từ Shoppi" onPress={() => navigation.navigate('HelpCenter')} />
-      <MenuItem icon="📄" label="Chính sách Shoppi" onPress={() => navigation.navigate('Policies')} />
-      <Button title="Đăng xuất" kind="ghost" style={{ margin: 16 }}
+      <MenuGroup title="Đơn hàng & Chăm sóc khách hàng">
+        <MenuItem icon="↩" label="Trả hàng/Hoàn tiền" onPress={() => navigation.navigate('SellerReturns')} />
+        <MenuItem icon="⭐" label="Trả lời đánh giá" onPress={() => navigation.navigate('ReviewInbox')} />
+        <MenuItem icon="❓" label="Hỏi đáp sản phẩm" onPress={() => navigation.navigate('SellerQuestions')} />
+        <MenuItem icon="💬" label="Tin nhắn tự động & mẫu trả lời" onPress={() => navigation.navigate('CareSettings')} />
+        <MenuItem icon="🔔" label="Thông báo" onPress={() => navigation.navigate('SellerNotifications')} />
+        <MenuItem icon="📬" label="Hộp thư Shoppi" hint="Email từ Shoppi" onPress={() => navigation.navigate('Mailbox')} />
+      </MenuGroup>
+      <MenuGroup title="Kênh Marketing">
+        <MenuItem icon="🎟" label="Mã giảm giá của Shop" onPress={() => navigation.navigate('SellerVouchers')} />
+        <MenuItem icon="⚡" label="Flash Sale của Shop" onPress={() => navigation.navigate('SellerFlashSale')} />
+        <MenuItem icon="🏬" label="Đăng ký Shoppi Flash Sale" onPress={() => navigation.navigate('SellerFlashEvents')} />
+        <MenuItem icon="🎁" label="Combo khuyến mãi" onPress={() => navigation.navigate('SellerCombos')} />
+        <MenuItem icon="🔥" label="Mua kèm deal sốc / Quà tặng" onPress={() => navigation.navigate('SellerAddOnDeals')} />
+        <MenuItem icon="📣" label="Quảng cáo Shoppi" onPress={() => navigation.navigate('SellerAds')} />
+        <MenuItem icon="🎬" label="Shoppi Video" onPress={() => navigation.navigate('SellerVideos')} />
+      </MenuGroup>
+      <MenuGroup title="Báo cáo & AI">
+        <MenuItem icon="📈" label="Phân tích bán hàng" hint="Doanh thu, lượt xem" onPress={() => navigation.navigate('Analytics')} />
+        <MenuItem icon="💰" label="Doanh thu & Đối soát" onPress={() => navigation.navigate('Finance')} />
+        <MenuItem icon="📊" label="Hiệu quả hoạt động" onPress={() => navigation.navigate('Performance')} />
+        <MenuItem icon="🤖" label="Trợ lý bán hàng AI" onPress={() => navigation.navigate('SalesAssistant')} />
+        <MenuItem icon="✨" label="AI phân tích đánh giá" onPress={() => navigation.navigate('AIReviews')} />
+        <MenuItem icon="🗓" label="AI gợi ý thời điểm khuyến mãi" onPress={() => navigation.navigate('PromoTiming')} />
+        <MenuItem icon="📦" label="Tồn kho" onPress={() => navigation.navigate('Inventory')} />
+        <MenuItem icon="🔮" label="Dự báo nhập hàng (AI)" onPress={() => navigation.navigate('StockForecast')} />
+      </MenuGroup>
+      <MenuGroup title="Quản lý Shop">
+        <MenuItem icon="🏪" label="Hồ sơ Shop" onPress={() => navigation.navigate('ShopSettings')} />
+        <MenuItem icon="🗂" label="Danh mục của Shop" onPress={() => navigation.navigate('ShopCategories')} />
+        <MenuItem icon="📜" label="Chính sách Shop" hint="Đổi trả, vận chuyển" onPress={() => navigation.navigate('ShopPolicies')} />
+        <MenuItem icon="✅" label="Xác minh Shop" onPress={() => navigation.navigate('ShopVerification')} />
+      </MenuGroup>
+      <MenuGroup title="Tài khoản & Hỗ trợ">
+        <MenuItem icon="🔒" label="Bảo mật tài khoản" hint="Mật khẩu, 2 lớp, thiết bị" onPress={() => navigation.navigate('Security')} />
+        <MenuItem icon="🛟" label="Hỗ trợ từ Shoppi" onPress={() => navigation.navigate('HelpCenter')} />
+        <MenuItem icon="📄" label="Chính sách Shoppi" onPress={() => navigation.navigate('Policies')} />
+      </MenuGroup>
+      <Button title="Đăng xuất" kind="ghost" style={{ marginHorizontal: 12, marginTop: 4 }}
               onPress={() => Alert.alert('Đăng xuất?', '', [{ text: 'Hủy' }, { text: 'Đăng xuất', style: 'destructive', onPress: signOut }])} />
     </ScrollView>
   )
 }
 
-// a buyer account opens a shop: POST /seller/apply returns a new token with the SELLER role
 export function RegisterShopScreen() {
   const { user, signIn, signOut } = useAuth()
   const [f, setF] = useState({ name: '', pickupAddress: '', pickupPhone: user?.phone || '', province: null })
@@ -266,4 +289,3 @@ export function RegisterShopScreen() {
   )
 }
 
-const Section = ({ title }) => <Text style={{ color: C.muted, fontSize: 12, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 4 }}>{title.toUpperCase()}</Text>

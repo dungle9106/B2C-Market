@@ -1,20 +1,12 @@
-import React, { useState } from 'react'
-import { Alert, FlatList, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import React, { useEffect, useRef, useState } from 'react'
+import * as WebBrowser from 'expo-web-browser'
+import { Alert, AppState, FlatList, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { get, post, del, patch, errorText } from '../api'
 import { useAuth } from '../auth'
 import { formatDateTime, formatVnd } from '../format'
-import { BottomBar, Button, C, Empty, Img, Loading, ProductCard, Row, styles, Tabs, useLoad } from '../ui'
+import { BottomBar, Button, C, Empty, HeroHeader, IconTile, Img, Loading, MenuGroup, MenuItem, ProductCard, Row, Section, styles, Tabs, useLoad } from '../ui'
 
-export function MenuItem({ icon, label, hint, onPress }) {
-  return (
-    <Pressable onPress={onPress} style={{ backgroundColor: 'white', flexDirection: 'row', alignItems: 'center', padding: 14, borderBottomWidth: 1, borderBottomColor: C.border }}>
-      <Text style={{ width: 30, fontSize: 18 }}>{icon}</Text>
-      <Text style={{ flex: 1, fontSize: 15 }}>{label}</Text>
-      {hint ? <Text style={styles.muted}>{hint} </Text> : null}
-      <Text style={{ color: C.faint }}>›</Text>
-    </Pressable>
-  )
-}
+export { MenuItem }
 
 const ORDER_SHORTCUTS = [['PENDING', '📝', 'Chờ xác nhận'], ['CONFIRMED', '📦', 'Chờ lấy hàng'], ['SHIPPING', '🚚', 'Đang giao'], ['DELIVERED', '⭐', 'Đánh giá']]
 
@@ -24,51 +16,60 @@ export default function AccountScreen({ navigation }) {
   const { data: coins } = useLoad(() => get('/buyer/coins'))
   const { data: wallet } = useLoad(() => get('/buyer/wallet'))
   const count = (s) => (orders || []).filter(o => o.status === s && (s !== 'DELIVERED' || o.items.some(i => !i.reviewed))).length
+  const pending = count('PENDING') + count('CONFIRMED') + count('SHIPPING')
+  const go = (screen) => () => navigation.navigate(screen)
   return (
-    <ScrollView style={styles.page}>
-      <View style={{ backgroundColor: C.primary, paddingTop: 56, paddingBottom: 20, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: 'white', alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 24, color: C.primary }}>{(user?.fullName || '?').charAt(0).toUpperCase()}</Text>
-        </View>
-        <View>
-          <Text style={{ color: 'white', fontSize: 18, fontWeight: '600' }}>{user?.fullName}</Text>
-          <Text style={{ color: 'white', opacity: 0.85 }}>{user?.email}</Text>
-        </View>
-      </View>
-      <View style={[styles.card, { marginTop: 0 }]}>
-        <Row style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-          <Text style={{ fontWeight: '500' }}>Đơn mua</Text>
-          <Text onPress={() => navigation.navigate('Orders')} style={styles.muted}>Xem lịch sử mua hàng ›</Text>
-        </Row>
-        <Row style={{ justifyContent: 'space-around' }}>
-          {ORDER_SHORTCUTS.map(([s, icon, label]) => (
-            <Pressable key={s} onPress={() => navigation.navigate('Orders')} style={{ alignItems: 'center' }}>
-              <Text style={{ fontSize: 24 }}>{icon}</Text>
-              {count(s) ? <Text style={{ position: 'absolute', right: -8, top: -4, backgroundColor: C.primary, color: 'white', fontSize: 10, borderRadius: 8, paddingHorizontal: 5, overflow: 'hidden' }}>{count(s)}</Text> : null}
-              <Text style={{ fontSize: 12, marginTop: 4 }}>{label}</Text>
+    <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
+      <HeroHeader title={user?.fullName} subtitle={user?.email} avatar={(user?.fullName || '?').charAt(0).toUpperCase()}
+                  right={<Pressable onPress={go('Cart')} hitSlop={8} style={heroBtn}><Text style={{ fontSize: 19 }}>🛒</Text></Pressable>}>
+        <Row style={{ marginTop: 16, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 14, paddingVertical: 10 }}>
+          {[['Ví ShoppiPay', wallet ? formatVnd(wallet.balance) : '—', 'Wallet'], ['Shoppi Xu', coins ? coins.balance.toLocaleString('vi-VN') : '—', 'Coins'],
+            ['Đơn đang xử lý', String(pending), 'Orders']].map(([label, value, screen], i) => (
+            <Pressable key={label} onPress={go(screen)} style={{ flex: 1, alignItems: 'center', borderLeftWidth: i ? 1 : 0, borderLeftColor: 'rgba(255,255,255,0.25)' }}>
+              <Text style={{ color: 'white', fontWeight: '700', fontSize: 15 }} numberOfLines={1}>{value}</Text>
+              <Text style={{ color: 'white', opacity: 0.85, fontSize: 11.5, marginTop: 2 }}>{label}</Text>
             </Pressable>
           ))}
         </Row>
-      </View>
-      <MenuItem icon="💳" label="Ví ShoppiPay" hint={wallet ? formatVnd(wallet.balance) : undefined} onPress={() => navigation.navigate('Wallet')} />
-      <MenuItem icon="🪙" label="Shoppi Xu" hint={coins ? `${coins.balance.toLocaleString('vi-VN')} Xu` : undefined} onPress={() => navigation.navigate('Coins')} />
-      <MenuItem icon="🎡" label="Vòng quay may mắn" hint="1 lượt/ngày" onPress={() => navigation.navigate('LuckySpin')} />
-      <MenuItem icon="🎟" label="Kho Voucher" onPress={() => navigation.navigate('VoucherWallet')} />
-      <MenuItem icon="♥" label="Đã thích" onPress={() => navigation.navigate('Likes')} />
-      <MenuItem icon="🔔" label="Theo dõi giá" hint="Báo khi giảm giá" onPress={() => navigation.navigate('PriceWatches')} />
-      <MenuItem icon="🏪" label="Shop đang theo dõi" onPress={() => navigation.navigate('Following')} />
-      <MenuItem icon="📍" label="Địa chỉ nhận hàng" onPress={() => navigation.navigate('Addresses')} />
-      <MenuItem icon="🔒" label="Bảo mật tài khoản" hint="Mật khẩu, xác thực 2 lớp, thiết bị" onPress={() => navigation.navigate('Security')} />
-      <MenuItem icon="⚡" label="Shoppi Flash Sale" onPress={() => navigation.navigate('FlashSale')} />
-      <MenuItem icon="🛟" label="Trung tâm hỗ trợ" hint="Câu hỏi thường gặp, gửi yêu cầu" onPress={() => navigation.navigate('HelpCenter')} />
-      <MenuItem icon="📜" label="Chính sách Shoppi" onPress={() => navigation.navigate('Policies')} />
-      <MenuItem icon="🤖" label="Trợ lý mua sắm AI" hint="Hỏi gì cũng được" onPress={() => navigation.navigate('AIChat')} />
-      <MenuItem icon="🛒" label="Giỏ hàng" onPress={() => navigation.navigate('Cart')} />
-      <Button title="Đăng xuất" kind="ghost" style={{ margin: 16 }}
+      </HeroHeader>
+      <Section title="Đơn mua" action="Lịch sử mua hàng" onAction={go('Orders')}>
+        <Row>
+          {ORDER_SHORTCUTS.map(([s, icon, label]) => (
+            <IconTile key={s} icon={icon} label={label} count={count(s)} onPress={go('Orders')} />
+          ))}
+        </Row>
+      </Section>
+      <MenuGroup title="Tiện ích của tôi">
+        <MenuItem icon="💳" label="Ví ShoppiPay" hint={wallet ? formatVnd(wallet.balance) : undefined} onPress={go('Wallet')} />
+        <MenuItem icon="🪙" label="Shoppi Xu" hint={coins ? `${coins.balance.toLocaleString('vi-VN')} Xu` : undefined} onPress={go('Coins')} />
+        <MenuItem icon="🎟" label="Kho Voucher" onPress={go('VoucherWallet')} />
+        <MenuItem icon="🎡" label="Vòng quay may mắn" hint="1 lượt/ngày" onPress={go('LuckySpin')} />
+        <MenuItem icon="🎁" label="Mời bạn bè nhận Xu" hint="Cùng nhận Xu" onPress={go('Referral')} />
+        <MenuItem icon="⚡" label="Shoppi Flash Sale" onPress={go('FlashSale')} />
+      </MenuGroup>
+      <MenuGroup title="Mua sắm">
+        <MenuItem icon="🤖" label="Trợ lý mua sắm AI" hint="Hỏi gì cũng được" onPress={go('AIChat')} />
+        <MenuItem icon="♥" label="Đã thích" onPress={go('Likes')} />
+        <MenuItem icon="🔔" label="Theo dõi giá" hint="Báo khi giảm giá" onPress={go('PriceWatches')} />
+        <MenuItem icon="🏪" label="Shop đang theo dõi" onPress={go('Following')} />
+        <MenuItem icon="🛒" label="Giỏ hàng" onPress={go('Cart')} />
+      </MenuGroup>
+      <MenuGroup title="Tài khoản">
+        <MenuItem icon="📬" label="Hộp thư Shoppi" hint="Email từ Shoppi" onPress={go('Mailbox')} />
+        <MenuItem icon="📍" label="Địa chỉ nhận hàng" onPress={go('Addresses')} />
+        <MenuItem icon="🔒" label="Bảo mật tài khoản" hint="Mật khẩu, 2 lớp, thiết bị" onPress={go('Security')} />
+      </MenuGroup>
+      <MenuGroup title="Hỗ trợ">
+        <MenuItem icon="🛟" label="Trung tâm hỗ trợ" hint="Câu hỏi thường gặp" onPress={go('HelpCenter')} />
+        <MenuItem icon="📜" label="Chính sách Shoppi" onPress={go('Policies')} />
+      </MenuGroup>
+      <Button title="Đăng xuất" kind="ghost" style={{ marginHorizontal: 12, marginTop: 4 }}
               onPress={() => Alert.alert('Đăng xuất?', '', [{ text: 'Hủy' }, { text: 'Đăng xuất', style: 'destructive', onPress: signOut }])} />
     </ScrollView>
   )
 }
+
+const heroBtn = { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' }
 
 // "Shoppi Xu": balance, daily check-in, history (same rules as the web page /account/coins)
 export function CoinsScreen() {
@@ -149,10 +150,44 @@ export function WalletScreen() {
   const { data, setData, error, refresh } = useLoad(() => get('/buyer/wallet'))
   const { data: history, reload: reloadHistory } = useLoad(() => get('/buyer/wallet/history', { size: 50 }))
   const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState(null)   // VNPay top-up the buyer went to pay: { txnRef, amount }
+  const pendingRef = useRef(null)
+  pendingRef.current = pending
+
+  // VNPay's answer for the open top-up (the server asks VNPay itself if the IPN has not arrived)
+  async function check(quiet) {
+    const p = pendingRef.current
+    if (!p) return
+    try {
+      const t = await get(`/buyer/wallet/top-ups/${p.txnRef}`)
+      if (t.status === 'PENDING') { if (!quiet) Alert.alert('Chưa có kết quả', 'VNPay chưa xác nhận giao dịch này. Nếu bạn đã thanh toán, vui lòng đợi ít phút rồi kiểm tra lại.'); return }
+      setPending(null)
+      refresh()
+      reloadHistory()
+      if (t.status === 'PAID') Alert.alert('Nạp tiền thành công', `+${formatVnd(t.amount)} đã vào ví ShoppiPay${t.bankCode ? ` (qua ${t.bankCode})` : ''}.`)
+      else Alert.alert('Nạp tiền không thành công', t.message || 'Giao dịch đã hủy hoặc hết hạn.')
+    } catch (e) {
+      if (!quiet) Alert.alert('Không kiểm tra được', errorText(e))
+    }
+  }
+
+  // back in the app from the browser: look at the result
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', s => { if (s === 'active') check(true) })
+    return () => sub.remove()
+  }, [])
 
   async function topUp(amount) {
     setBusy(true)
     try {
+      if (data.vnpay) {
+        const r = await post('/buyer/wallet/top-up/vnpay', { amount })
+        setPending({ txnRef: r.txnRef, amount: r.amount })
+        pendingRef.current = { txnRef: r.txnRef, amount: r.amount }
+        await WebBrowser.openBrowserAsync(r.url)   // resolves when the buyer closes it (iOS) or right away (Android)
+        check(true)
+        return
+      }
       setData(await post('/buyer/wallet/top-up', { amount }))
       reloadHistory()
     } catch (e) {
@@ -172,7 +207,18 @@ export function WalletScreen() {
       </View>
       <View style={styles.card}>
         <Text style={{ fontWeight: '500', marginBottom: 4 }}>Nạp tiền</Text>
-        <Text style={[styles.muted, { marginBottom: 10 }]}>Môi trường thử nghiệm: tiền nạp là mô phỏng, không trừ tiền thật.</Text>
+        <Text style={[styles.muted, { marginBottom: 10 }]}>{data.vnpay
+          ? 'Thanh toán qua cổng VNPay (thẻ ATM, QR, thẻ quốc tế). Số dư chỉ được cộng khi VNPay xác nhận.'
+          : 'Môi trường thử nghiệm: tiền nạp là mô phỏng, không trừ tiền thật.'}</Text>
+        {pending ? (
+          <View style={{ backgroundColor: '#eaf3ff', padding: 10, borderRadius: 6, marginBottom: 10, gap: 8 }}>
+            <Text style={{ color: '#0b4a8b' }}>Đang chờ VNPay xác nhận {formatVnd(pending.amount)} · {pending.txnRef}</Text>
+            <Row style={{ gap: 8 }}>
+              <Button title="Kiểm tra kết quả" small onPress={() => check(false)} />
+              <Button title="Bỏ qua" small kind="ghost" onPress={() => setPending(null)} />
+            </Row>
+          </View>
+        ) : null}
         <Row style={{ flexWrap: 'wrap', gap: 8 }}>
           {TOP_UPS.map(v => <Button key={v} title={formatVnd(v)} kind="ghost" small disabled={busy} onPress={() => topUp(v)} />)}
         </Row>
@@ -290,7 +336,7 @@ export function FollowingScreen({ navigation }) {
     <FlatList style={styles.page} data={data.items} keyExtractor={s => String(s.id)}
               ListEmptyComponent={<Empty text="Bạn chưa theo dõi shop nào" />}
               renderItem={({ item: s }) => (
-                <Pressable onPress={() => navigation.navigate('Shop', { id: s.id })} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 1 }]}>
+                <Pressable onPress={() => navigation.navigate('Shop', { id: s.id })} style={[styles.card, { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }]}>
                   <Img uri={s.logoUrl} style={{ width: 48, height: 48, borderRadius: 24 }} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontWeight: '600' }}>{s.name}</Text>
@@ -368,7 +414,7 @@ export function AIChatScreen({ navigation }) {
   }
 
   if (!history) return error ? <Empty error={error} /> : <Loading />
-  const SAMPLES = ['Gợi ý sản phẩm hợp với tôi', 'Tìm áo thun dưới 200k', 'Đơn hàng của tôi đang ở đâu?', 'Tôi có voucher nào dùng được?']
+  const SAMPLES = ['Gợi ý sản phẩm hợp với tôi', 'So sánh giúp tôi các loại kem chống nắng', 'Tìm áo thun dưới 200k', 'Đơn hàng của tôi đang ở đâu?', 'Tôi có voucher nào dùng được?']
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.page} keyboardVerticalOffset={90}>
       <FlatList data={history.map((h, i) => ({ ...h, i })).reverse()} inverted keyExtractor={h => String(h.i)} contentContainerStyle={{ padding: 12 }}
@@ -396,6 +442,10 @@ export function AIChatScreen({ navigation }) {
                           </View>
                         </Pressable>
                       ))}
+                      {(extras[h.i]?.products || []).length >= 2 ? (
+                        <Text onPress={() => navigation.navigate('Compare', { ids: extras[h.i].products.slice(0, 4).map(p => p.id) })}
+                              style={{ color: C.primary, marginTop: 8 }}>⇄ So sánh các sản phẩm này</Text>
+                      ) : null}
                       {(extras[h.i]?.orders || []).map(o => (
                         <Text key={o.id} onPress={() => navigation.navigate('OrderDetail', { id: o.id })} style={{ color: '#2673dd', marginTop: 6 }}>Xem đơn {o.code} ›</Text>
                       ))}

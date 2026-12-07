@@ -85,6 +85,10 @@ public class Order {
 
     private LocalDateTime coinsAwardedAt;
 
+    // days the shop promised to prepare this order (its packing time, or a pre-order's time): late shipment uses it.
+    // null on orders placed before it was kept: the shop's packing time then
+    private Integer handlingDays;
+
     @Builder.Default
     @Column(precision = 12, scale = 2)
     private BigDecimal shippingFee = BigDecimal.ZERO;

@@ -40,6 +40,7 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final BroadcastRepository broadcastRepository;
     private final UserRepository userRepository;
+    private final org.springframework.beans.factory.ObjectProvider<EmailService> emailService; // lazy: EmailService -> AdminAuditService -> this
     private final ShopRepository shopRepository;
     private final ConversationRepository conversationRepository;
     private final JdbcTemplate jdbc;
@@ -125,6 +126,8 @@ public class NotificationService {
         args.add(Timestamp.valueOf(LocalDateTime.now()));
         if (req.getAudience() != null) args.add(req.getAudience().name());
         int recipients = jdbc.update(sql, args.toArray());
+        Integer emails = Boolean.TRUE.equals(req.getSendEmail())
+                ? emailService.getObject().broadcast(req.getAudience(), req.getTitle().trim(), content, link) : null;
 
         Broadcast b = broadcastRepository.save(Broadcast.builder()
                 .type(req.getType())
@@ -133,6 +136,7 @@ public class NotificationService {
                 .content(content)
                 .link(link)
                 .recipients(recipients)
+                .emails(emails)
                 .createdBy(userRepository.getReferenceById(CurrentUser.id()))
                 .build());
         return broadcastView(b);
@@ -152,6 +156,7 @@ public class NotificationService {
         m.put("content", b.getContent());
         m.put("link", b.getLink());
         m.put("recipients", b.getRecipients());
+        m.put("emails", b.getEmails());
         m.put("createdAt", b.getCreatedAt());
         return m;
     }
@@ -189,6 +194,7 @@ public class NotificationService {
         r.put("total", total);
         r.put("byType", byType);
         r.put("chat", chat);
+        r.put("mail", emailService.getObject().mailboxUnread());
         return r;
     }
 

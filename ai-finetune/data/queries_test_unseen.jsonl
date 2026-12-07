@@ -1,0 +1,940 @@
+{"input": "kiem kem chong nang svr eau", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "mua van phong pham", "output": {"category": "Văn phòng phẩm", "slots": {}, "prefs": []}}
+{"input": "goi y khan giay chi co 70 nghin thoi voi", "output": {"category": "Giấy & Khăn giấy", "slots": {"price_max": 70000}, "prefs": []}}
+{"input": "dang tim tro choi rut go", "output": {"category": "Board game & Xếp hình", "slots": {}, "prefs": []}}
+{"input": "ban co vong deo tay thong minh it hon 810 k k", "output": {"category": "Đồng hồ thông minh", "slots": {"price_max": 810000}, "prefs": []}}
+{"input": "dao xep da nag victorinox it hon 960 k nao tot", "output": {"category": "Dụng cụ cầm tay", "slots": {"price_max": 960000}, "prefs": []}}
+{"input": "muon mua balo trong khoang 1tr5 toi 3.5 cu", "output": {"category": "Balo", "slots": {"price_min": 1500000.0, "price_max": 3500000.0}, "prefs": []}}
+{"input": "dau goi head shoullders anti dandruff shampoo deep loanh quanh 220 k gia bao nhieu", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 154000.0, "price_max": 286000.0}, "prefs": []}}
+{"input": "cho minh xem man hinh may tinh khong muon qua 4.5 cu 2 tb bo nho man 16 inches", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 16.0, "storage_gb": 2048.0, "price_max": 4500000.0}, "prefs": []}}
+{"input": "goi y thuc an cho thu cung catisfactions met zalige voi", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "nha bep co 120k", "output": {"category": "Nhà bếp", "slots": {"price_min": 84000.0, "price_max": 156000.0}, "prefs": []}}
+{"input": "mk can chat tay khong muon qua 90k", "output": {"category": "Chất tẩy rửa", "slots": {"price_max": 90000}, "prefs": []}}
+{"input": "tu van nuoc xa giup minh", "output": {"category": "Nước giặt & Nước xả", "slots": {}, "prefs": []}}
+{"input": "tim gao 140 k gi do", "output": {"category": "Đồ khô", "slots": {"price_min": 98000.0, "price_max": 182000.0}, "prefs": []}}
+{"input": "gia vi flackers multi seed cheeze pleaze garlic it hon 30 nao tot", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "xa phong chi co 40 thoi", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "can mua thuc pham chuc nang", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "gao lotus rice riz noir hon 60 nghin loai nao ngon", "output": {"category": "Đồ khô", "slots": {"price_min": 60000}, "prefs": []}}
+{"input": "shop oi co giay it hon 5 trieu khong a", "output": {"category": "Giày dép", "slots": {"price_max": 5000000.0}, "prefs": []}}
+{"input": "shop co vifon pho khong", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "can mua dan guitar", "output": {"category": "Nhạc cụ", "slots": {}, "prefs": []}}
+{"input": "dia su con hang khong", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "cho minh xem sach", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "kiem lemon square choochoo cheesy", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "tui xach prada con hang khong", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "cho mk xem son duong vaseline", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "tim hanh tim", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "noc rua", "output": {"category": "Nước rửa chén", "slots": {}, "prefs": []}}
+{"input": "goi y thung rac it hon 490 k voi", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_max": 490000}, "prefs": []}}
+{"input": "tim nha bep co 150k", "output": {"category": "Nhà bếp", "slots": {"price_min": 105000.0, "price_max": 195000.0}, "prefs": []}}
+{"input": "dien thoai iphone 5s 4000 mah tro len camera chinh 108mp con hang khong", "output": {"category": "Điện thoại", "slots": {"battery_mah": 4000.0, "camera_mp": 108.0}, "prefs": []}}
+{"input": "mua kem duong cerave co 230k", "output": {"category": "Chăm sóc da", "slots": {"price_min": 161000.0, "price_max": 299000.0}, "prefs": []}}
+{"input": "muon mua tay cam xbox one wireless controller tu 1tr tro len", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {"price_min": 1000000.0}, "prefs": []}}
+{"input": "kiem cajoline ecologique assouplissant 90k den 140", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_min": 90000, "price_max": 140000}, "prefs": []}}
+{"input": "mua may choi bo nho toi thieu 2tb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 2048.0}, "prefs": []}}
+{"input": "cho mk xem giay nen auchan", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "kiem bo do the thao ni 350 k den 670 ngan", "output": {"category": "Quần áo thể thao", "slots": {"price_min": 350000, "price_max": 670000}, "prefs": []}}
+{"input": "co thuc an perfect fit ko", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "tu van quat dung 5 canh dieu khien tu xa co 880 k giup minh", "output": {"category": "Máy lọc không khí & Quạt", "slots": {"price_min": 616000.0, "price_max": 1144000.0}, "prefs": []}}
+{"input": "co ban giay cao khong shop", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "cho minh xem giay nen va do dung bep albal papier co 60 nghin", "output": {"category": "Nhà bếp", "slots": {"price_min": 42000.0, "price_max": 78000.0}, "prefs": []}}
+{"input": "minh can kem duong da", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "sempio apple vinegar tu 20 ngan tro len loai nao ngon", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "sot mayonnaise simply con hang khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "ban co son mong tay mau do nail couture bong k", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "minh can vong deo chi co 780 ngan thoi", "output": {"category": "Đồng hồ thông minh", "slots": {"price_max": 780000}, "prefs": []}}
+{"input": "kiem snack lays 10 ngan den 20 ngan", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 10000, "price_max": 20000}, "prefs": []}}
+{"input": "shop oi co may anh full frame camera chinh 45mp khong a", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 45.0}, "prefs": []}}
+{"input": "shop oi co cra pruneaux d 50 ngan den 90 nghin khong a", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 50000, "price_max": 90000}, "prefs": []}}
+{"input": "can mua cong tac khong muon qua 70k", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {"price_max": 70000}, "prefs": []}}
+{"input": "tu van sach ngoai van how to win friends and 230 k gi do giup minh", "output": {"category": "Sách", "slots": {"price_min": 161000.0, "price_max": 299000.0}, "prefs": []}}
+{"input": "co ban camera chong khong muon qua 6,5 cu khong shop", "output": {"category": "Camera hành trình & Action cam", "slots": {"price_max": 6500000.0}, "prefs": []}}
+{"input": "shop oi co day dong ho vai nato khong a", "output": {"category": "Phụ kiện đồng hồ", "slots": {}, "prefs": []}}
+{"input": "shoop co kem duong chi co 230 nghin thoi khong", "output": {"category": "Chăm sóc da", "slots": {"price_max": 230000}, "prefs": []}}
+{"input": "co ban trang diem khong muon qua 200 khong shop", "output": {"category": "Trang điểm", "slots": {"price_max": 200000}, "prefs": []}}
+{"input": "mi nissin top rameen chili 20 nghin gi do gia bao nhieu", "output": {"category": "Đồ khô", "slots": {"price_min": 14000.0, "price_max": 26000.0}, "prefs": []}}
+{"input": "kiem may anh chup lay lien fujifilm instax mini 2.5tr gi do chup 24mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0, "price_min": 1750000.0, "price_max": 3250000.0}, "prefs": []}}
+{"input": "kinh thuc bo nho toi thieu 512gb gia bao nhieu", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 512.0}, "prefs": []}}
+{"input": "co ban tuong ca remia tomato ketchup khong shop", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "can mua kinh thuc te ao meta quest 2 khong muon qua 10 cu 1 tb bo nho", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 1024.0, "price_max": 10000000}, "prefs": []}}
+{"input": "tim may tinh laptop man hinh rong 13.3 inch loanh quanh 52 trieu", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 13.3, "price_min": 36400000.0, "price_max": 67600000.0}, "prefs": []}}
+{"input": "mua may choi luu tru 2tb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 2048.0}, "prefs": []}}
+{"input": "giay new balance 574 3tr gi do loai nao ngon", "output": {"category": "Giày dép", "slots": {"price_min": 2100000.0, "price_max": 3900000.0}, "prefs": []}}
+{"input": "ban co dt vivo x21 man hinh rong 6.5 inch 256g bo nho 14tr gi do k", "output": {"category": "Điện thoại", "slots": {"storage_gb": 256.0, "screen_inch": 6.5, "price_min": 9800000.0, "price_max": 18200000.0}, "prefs": []}}
+{"input": "may tinh laptop man hinh rong 14 inch loai nao ngon", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 14.0}, "prefs": []}}
+{"input": "muon mua balo trong khoang 840 nghin toi 1,5 cu", "output": {"category": "Balo", "slots": {"price_min": 840000, "price_max": 1500000.0}, "prefs": []}}
+{"input": "daang tim nhan bac loanh quanh 620k", "output": {"category": "Nhẫn", "slots": {"price_min": 434000.0, "price_max": 806000.0}, "prefs": []}}
+{"input": "shop co amy seasoning powder co 30 ngan khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "co ban sua fami 30k den 40 ngan khong shop", "output": {"category": "Đồ uống", "slots": {"price_min": 30000, "price_max": 40000}, "prefs": []}}
+{"input": "minh can cadum", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "can mua coc nhom it hon 170 k", "output": {"category": "Nhà bếp", "slots": {"price_max": 170000}, "prefs": []}}
+{"input": "dang tim listerine chi co 150 nghin thoi", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "shop co sach ngoai van charlotte s web charlotte va it hon 150 ngan khong", "output": {"category": "Sách", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "xa phong dousssy con hang khong", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "shop co mo han khong", "output": {"category": "Dụng cụ điện", "slots": {}, "prefs": []}}
+{"input": "shop co dien thoai samsung gallaxy z flip3 man hinh bu loanh quanh 22 tr camera sau 48 mp khong", "output": {"category": "Điện thoại", "slots": {"camera_mp": 48.0, "price_min": 15399999.999999998, "price_max": 28600000.0}, "prefs": ["screen_inch"]}}
+{"input": "gia vi weight watchers poulet chi co 30 k thoi", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "dang tim dien thoai samung galaxy z flip3 6 gb ram tro len", "output": {"category": "Điện thoại", "slots": {"ram_gb": 6.0}, "prefs": []}}
+{"input": "lotus rice riz noir loai nao ngon", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "co chao gang 1.000.000 gi do ko", "output": {"category": "Nhà bếp", "slots": {"price_min": 700000.0, "price_max": 1300000.0}, "prefs": []}}
+{"input": "kiem giay nen va do dung bep auchan filtres it hon 60k", "output": {"category": "Nhà bếp", "slots": {"price_max": 60000}, "prefs": []}}
+{"input": "dang tim man hinh dung luong ram 32gb 256 giga bo nho man to khong muon qua 6.5 trieu", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 32.0, "storage_gb": 256.0, "price_max": 6500000.0}, "prefs": ["screen_inch"]}}
+{"input": "gia vi ricola alpin fresh 20 k den 40 nghin con hang khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000, "price_max": 40000}, "prefs": []}}
+{"input": "co khan giay essity it hon 50 nghin ko", "output": {"category": "Giấy & Khăn giấy", "slots": {"price_max": 50000}, "prefs": []}}
+{"input": "goi y dau goi garnier shampooing nutrition profonde khong muon qua 150 voi", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "mk can mo han khong muon qua 400 nghin", "output": {"category": "Dụng cụ điện", "slots": {"price_max": 400000}, "prefs": []}}
+{"input": "goi y dau goi garnier shampooing nutrition profonde khong muon qua 210 k voi", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 210000}, "prefs": []}}
+{"input": "co coc nhom chi co 150k thoi ko", "output": {"category": "Nhà bếp", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "can mua thuc an chi co 150 thoi", "output": {"category": "Thức ăn thú cưng", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "co nuoc giai tu 10 k tro len ko", "output": {"category": "Đồ uống", "slots": {"price_min": 10000}, "prefs": []}}
+{"input": "dien thoai pin xai ca ngay hon 10 trieu 4000 mah tro len gia bao nhieu", "output": {"category": "Điện thoại", "slots": {"battery_mah": 4000.0, "price_min": 10000000}, "prefs": ["battery"]}}
+{"input": "bah gia bao nhieu", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "muon mua kem duong da tay cien it hon 90k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 90000}, "prefs": []}}
+{"input": "tim dong ho it hon 5 trieu", "output": {"category": "Đồng hồ thông minh", "slots": {"price_max": 5000000.0}, "prefs": []}}
+{"input": "tu van persil bouquet de giup minh", "output": {"category": "Nước giặt & Nước xả", "slots": {}, "prefs": []}}
+{"input": "can mua so co la poulain chocolat noir extra chi co 40 k thoi", "output": {"category": "Đồ ăn vặt", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "co dau goi dercos ko", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "ban co mo let 180k gi do k", "output": {"category": "Dụng cụ cầm tay", "slots": {"price_min": 125999.99999999999, "price_max": 234000.0}, "prefs": []}}
+{"input": "can mua dt vivo dung luong ram 16gb chup 48mp", "output": {"category": "Điện thoại", "slots": {"camera_mp": 48.0, "ram_gb": 16.0}, "prefs": []}}
+{"input": "cho mk xem may xay sinh to cong suat lon vitamix", "output": {"category": "Đồ điện nhà bếp", "slots": {}, "prefs": []}}
+{"input": "gia vi loanh quanh 30 k con hang khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "minh can vifon pho", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "shop oi co balo khong a", "output": {"category": "Balo", "slots": {}, "prefs": []}}
+{"input": "van phong pham khong muon qua 2 trieu con hang khong", "output": {"category": "Văn phòng phẩm", "slots": {"price_max": 2000000.0}, "prefs": []}}
+{"input": "dang tim dung cu dien trong khoang 240 k toi 360 nghin", "output": {"category": "Dụng cụ điện", "slots": {"price_min": 240000, "price_max": 360000}, "prefs": []}}
+{"input": "dang tim sua lemon square choochoo cheesy", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "dt samsung galaxy z flip3 man hinh bu khong muon qua 20.000.000 man hinh rong 6.1 inch", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.1, "price_max": 20000000}, "prefs": ["screen_inch"]}}
+{"input": "ban co attitude super leaves tu 150 k tro len k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 150000}, "prefs": []}}
+{"input": "ban co mu bao hiem cricket co khong muon qua 1.000.000 k", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "cho minh xem co ve sinh toilet kem", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "bo lap rap lego technic con hang khong", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {}, "prefs": []}}
+{"input": "tu van balo leo nui giup minh", "output": {"category": "Balo", "slots": {}, "prefs": []}}
+{"input": "shop oi co kem danh colgate loanh quanh 70 k khong a", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 49000.0, "price_max": 91000.0}, "prefs": []}}
+{"input": "shop co may anh full frame canon khong muon qua 68.000.000 camera sau 45 mp khong", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 45.0, "price_max": 68000000}, "prefs": []}}
+{"input": "ban co dau an tragata khong muon qua 120k k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 120000}, "prefs": []}}
+{"input": "hat dinh duong simple whole co 120 ngan con hang khong", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 84000.0, "price_max": 156000.0}, "prefs": []}}
+{"input": "tu van sot mayonnaise co 60 ngan giup minh", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 42000.0, "price_max": 78000.0}, "prefs": []}}
+{"input": "co sua rua mat ko", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "minh can svr eau solaire hon 240 nghin", "output": {"category": "Chăm sóc da", "slots": {"price_min": 240000}, "prefs": []}}
+{"input": "mua ban ui", "output": {"category": "Bàn ủi & Máy may", "slots": {}, "prefs": []}}
+{"input": "tim tuong ot chin su 20 nghin den 40 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000, "price_max": 40000}, "prefs": []}}
+{"input": "kiem xe mo hinh hot wheels", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {}, "prefs": []}}
+{"input": "co ban may choi co 10.000.000 luu tru 2tb khong shop", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 2048.0, "price_min": 7000000.0, "price_max": 13000000.0}, "prefs": []}}
+{"input": "muon mua sach ngoai van the old loanh quanh 190 nghin", "output": {"category": "Sách", "slots": {"price_min": 133000.0, "price_max": 247000.0}, "prefs": []}}
+{"input": "cho minh xem sach ngoai van the subtle art of not", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "tu van rolex datejust 226.000.000 den 412.000.000 giup minh", "output": {"category": "Đồng hồ nữ", "slots": {"price_min": 226000000, "price_max": 412000000}, "prefs": []}}
+{"input": "goi y khan giay rut hop 3 lop voi", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "dang tim dau chan may khong muon qua 1,5 cu", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "co ban xa phong tam hon 30 nghin khong shop", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 30000}, "prefs": []}}
+{"input": "shop co dt samsung loanh quanh 22 tr pin 6 nghin mah khong", "output": {"category": "Điện thoại", "slots": {"battery_mah": 6000.0, "price_min": 15399999.999999998, "price_max": 28600000.0}, "prefs": []}}
+{"input": "dang tim gia vi espig romarin provence rosemary leaves hon 20 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "can mua dong ho rolex loanh quanh 374 tr", "output": {"category": "Đồng hồ nữ", "slots": {"price_min": 261799999.99999997, "price_max": 486200000.0}, "prefs": []}}
+{"input": "dong ho nu rolex cellini chi co 544tr thoi", "output": {"category": "Đồng hồ nữ", "slots": {"price_max": 544000000}, "prefs": []}}
+{"input": "shop oi co kem chong nang tu 170 k tro len khong a", "output": {"category": "Chăm sóc da", "slots": {"price_min": 170000}, "prefs": []}}
+{"input": "nuoc tay bioderma gia bao nhieu", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "tu van vanh ro chi co 1tr thoi giup minh", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "shop oi co sach ngoai van khong a", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "jaouda perly con hang khong", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "shop oi co vay dam khong a", "output": {"category": "Váy đầm", "slots": {}, "prefs": []}}
+{"input": "dang tim may mai khac da nang khong muon qua 2,5 tr", "output": {"category": "Dụng cụ điện", "slots": {"price_max": 2500000.0}, "prefs": []}}
+{"input": "quat dung 5 canh dieu loai nao ngon", "output": {"category": "Máy lọc không khí & Quạt", "slots": {}, "prefs": []}}
+{"input": "shop oi co dao bao vo rau cu khong a", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "muon mua dau hao trong khoang 20 toi 40k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000, "price_max": 40000}, "prefs": []}}
+{"input": "goi y ly thuy tinh cuong luc voi", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "goi y kem duong da tay le chi co 110 ngan thoi voi", "output": {"category": "Chăm sóc da", "slots": {"price_max": 110000}, "prefs": []}}
+{"input": "tu van may choi game microsoft xbox bo nho toi thieu 2tb giup minh", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 2048.0}, "prefs": []}}
+{"input": "goi y thuc an cho thu cung 190k gi do voi", "output": {"category": "Thức ăn thú cưng", "slots": {"price_min": 133000.0, "price_max": 247000.0}, "prefs": []}}
+{"input": "cho minh xem may tinh laptop ram it nhat 8g 30tr den 58.000.000 man hinh rong 15.6 inch", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 8.0, "screen_inch": 15.6, "price_min": 30000000, "price_max": 58000000}, "prefs": []}}
+{"input": "tim camera chong rung cam tay loanh quanh 8 tr camera sau 45 mp", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 45.0, "price_min": 5600000.0, "price_max": 10400000.0}, "prefs": []}}
+{"input": "banh trang nao tot", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "minh can tay cam", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {}, "prefs": []}}
+{"input": "shop co do uong loanh quanh 10 nghin khong", "output": {"category": "Đồ uống", "slots": {"price_min": 7000.0, "price_max": 13000.0}, "prefs": []}}
+{"input": "ca phe hoa tan nescafe hu gia bao nhieu", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "tim nuoc giat 210 k gi do", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_min": 147000.0, "price_max": 273000.0}, "prefs": []}}
+{"input": "mk can sua fami", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "muon mua sach ngoai", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "goi y son duong moi voi", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "co ve sinh toilet kem co 70 ngan loai nao ngon", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_min": 49000.0, "price_max": 91000.0}, "prefs": []}}
+{"input": "muon mua uncle tobys oat crisp tu 80 k tro len", "output": {"category": "Đồ khô", "slots": {"price_min": 80000}, "prefs": []}}
+{"input": "tim may anh chup lay lien khong muon qua 1tr5 chup 26mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 26.0, "price_max": 1500000.0}, "prefs": []}}
+{"input": "shop co dan guitar loanh quanh 24 trieu khong", "output": {"category": "Nhạc cụ", "slots": {"price_min": 16800000.0, "price_max": 31200000.0}, "prefs": []}}
+{"input": "nha bep gia bao nhieu", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "dau an hon 50 nghin nao tot", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 50000}, "prefs": []}}
+{"input": "ban co dong ho k", "output": {"category": "Đồng hồ nam", "slots": {}, "prefs": []}}
+{"input": "cho minh xem sua duong trong khoang 100 toi 200k", "output": {"category": "Chăm sóc da", "slots": {"price_min": 100000, "price_max": 200000}, "prefs": []}}
+{"input": "dang tim banh quasure 30k den 50 k", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 30000, "price_max": 50000}, "prefs": []}}
+{"input": "sach ngoai van one hundred years of solitude tu 190 tro len con hang khong", "output": {"category": "Sách", "slots": {"price_min": 190000}, "prefs": []}}
+{"input": "mk can camera chong rung cam tay camera chinh 26mp", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 26.0}, "prefs": []}}
+{"input": "mk can dau xa", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "cho minh xem dau an simply nature coconut", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "goi y banh gao hon 80 nghin voi", "output": {"category": "Đồ khô", "slots": {"price_min": 80000}, "prefs": []}}
+{"input": "ban co kem duong chi co 210 ngan thoi k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 210000}, "prefs": []}}
+{"input": "ong cau khong muon qua 150k gia bao nhieu", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "co sach ngoai van it hon 340 ko", "output": {"category": "Sách", "slots": {"price_max": 340000}, "prefs": []}}
+{"input": "can mua com pa kim loai hoc sinh tu 40 tro len", "output": {"category": "Dụng cụ học tập", "slots": {"price_min": 40000}, "prefs": []}}
+{"input": "tu van dong ho hon 2 trieu giup minh", "output": {"category": "Đồng hồ nữ", "slots": {"price_min": 2000000.0}, "prefs": []}}
+{"input": "muon mua may anh mirrorless sony alpha a6000 kem lens", "output": {"category": "Máy ảnh", "slots": {}, "prefs": []}}
+{"input": "ban co xa phong tam taous savon co 50 nghin k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 35000.0, "price_max": 65000.0}, "prefs": []}}
+{"input": "dang tim may choi game 256gb bo nho", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0}, "prefs": []}}
+{"input": "dam xam chi co 1 trieu thoi gia bao nhieu", "output": {"category": "Váy đầm", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "kem duong da tay cien hand cream olive nao tot", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "dt dung pin lau loai nao ngon", "output": {"category": "Điện thoại", "slots": {}, "prefs": ["battery"]}}
+{"input": "cham soc da khong muon qua 180k gia bao nhieu", "output": {"category": "Chăm sóc da", "slots": {"price_max": 180000}, "prefs": []}}
+{"input": "giay khan giay gia bao nhieu", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "tu van gia vi ricola alpin fresh giup minh", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "kiem duong toc chi co 240 thoi", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 240000}, "prefs": []}}
+{"input": "tim sua fami it hon 50 nghin", "output": {"category": "Đồ uống", "slots": {"price_max": 50000}, "prefs": []}}
+{"input": "nuoc rua khong muon qua 70 nao tot", "output": {"category": "Nước rửa chén", "slots": {"price_max": 70000}, "prefs": []}}
+{"input": "nuoc mam chi co 40 thoi con hang khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "apple macbook pro mau xam thiet ke 3d dung luong ram 32gb con hang khong", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 32.0}, "prefs": ["ram_gb"]}}
+{"input": "cho mk xem ong cau long long vu", "output": {"category": "Dụng cụ tập luyện", "slots": {}, "prefs": []}}
+{"input": "shop oi co com pa 50k gi do khong a", "output": {"category": "Dụng cụ học tập", "slots": {"price_min": 35000.0, "price_max": 65000.0}, "prefs": []}}
+{"input": "shop co cham soc da chi co 200 k thoi khong", "output": {"category": "Chăm sóc da", "slots": {"price_max": 200000}, "prefs": []}}
+{"input": "tu van nha bep loanh quanh 60 nghin giup minh", "output": {"category": "Nhà bếp", "slots": {"price_min": 42000.0, "price_max": 78000.0}, "prefs": []}}
+{"input": "ban co camera chong rung cam tay camera chinh 45mp hon 4.5tr k", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 45.0, "price_min": 4500000.0}, "prefs": []}}
+{"input": "tu van khan giay essity tempo taschentucher giup minh", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "muon mua mo let tu 110 k tro len", "output": {"category": "Dụng cụ cầm tay", "slots": {"price_min": 110000}, "prefs": []}}
+{"input": "kem duong cien", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "cho minh xem sot mayonnaise simply", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "shop oi co sach ngoai chi co 180 k thoi khong a", "output": {"category": "Sách", "slots": {"price_max": 180000}, "prefs": []}}
+{"input": "co balo khong muon qua 3 trieu ko", "output": {"category": "Balo", "slots": {"price_max": 3000000.0}, "prefs": []}}
+{"input": "tu van may anh chup lay lien giup minh", "output": {"category": "Máy ảnh", "slots": {}, "prefs": []}}
+{"input": "co ban mi khong shop", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "co ban ngu coc uncle tobys oat crisp honey macadamia khong shop", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "kinh thuc te ao tu 5tr5 tro len bo nho toi thieu 256gb loai nao ngon", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0, "price_min": 5500000.0}, "prefs": []}}
+{"input": "dam xam dang suuong con hang khong", "output": {"category": "Váy đầm", "slots": {}, "prefs": []}}
+{"input": "do kho tu 10 nghin tro len", "output": {"category": "Đồ khô", "slots": {"price_min": 10000}, "prefs": []}}
+{"input": "do uong it hon 30 k", "output": {"category": "Đồ uống", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "ban co deliplus deodorant cream k", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "minh can cong tac dien am tuong khong muon qua 60 ngan", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {"price_max": 60000}, "prefs": []}}
+{"input": "cho minh xem gia vi flackers multi seed cheeze pleaze garlic khong muon qua 30", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "ban co gia vi k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "tu van cien hand cream trong khoang 50 ngan toi 120 nghin giup minh", "output": {"category": "Chăm sóc da", "slots": {"price_min": 50000, "price_max": 120000}, "prefs": []}}
+{"input": "minh can giay dep", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "shop co kem chong nang co 320 k khong", "output": {"category": "Chăm sóc da", "slots": {"price_min": 224000.0, "price_max": 416000.0}, "prefs": []}}
+{"input": "dang tim xa phong", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "muon mua may choi 5.5 tr den 9,5 cu bo nho toi thieu 2tb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 2048.0, "price_min": 5500000.0, "price_max": 9500000.0}, "prefs": []}}
+{"input": "den flash godox v850iii cho chi co 2,5 tr thoi con hang khong", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_max": 2500000.0}, "prefs": []}}
+{"input": "mua nhac cu chi co 2.5tr thoi", "output": {"category": "Nhạc cụ", "slots": {"price_max": 2500000.0}, "prefs": []}}
+{"input": "dia su trang tron bo 6 chiec tu 70 ngan tro len loai nao ngon", "output": {"category": "Nhà bếp", "slots": {"price_min": 70000}, "prefs": []}}
+{"input": "co mi nissin top ramen chili ko", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "co giay loanh quanh 1.5 tr ko", "output": {"category": "Giày dép", "slots": {"price_min": 1050000.0, "price_max": 1950000.0}, "prefs": []}}
+{"input": "cho minh xem may anh chup lay lien", "output": {"category": "Máy ảnh", "slots": {}, "prefs": []}}
+{"input": "gao lotus rice loai nao ngon", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "dang tim xe day", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "can mua giay dinh bong chaay", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "tu van mo let trong khoang 130 ngan toi 230 k giup minh", "output": {"category": "Dụng cụ cầm tay", "slots": {"price_min": 130000, "price_max": 230000}, "prefs": []}}
+{"input": "cho minh xem giay dep it hon 3 cu", "output": {"category": "Giày dép", "slots": {"price_max": 3000000.0}, "prefs": []}}
+{"input": "co nha bep ko", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "goi y camera chong rung cam tay dji osmo pocket camera chinh 45mp voi", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 45.0}, "prefs": []}}
+{"input": "dam da hoi den gia bao nhieu", "output": {"category": "Váy đầm", "slots": {}, "prefs": []}}
+{"input": "co ban ca hoi trong khoang 250k toi 440k khong shop", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 250000, "price_max": 440000}, "prefs": []}}
+{"input": "co cham soc toc 240k gi do ko", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 168000.0, "price_max": 312000.0}, "prefs": []}}
+{"input": "dong ho nu rolex datejust 168 tr den 329.000.000", "output": {"category": "Đồng hồ nữ", "slots": {"price_min": 168000000, "price_max": 329000000}, "prefs": []}}
+{"input": "goi y dau goi hon 100 voi", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 100000}, "prefs": []}}
+{"input": "shop oi co banh trang khong muon qua 30 khong a", "output": {"category": "Đồ khô", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "kem danh rang daily sensitivity nao tot", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "muuon mua camera chong camera chinh 45mp khong muon qua 6.5tr", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 45.0, "price_max": 6500000.0}, "prefs": []}}
+{"input": "son duong moi vaseline lip therapy loai nao ngon", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "shop oi co keo simpkins 30 nghin gi do khong a", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "may anh mirrorless sony alpha a6000 kem lens loanh quanh 14tr chup 24mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0, "price_min": 9800000.0, "price_max": 18200000.0}, "prefs": []}}
+{"input": "tu van samsung galaxy z pin 6 nghin mah man 6.8 inches giup minh", "output": {"category": "Điện thoại", "slots": {"battery_mah": 6000.0, "screen_inch": 6.8}, "prefs": []}}
+{"input": "vanh ro khong muon qua 1.5 tr con hang khong", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "goi y bo do the thao ni it hon 560 ngan voi", "output": {"category": "Quần áo thể thao", "slots": {"price_max": 560000}, "prefs": []}}
+{"input": "dang tim nuoc rua chen maison verte liquide vaisselle", "output": {"category": "Nước rửa chén", "slots": {}, "prefs": []}}
+{"input": "co nhan bac ko", "output": {"category": "Nhẫn", "slots": {}, "prefs": []}}
+{"input": "co ban banh gao nuong orion 80k den 180k khong shop", "output": {"category": "Đồ khô", "slots": {"price_min": 80000, "price_max": 180000}, "prefs": []}}
+{"input": "cho mk xem may anh mirrorless sony alpha a6000 kem lens chup 26mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 26.0}, "prefs": []}}
+{"input": "cho mk xem sach trong khoang 130k toi 290", "output": {"category": "Sách", "slots": {"price_min": 130000, "price_max": 290000}, "prefs": []}}
+{"input": "muon mua dau goi head shoulders anti it hon 170 k", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 170000}, "prefs": []}}
+{"input": "muon mua son duong vaseline loanh quanh 90k", "output": {"category": "Trang điểm", "slots": {"price_min": 62999.99999999999, "price_max": 117000.0}, "prefs": []}}
+{"input": "muon mua but may lamy safari it hon 800 ngan", "output": {"category": "Văn phòng phẩm", "slots": {"price_max": 800000}, "prefs": []}}
+{"input": "tu van gucci bloom eau tu 1.5 tr tro len giup minh", "output": {"category": "Nước hoa", "slots": {"price_min": 1500000.0}, "prefs": []}}
+{"input": "cho mk xem dau an thuc vat cao cap chai", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "khan giay essity nao tot", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "goi y dong ho nu rolex cellii moonphase trong khoang 249 tr toi 570.000.000 voi", "output": {"category": "Đồng hồ nữ", "slots": {"price_min": 249000000, "price_max": 570000000}, "prefs": []}}
+{"input": "tim hipp fruit yoghurt tu 20 nghin tro len", "output": {"category": "Đồ uống", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "may anh chup lay lien fujifilm instax mini chup 45mp loai nao ngon", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 45.0}, "prefs": []}}
+{"input": "dang tim dt samsung galaxy z pin cuc trau 18 tr gi do kich thuoc man hinh 6.8 inch pin 5 nghin mah", "output": {"category": "Điện thoại", "slots": {"battery_mah": 5000.0, "screen_inch": 6.8, "price_min": 12600000.0, "price_max": 23400000.0}, "prefs": ["battery"]}}
+{"input": "goi y xa phong tam labell savon doux vegetale au voi", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "minh can le petit marseillais gel douche", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "shop co trai cay khong", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "shop oi co nha bep co 70 nghin khong a", "output": {"category": "Nhà bếp", "slots": {"price_min": 49000.0, "price_max": 91000.0}, "prefs": []}}
+{"input": "knh thuc te ao meta quest 2 khong muon qua 9.5 trieu loai nao ngon", "output": {"category": "Máy chơi game", "slots": {"price_max": 9500000.0}, "prefs": []}}
+{"input": "muon mua balo leo loanh quanh 1,5 cu", "output": {"category": "Balo", "slots": {"price_min": 1050000.0, "price_max": 1950000.0}, "prefs": []}}
+{"input": "shop oi co hat dinh khong a", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "ban co may choi game microsoft xbox series s luu tru 256 giga k", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0}, "prefs": []}}
+{"input": "co may anh fuull frame canon eos 5d mark camera sau 24 mp ko", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0}, "prefs": []}}
+{"input": "dang tim may bao", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "ban co giay nen va do dung bep auchan papier it hon 40 k k", "output": {"category": "Nhà bếp", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "shop oi co nhan hon 270 nghin khong a", "output": {"category": "Nhẫn", "slots": {"price_min": 270000}, "prefs": []}}
+{"input": "muon mua thuc pham chuc nanng swanson milk thistle khong muon qua 360 nghin", "output": {"category": "Thực phẩm chức năng", "slots": {"price_max": 360000}, "prefs": []}}
+{"input": "co ban quan jeans khong shop", "output": {"category": "Quần", "slots": {}, "prefs": []}}
+{"input": "muon mua dau hao", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "tim mi it hon 20 k", "output": {"category": "Đồ khô", "slots": {"price_max": 20000}, "prefs": []}}
+{"input": "tu van dam xanh chi co 1.5 tr thoi giup minh", "output": {"category": "Váy đầm", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "minh can nuoc xa vai l arbre vert souffle de", "output": {"category": "Nước giặt & Nước xả", "slots": {}, "prefs": []}}
+{"input": "dt vivo x21 vien pin 5000mah 6 gb ram tro len", "output": {"category": "Điện thoại", "slots": {"battery_mah": 5000.0, "ram_gb": 6.0}, "prefs": []}}
+{"input": "choi phat tran long chi co 80 nghin thoi nao tot", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_max": 80000}, "prefs": []}}
+{"input": "tim trong cajon go loanh quanh 3 tr", "output": {"category": "Nhạc cụ", "slots": {"price_min": 2100000.0, "price_max": 3900000.0}, "prefs": []}}
+{"input": "muon mua thuc an cho thu cung", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "can mua dien thoai vivo man to 16 gb ram tro len hon 10tr", "output": {"category": "Điện thoại", "slots": {"ram_gb": 16.0, "price_min": 10000000}, "prefs": ["screen_inch"]}}
+{"input": "cho minh xem dau goi pantene it hon 210 nghin", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 210000}, "prefs": []}}
+{"input": "tu van day chuyen chi co 810 ngan thoi giup minh", "output": {"category": "Dây chuyền & Vòng cổ", "slots": {"price_max": 810000}, "prefs": []}}
+{"input": "co sach ngoai van ko", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "goi y dau goi it hon 180 k voi", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 180000}, "prefs": []}}
+{"input": "dang tim com pa", "output": {"category": "Dụng cụ học tập", "slots": {}, "prefs": []}}
+{"input": "goi y dau goi it hon 220 ngan voi", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 220000}, "prefs": []}}
+{"input": "kiem xe day co 5 trieu", "output": {"category": "Đồ dùng cho bé", "slots": {"price_min": 3500000.0, "price_max": 6500000.0}, "prefs": []}}
+{"input": "can mua apple de thiet ke 3d chi co 49 cu thoi kich thuoc man hinh 16 inch", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 16.0, "price_max": 49000000}, "prefs": ["ram_gb"]}}
+{"input": "cho minh xem mi nissin top ramen chili loanh quanh 20k", "output": {"category": "Đồ khô", "slots": {"price_min": 14000.0, "price_max": 26000.0}, "prefs": []}}
+{"input": "dang tim do uong", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "dang tim banh trang", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "kem duong da cerave hydraterende hon 90 nao tot", "output": {"category": "Chăm sóc da", "slots": {"price_min": 90000}, "prefs": []}}
+{"input": "shop oi co banh khong a", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "tu van bao trong khoang 2.000.000 toi 2.5 cu giup minh", "output": {"category": "Balo", "slots": {"price_min": 2000000.0, "price_max": 2500000.0}, "prefs": []}}
+{"input": "co day dong ho vai nato ko", "output": {"category": "Phụ kiện đồng hồ", "slots": {}, "prefs": []}}
+{"input": "shop co sach ngoai van the subtle art of not khong", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "can mua bo nhong khong muon qua 550 k", "output": {"category": "Phụ kiện xe máy", "slots": {"price_max": 550000}, "prefs": []}}
+{"input": "tu van quat dung it hon 850 ngan giup minh", "output": {"category": "Máy lọc không khí & Quạt", "slots": {"price_max": 850000}, "prefs": []}}
+{"input": "ca phe hoa tan nescafe loai nao ngon", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "goi y com pa kim loai hoc snh voi", "output": {"category": "Dụng cụ học tập", "slots": {}, "prefs": []}}
+{"input": "co day dong ho vai ko", "output": {"category": "Phụ kiện đồng hồ", "slots": {}, "prefs": []}}
+{"input": "muon mua may choi game luu tru 256 gb khong muon qua 15 tr", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0, "price_max": 15000000}, "prefs": []}}
+{"input": "goi y tro choi rut go trong khoang 150 toi 310k voi", "output": {"category": "Board game & Xếp hình", "slots": {"price_min": 150000, "price_max": 310000}, "prefs": []}}
+{"input": "dam xam dang suong it hon 1 trieu nao tot", "output": {"category": "Váy đầm", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "co ban nuoc giai khat khong shop", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "kiem narta magnesium protect", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "cho mk xem nike", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "tim vo lang choi game logitech chi co 10.000.000 thoi", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {"price_max": 10000000}, "prefs": []}}
+{"input": "shop co dam xanh la dang xoe khong", "output": {"category": "Váy đầm", "slots": {}, "prefs": []}}
+{"input": "sach ngoai van zero to one khong den it hon 290 gia bao nhieu", "output": {"category": "Sách", "slots": {"price_max": 290000}, "prefs": []}}
+{"input": "sensilis senstive skin chi co 310 k thoi gia bao nhieu", "output": {"category": "Chăm sóc da", "slots": {"price_max": 310000}, "prefs": []}}
+{"input": "can mua sach ngoai", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "shop co cham soc da khong muon qua 140k khong", "output": {"category": "Chăm sóc da", "slots": {"price_max": 140000}, "prefs": []}}
+{"input": "can mua apple hon 2.5 cu luu tru 128 gb dung luong ram 16gb", "output": {"category": "Điện thoại", "slots": {"storage_gb": 128.0, "ram_gb": 16.0, "price_min": 2500000.0}, "prefs": []}}
+{"input": "kem duong mixa 210 ngan gi do nao tot", "output": {"category": "Chăm sóc da", "slots": {"price_min": 147000.0, "price_max": 273000.0}, "prefs": []}}
+{"input": "tim nuoc mam longdan instant fish co 40k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 28000.0, "price_max": 52000.0}, "prefs": []}}
+{"input": "shop co dong ho nu rolex cellini khong muon qua 364 tr khong", "output": {"category": "Đồng hồ nữ", "slots": {"price_max": 364000000}, "prefs": []}}
+{"input": "mk can thuoc cuon thep 5m", "output": {"category": "Dụng cụ cầm tay", "slots": {}, "prefs": []}}
+{"input": "shop oi co giay nen it hon 60k khong a", "output": {"category": "Nhà bếp", "slots": {"price_max": 60000}, "prefs": []}}
+{"input": "muon mua sach ngoai van", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "cho minh xem tui da heshe", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "may choi", "output": {"category": "Máy chơi game", "slots": {}, "prefs": []}}
+{"input": "xa phong khong muon qua 50 k nao tot", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 50000}, "prefs": []}}
+{"input": "ban co banh gao nuong orion chi co 130 ngan thoi k", "output": {"category": "Đồ khô", "slots": {"price_max": 130000}, "prefs": []}}
+{"input": "danng tim dau goi garnier shampooing nutrition profonde 140 ngan den 230 k", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 140000, "price_max": 230000}, "prefs": []}}
+{"input": "goi y dau goi cadum shampooing et voi", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "ban co co ve co 90 ngan k", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_min": 62999.99999999999, "price_max": 117000.0}, "prefs": []}}
+{"input": "co ban tra suntory oolong tea hon 20 k khong shop", "output": {"category": "Đồ uống", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "goi y mu bao hiem khong muon qua 800 nghin voi", "output": {"category": "Mũ bảo hiểm", "slots": {"price_max": 800000}, "prefs": []}}
+{"input": "mua xa phong rua tay attitude tu 180 ngan tro len", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 180000}, "prefs": []}}
+{"input": "muon mua gia vi espig romarin provence rosemary leaves co 30 k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "ban co xe mo hinh hon 110 k", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {"price_min": 110000}, "prefs": []}}
+{"input": "do an vat tu 30 tro len con hang khong", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 30000}, "prefs": []}}
+{"input": "dang tim sach ngoai van the lean startup khoi nghiep", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "tu van ban ui giup minh", "output": {"category": "Bàn ủi & Máy may", "slots": {}, "prefs": []}}
+{"input": "dep birkenstock arizona con hang khong", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "dong ho casio g shock ga 100 chi co 4tr thoi con hang khong", "output": {"category": "Đồng hồ nam", "slots": {"price_max": 4000000.0}, "prefs": []}}
+{"input": "kiem lan khu mui deliplus deodorant cream chi co 110k thoi", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 110000}, "prefs": []}}
+{"input": "shop co vong deo tay thong minh khong", "output": {"category": "Đồng hồ thông minh", "slots": {}, "prefs": []}}
+{"input": "dien thoai 5.5 trieu gi do man 6.7 inches nao tot", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.7, "price_min": 3849999.9999999995, "price_max": 7150000.0}, "prefs": []}}
+{"input": "co ban sua tuoi tiet trunng khong duong hop tu 60k tro len khong shop", "output": {"category": "Đồ uống", "slots": {"price_min": 60000}, "prefs": []}}
+{"input": "shop co but chi kim staedtler 925 hon 130 nghin khong", "output": {"category": "Dụng cụ học tập", "slots": {"price_min": 130000}, "prefs": []}}
+{"input": "kiem hop xoay", "output": {"category": "Phụ kiện đồng hồ", "slots": {}, "prefs": []}}
+{"input": "shop co kem danh colgte khong", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "can mua banh trang choysco palmtree rice paper tu 20 nghin tro len", "output": {"category": "Đồ khô", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "muon mua apple pin xai ca ngay ram it nhat 4g", "output": {"category": "Điện thoại", "slots": {"ram_gb": 4.0}, "prefs": ["battery"]}}
+{"input": "mua nuoc rua chen", "output": {"category": "Nước rửa chén", "slots": {}, "prefs": []}}
+{"input": "shop oi co dau chan may manfrotto 804rc2 it hon 1.5tr khong a", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "co ca hoi phi le cat khuc ko", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "kiem mu bao hiem xe dap the thao khong muon qua 820", "output": {"category": "Mũ bảo hiểm", "slots": {"price_max": 820000}, "prefs": []}}
+{"input": "kiem thuc pham chuc nang", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "co doussy savon marseille ko", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "mua dau goi cadum shampooing et chi co 170k thoi", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 170000}, "prefs": []}}
+{"input": "gay cricket loai nao ngon", "output": {"category": "Dụng cụ tập luyện", "slots": {}, "prefs": []}}
+{"input": "dang tim apple man to chi co 4tr5 thoi man hinh rong 6.7 inch", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.7, "price_max": 4500000.0}, "prefs": ["screen_inch"]}}
+{"input": "can mua gang tay", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "shop co may anh full frame khong", "output": {"category": "Máy ảnh", "slots": {}, "prefs": []}}
+{"input": "dau chan may chi co 1,5 trieu thoi nao tot", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "cho minh xem giay dep", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "coca cola loanh quanh 10k con hang khong", "output": {"category": "Đồ uống", "slots": {"price_min": 7000.0, "price_max": 13000.0}, "prefs": []}}
+{"input": "mk can may mai khac da nang", "output": {"category": "Dụng cụ điện", "slots": {}, "prefs": []}}
+{"input": "mua may tao", "output": {"category": "Máy lọc không khí & Quạt", "slots": {}, "prefs": []}}
+{"input": "tu van kinh thuc trong khoang 6 tr toi 11.000.000 bo nho toi thieu 256gb giup minh", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0, "price_min": 6000000.0, "price_max": 11000000}, "prefs": []}}
+{"input": "tim vo lang choi gaame logitech 11tr gi do", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {"price_min": 7699999.999999999, "price_max": 14300000.0}, "prefs": []}}
+{"input": "tim may anh camera chinh 45mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 45.0}, "prefs": []}}
+{"input": "ban co trai cay cora k", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "mi nissin top ramen chili flavor chi co 20k thoi nao tot", "output": {"category": "Đồ khô", "slots": {"price_max": 20000}, "prefs": []}}
+{"input": "nhan loanh quanh 450 k loai nao ngon", "output": {"category": "Nhẫn", "slots": {"price_min": 315000.0, "price_max": 585000.0}, "prefs": []}}
+{"input": "herbal essences coconut milk khong muon qua 180k gia bao nhieu", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 180000}, "prefs": []}}
+{"input": "kiem dung cu dien chi co 370 k thoi", "output": {"category": "Dụng cụ điện", "slots": {"price_max": 370000}, "prefs": []}}
+{"input": "minh can khan giay leader price 50 ngan gi do", "output": {"category": "Giấy & Khăn giấy", "slots": {"price_min": 35000.0, "price_max": 65000.0}, "prefs": []}}
+{"input": "co ban gay cricket khong shop", "output": {"category": "Dụng cụ tập luyện", "slots": {}, "prefs": []}}
+{"input": "ban co kem danh rang chi co 50 nghin thoi k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 50000}, "prefs": []}}
+{"input": "mua kinh mat xanh den phan", "output": {"category": "Kính mắt", "slots": {}, "prefs": []}}
+{"input": "tim dau an thuc vat cao cap chai khong muon qua 150", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "ban co sach k", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "can mua chao gang chi co 1tr5 thoi", "output": {"category": "Nhà bếp", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "shop oi co dau goi cadum shampooing et 100 nghin den 180k khong a", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 100000, "price_max": 180000}, "prefs": []}}
+{"input": "co giay nen va do dung co 70 nghin ko", "output": {"category": "Nhà bếp", "slots": {"price_min": 49000.0, "price_max": 91000.0}, "prefs": []}}
+{"input": "can mua cham soc da", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "gia vi espig 20 k den 40 nghin nao tot", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000, "price_max": 40000}, "prefs": []}}
+{"input": "mk can dong ho nam co 4 trieu", "output": {"category": "Đồng hồ nam", "slots": {"price_min": 2800000.0, "price_max": 5200000.0}, "prefs": []}}
+{"input": "co ong cau long long vu 12 qua ko", "output": {"category": "Dụng cụ tập luyện", "slots": {}, "prefs": []}}
+{"input": "goi y may choi 8k den 14tr luu tru 1 tb voi", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 1024.0, "price_min": 8000000.0, "price_max": 14000000}, "prefs": []}}
+{"input": "kiem sua rua mat phytamine gel loanh quanh 150k", "output": {"category": "Chăm sóc da", "slots": {"price_min": 105000.0, "price_max": 195000.0}, "prefs": []}}
+{"input": "giay new balance 574 loai nao ngon", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "co nuoc tay trang bioderma sensibio h2o micellar water ko", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "nuoc rua gia bao nhieu", "output": {"category": "Nước rửa chén", "slots": {}, "prefs": []}}
+{"input": "goi y ca hoi phi le cat khuc trong khoang 250 ngan toi 480 nghin voi", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 250000, "price_max": 480000}, "prefs": []}}
+{"input": "cho minh xem bo lap 1.5tr den 3 cu", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {"price_min": 1500000.0, "price_max": 3000000.0}, "prefs": []}}
+{"input": "co ban thuc an cho thu cung chi co 210 thoi khong shop", "output": {"category": "Thức ăn thú cưng", "slots": {"price_max": 210000}, "prefs": []}}
+{"input": "goi y tro choi 190k den 290 voi", "output": {"category": "Board game & Xếp hình", "slots": {"price_min": 190000, "price_max": 290000}, "prefs": []}}
+{"input": "can mua nail couture bng lau co 290 k", "output": {"category": "Trang điểm", "slots": {"price_min": 203000.0, "price_max": 377000.0}, "prefs": []}}
+{"input": "can mua vanh ro bong ro treo tuong trong khoang 650 nghin toi 1.5 trieu", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_min": 650000, "price_max": 1500000.0}, "prefs": []}}
+{"input": "mua nuoc tuong trong khoang 20 toi 40k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000, "price_max": 40000}, "prefs": []}}
+{"input": "ban co kem duong k", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "shop co nha bep hon 630 nghin khong", "output": {"category": "Nhà bếp", "slots": {"price_min": 630000}, "prefs": []}}
+{"input": "dang tim gia vi flackers multi seed trong khoang 20 nghin toi 40 k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000, "price_max": 40000}, "prefs": []}}
+{"input": "mua thuc an khong muon qua 180 ngan", "output": {"category": "Thức ăn thú cưng", "slots": {"price_max": 180000}, "prefs": []}}
+{"input": "can mua man hinh may tinh trong khoang 4.000.000 toi 6 trieu", "output": {"category": "Máy tính & Laptop", "slots": {"price_min": 4000000.0, "price_max": 6000000.0}, "prefs": []}}
+{"input": "tim nha bep", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "muon mua tui da", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "co weight watchers pouulet au ko", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "dau an tragata nao tot", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "co ban nuoc giat persil 130 k den 180 khong shop", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_min": 130000, "price_max": 180000}, "prefs": []}}
+{"input": "mua thuc an perfect fit", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "co ban thuc pham chuc nang swanson khong shop", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "kiem kem duong da tay deliplus crema reparadora it hon 140 nghin", "output": {"category": "Chăm sóc da", "slots": {"price_max": 140000}, "prefs": []}}
+{"input": "goi y do uong voi", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "tim may mai khac da nang dremel chi co 2.000.000 thoi", "output": {"category": "Dụng cụ điện", "slots": {"price_max": 2000000.0}, "prefs": []}}
+{"input": "ca phe co 180k gia bao nhieu", "output": {"category": "Đồ uống", "slots": {"price_min": 125999.99999999999, "price_max": 234000.0}, "prefs": []}}
+{"input": "co ban kem chong la rosee co 450 ngan khong shop", "output": {"category": "Chăm sóc da", "slots": {"price_min": 315000.0, "price_max": 585000.0}, "prefs": []}}
+{"input": "kiem camera chong", "output": {"category": "Camera hành trình & Action cam", "slots": {}, "prefs": []}}
+{"input": "mua dau an it hon 130 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 130000}, "prefs": []}}
+{"input": "shop co dien thoai samsung man hinh bu hon 12 cu chup 64mp khong", "output": {"category": "Điện thoại", "slots": {"camera_mp": 64.0, "price_min": 12000000}, "prefs": ["screen_inch"]}}
+{"input": "can mua amy seasoning powder", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "co mu bao hiem xe dap 700 nghin gi do ko", "output": {"category": "Mũ bảo hiểm", "slots": {"price_min": 489999.99999999994, "price_max": 910000.0}, "prefs": []}}
+{"input": "shop co do kho khong", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "kem chong nang svr spray sun secure spf nao tot", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "mk can may anh mirrorless sony alpha camera sau 24 mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0}, "prefs": []}}
+{"input": "muon mua may anh chup lay lien chi co 2 tr thoi", "output": {"category": "Máy ảnh", "slots": {"price_max": 2000000.0}, "prefs": []}}
+{"input": "goi y but chi kim trong khoang 140 k toi 250 voi", "output": {"category": "Dụng cụ học tập", "slots": {"price_min": 140000, "price_max": 250000}, "prefs": []}}
+{"input": "co ban that lung da nam khoa khong muon qua 370 k khong shop", "output": {"category": "Túi ví & Phụ kiện", "slots": {"price_max": 370000}, "prefs": []}}
+{"input": "shop co dien thoai iphone 5s bo nho toi thieu 256 giga khong", "output": {"category": "Điện thoại", "slots": {"storage_gb": 256.0}, "prefs": []}}
+{"input": "tim giay dinh nikke tu 1 cu tro len", "output": {"category": "Giày dép", "slots": {"price_min": 1000000.0}, "prefs": []}}
+{"input": "shop co longdan instant fish khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "shop co chin su chili sauce khong muon qua 30 khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "tim kem danh daily sensitivity protection strong teeth healthy gums co 40 k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 28000.0, "price_max": 52000.0}, "prefs": []}}
+{"input": "goi y perfect fit senior 7 voi", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "co ban do uong khong shop", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "shop oi co tro choi rut go jenga 54 thanh tu 160 tro len khong a", "output": {"category": "Board game & Xếp hình", "slots": {"price_min": 160000}, "prefs": []}}
+{"input": "tu van keo simpkins chi co 40 thoi giup minh", "output": {"category": "Đồ ăn vặt", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "may anh khong muon qua 12.000.000 chup 26mp con hang khong", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 26.0, "price_max": 12000000}, "prefs": []}}
+{"input": "ban co giay nen va do dung bep auchan papier k", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "shop oi co listerine khong muon qua 130 nghin khong a", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 130000}, "prefs": []}}
+{"input": "ban co balo leo it hon 1 tr k", "output": {"category": "Balo", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "minh can may anh chup lay lien fujifilm instax mini khong muon qua 2 trieu", "output": {"category": "Máy ảnh", "slots": {"price_max": 2000000.0}, "prefs": []}}
+{"input": "minh can sua tam le petit marseillais trong khoang 100 k toi 210k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 100000, "price_max": 210000}, "prefs": []}}
+{"input": "xa phong doussy loai nao ngon", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "shop oi co may choi game microsoft xbox series x bo nho toi thieu 2 tb khong a", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 2048.0}, "prefs": []}}
+{"input": "can mua thuc pham", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "co giay khan giay ko", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "cho mk xem day chuyen chi co 640 nghin thoi", "output": {"category": "Dây chuyền & Vòng cổ", "slots": {"price_max": 640000}, "prefs": []}}
+{"input": "cho minh xem sach ngoai van the lean 170 ngan den 380k", "output": {"category": "Sách", "slots": {"price_min": 170000, "price_max": 380000}, "prefs": []}}
+{"input": "cho minh xem coc nhom den giu nhiet", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "banh trag choysco palmtree loai nao ngon", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "mua dien thoai vivo x21 camera chinh 48mp", "output": {"category": "Điện thoại", "slots": {"camera_mp": 48.0}, "prefs": []}}
+{"input": "co ban banh gao nuong orion khong muon qua 130 nghin khong shop", "output": {"category": "Đồ khô", "slots": {"price_max": 130000}, "prefs": []}}
+{"input": "mua dau an simplly nature coconut oil co 120 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 84000.0, "price_max": 156000.0}, "prefs": []}}
+{"input": "kiem vo lang khong muon qua 9.5 trieu", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {"price_max": 9500000.0}, "prefs": []}}
+{"input": "goi y swanson milk thistle it hon 380 voi", "output": {"category": "Thực phẩm chức năng", "slots": {"price_max": 380000}, "prefs": []}}
+{"input": "kiem banh trag chanh khang food", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "cho minh xem apple dung luong ram 32gb loanh quanh 52tr", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 32.0, "price_min": 36400000.0, "price_max": 67600000.0}, "prefs": []}}
+{"input": "mua dung cu dien", "output": {"category": "Dụng cụ điện", "slots": {}, "prefs": []}}
+{"input": "nuoc suc mieng listerine hon 90 k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 90000}, "prefs": []}}
+{"input": "shop oi co apple khong muon qua 49tr khong a", "output": {"category": "Máy tính & Laptop", "slots": {"price_max": 49000000}, "prefs": []}}
+{"input": "cho minh xem hop xoay", "output": {"category": "Phụ kiện đồng hồ", "slots": {}, "prefs": []}}
+{"input": "goi y ban ui 640 nghin den 1 cu voi", "output": {"category": "Bàn ủi & Máy may", "slots": {"price_min": 640000, "price_max": 1000000.0}, "prefs": []}}
+{"input": "may anh chup lay lien chi co 1.5 trieu thoi camera chinh 24mp con hang khong", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0, "price_max": 1500000.0}, "prefs": []}}
+{"input": "bo nhong xich xe may nao tot", "output": {"category": "Phụ kiện xe máy", "slots": {}, "prefs": []}}
+{"input": "minh can deliplus crema reparadora it hon 140k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 140000}, "prefs": []}}
+{"input": "kiem dam da hoi den", "output": {"category": "Váy đầm", "slots": {}, "prefs": []}}
+{"input": "xa phong tam taous it hon 50 ngan loai nao ngon", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 50000}, "prefs": []}}
+{"input": "co sua tuoi tiet trung khong duong hop ko", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "giy nen hon 20 ngan nao tot", "output": {"category": "Nhà bếp", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "hanh tim loai nao ngon", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "shop oi co day dong ho vai hon 150 ngan khong a", "output": {"category": "Phụ kiện đồng hồ", "slots": {"price_min": 150000}, "prefs": []}}
+{"input": "co apple 16 gb ram tro len trong khoang 3.000.000 toi 7.5 tr ko", "output": {"category": "Điện thoại", "slots": {"ram_gb": 16.0, "price_min": 3000000.0, "price_max": 7500000.0}, "prefs": []}}
+{"input": "tu van may anh fll frame canon 50.000.000 gi do camera sau 45 mp giup minh", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 45.0, "price_min": 35000000.0, "price_max": 65000000.0}, "prefs": []}}
+{"input": "man hinh may tinh ips 3.000.000 den 6,5 tr man 15.6 inches gia bao nhieu", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 15.6, "price_min": 3000000.0, "price_max": 6500000.0}, "prefs": []}}
+{"input": "co do uong ko", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "nuoc suc mieng listerine it hon 120 nao tot", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 120000}, "prefs": []}}
+{"input": "tu van khan uot em be action lingettes bebe sennsitive it hon 90 nghin giup minh", "output": {"category": "Đồ dùng cho bé", "slots": {"price_max": 90000}, "prefs": []}}
+{"input": "chaao xao", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "tu van that lung giup minh", "output": {"category": "Túi ví & Phụ kiện", "slots": {}, "prefs": []}}
+{"input": "tim van phong pham it hon 2 trieu", "output": {"category": "Văn phòng phẩm", "slots": {"price_max": 2000000.0}, "prefs": []}}
+{"input": "tim thng rac", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "dam da 2tr den 4 cu", "output": {"category": "Váy đầm", "slots": {"price_min": 2000000.0, "price_max": 4000000.0}, "prefs": []}}
+{"input": "kiem bo nhong xich xe may loanh quanh 800 ngan", "output": {"category": "Phụ kiện xe máy", "slots": {"price_min": 560000.0, "price_max": 1040000.0}, "prefs": []}}
+{"input": "bep dien don mat kinh con hang khong", "output": {"category": "Đồ điện nhà bếp", "slots": {}, "prefs": []}}
+{"input": "may choi game loanh quanh 12 cu loai nao ngon", "output": {"category": "Máy chơi game", "slots": {"price_min": 8400000.0, "price_max": 15600000.0}, "prefs": []}}
+{"input": "tu van olay ultra moisture hon 290 nghin giup minh", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 290000}, "prefs": []}}
+{"input": "co ban cham soc toc khong shop", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "giay cao got it hon 2.5 tr loai nao ngon", "output": {"category": "Giày dép", "slots": {"price_max": 2500000.0}, "prefs": []}}
+{"input": "mua nuoc tay trang it hon 180k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 180000}, "prefs": []}}
+{"input": "co nhac cu ko", "output": {"category": "Nhạc cụ", "slots": {}, "prefs": []}}
+{"input": "den flash godox v850iii cho may anh 1,5 tr den 2.5tr loai nao ngon", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_min": 1500000.0, "price_max": 2500000.0}, "prefs": []}}
+{"input": "cerave blemish control khong muon qua 210 ngan nao tot", "output": {"category": "Chăm sóc da", "slots": {"price_max": 210000}, "prefs": []}}
+{"input": "co ban elsrve huile extraordinaire khong shop", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "goi y sach ngoai van diary of voi", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "muon mua bioderma sebium gel tu 20 nghin tro len", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "muon mua gia vi 20k den 40 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000, "price_max": 40000}, "prefs": []}}
+{"input": "kiem nha bep", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "muon mua thuc pham", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "minh can sua duong 110 nghin den 210k", "output": {"category": "Chăm sóc da", "slots": {"price_min": 110000, "price_max": 210000}, "prefs": []}}
+{"input": "kem duong da betty s nature gel 92 con hang khong", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "cho mk xem chat tay unilever loanh quanh 70k", "output": {"category": "Chất tẩy rửa", "slots": {"price_min": 49000.0, "price_max": 91000.0}, "prefs": []}}
+{"input": "may anh full frame chup 24mp loai nao ngon", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0}, "prefs": []}}
+{"input": "can mua catisfactions met zalige tu 120k tro len", "output": {"category": "Thức ăn thú cưng", "slots": {"price_min": 120000}, "prefs": []}}
+{"input": "gat mua o to silicon cap tu 240 ngan tro len nao tot", "output": {"category": "Phụ kiện ô tô", "slots": {"price_min": 240000}, "prefs": []}}
+{"input": "dang tim dt chi co 12 cu thoi kich thuoc man hinh 6.5 inch", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.5, "price_max": 12000000}, "prefs": []}}
+{"input": "but chi 120 nghin den 270 ngan", "output": {"category": "Dụng cụ học tập", "slots": {"price_min": 120000, "price_max": 270000}, "prefs": []}}
+{"input": "mua colgate 60k gi do", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 42000.0, "price_max": 78000.0}, "prefs": []}}
+{"input": "co tui xach nu den elegance ko", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "kiem tui xach elegance collection 2 trieu gi do", "output": {"category": "Túi xách", "slots": {"price_min": 1400000.0, "price_max": 2600000.0}, "prefs": []}}
+{"input": "ban co man hinh may tinh ips man hinh bu ram it nhat 16g k", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 16.0}, "prefs": ["screen_inch"]}}
+{"input": "co may choi game microsoft xbox series x trong khoang 10 cu toi 14.000.000 ko", "output": {"category": "Máy chơi game", "slots": {"price_min": 10000000, "price_max": 14000000}, "prefs": []}}
+{"input": "giay dep con hang khong", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "maison veerte liquide vaisselle nao tot", "output": {"category": "Nước rửa chén", "slots": {}, "prefs": []}}
+{"input": "goi y ghe an dam voi", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "giay nen va do dung con hang khong", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "kem duong da tay deliplus crema reparadora 140 ngan gi do gia bao nhieu", "output": {"category": "Chăm sóc da", "slots": {"price_min": 98000.0, "price_max": 182000.0}, "prefs": []}}
+{"input": "co snack lays ko", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "tu van trang diem chi co 90 ngan thoi giup minh", "output": {"category": "Trang điểm", "slots": {"price_max": 90000}, "prefs": []}}
+{"input": "goi y sach co 240k voi", "output": {"category": "Sách", "slots": {"price_min": 168000.0, "price_max": 312000.0}, "prefs": []}}
+{"input": "kiem dong ho nu rolex cellini it hon 504.000.000", "output": {"category": "Đồng hồ nữ", "slots": {"price_max": 504000000}, "prefs": []}}
+{"input": "goi y giay cao loanh quanh 2.5tr voi", "output": {"category": "Giày dép", "slots": {"price_min": 1750000.0, "price_max": 3250000.0}, "prefs": []}}
+{"input": "co con meo den ko", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "co ly thuy tinh cuong luc bo 6 ly ko", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "co vali nhom rimowa original cabin ko", "output": {"category": "Vali & Túi du lịch", "slots": {}, "prefs": []}}
+{"input": "dang tim sua rua mat cerave blemish control cleanser", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "tu van sach khong muon qua 220 ngan giup minh", "output": {"category": "Sách", "slots": {"price_max": 220000}, "prefs": []}}
+{"input": "shop oi co dien thoai pin xai ca ngay 4000 mah tro len khong a", "output": {"category": "Điện thoại", "slots": {"battery_mah": 4000.0}, "prefs": ["battery"]}}
+{"input": "co ban son mong tay mau do nail couture bong chi co 240 nghin thoi khong shop", "output": {"category": "Trang điểm", "slots": {"price_max": 240000}, "prefs": []}}
+{"input": "vay dam con hang khong", "output": {"category": "Váy đầm", "slots": {}, "prefs": []}}
+{"input": "shop co dien thoai vivo x21 chup 12mp pin xai ca ngay khong", "output": {"category": "Điện thoại", "slots": {"camera_mp": 12.0}, "prefs": ["battery"]}}
+{"input": "tim kem duong da 180 k gi do", "output": {"category": "Chăm sóc da", "slots": {"price_min": 125999.99999999999, "price_max": 234000.0}, "prefs": []}}
+{"input": "co ban day chuyen bac mat da 780 k gi do khong shop", "output": {"category": "Dây chuyền & Vòng cổ", "slots": {"price_min": 546000.0, "price_max": 1014000.0}, "prefs": []}}
+{"input": "cho minh xem may xay chi co 18 trieu thoi", "output": {"category": "Đồ điện nhà bếp", "slots": {"price_max": 18000000}, "prefs": []}}
+{"input": "giay dep con hang khong", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "nuoc giai khat sparkling gold lime cola gia bao nhieu", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "kem duong da kalos it hon 190 nghin loai nao ngon", "output": {"category": "Chăm sóc da", "slots": {"price_max": 190000}, "prefs": []}}
+{"input": "goi y dong ho voi", "output": {"category": "Đồng hồ nữ", "slots": {}, "prefs": []}}
+{"input": "van phonng pham khong muon qua 950 k loai nao ngon", "output": {"category": "Văn phòng phẩm", "slots": {"price_max": 950000}, "prefs": []}}
+{"input": "nuoc xa it hon 170 con hang khong", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_max": 170000}, "prefs": []}}
+{"input": "muon mua may anh camera chinh 45mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 45.0}, "prefs": []}}
+{"input": "hat dinh duong fami nuts gia bao nhieu", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "bo nhong khong muon qua 590k nao tot", "output": {"category": "Phụ kiện xe máy", "slots": {"price_max": 590000}, "prefs": []}}
+{"input": "hanh tim hon 30 k con hang khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 30000}, "prefs": []}}
+{"input": "shop oi co may bao khong a", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "shop co a one a one khong", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "co simpkins bonbons de ko", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "minh can head shoulders anti dandruff it hon 160k", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 160000}, "prefs": []}}
+{"input": "tu van nha bep 60k gi do giup minh", "output": {"category": "Nhà bếp", "slots": {"price_min": 42000.0, "price_max": 78000.0}, "prefs": []}}
+{"input": "muon mua xe day chy bo cho", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "ghe an dam stokke tripp trapp it hon 10 tr nao tot", "output": {"category": "Đồ dùng cho bé", "slots": {"price_max": 10000000}, "prefs": []}}
+{"input": "kiem dao bao", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "can mua dan guitar it hon 18 tr", "output": {"category": "Nhạc cụ", "slots": {"price_max": 18000000}, "prefs": []}}
+{"input": "shop oi co xeng xao tre tu nhien khong a", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "bo do the thao ni", "output": {"category": "Quần áo thể thao", "slots": {}, "prefs": []}}
+{"input": "dang tim nhac cu it hon 3 trieu", "output": {"category": "Nhạc cụ", "slots": {"price_max": 3000000.0}, "prefs": []}}
+{"input": "muon mua thuc an", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "sua rua cerave chi co 250 thoi", "output": {"category": "Chăm sóc da", "slots": {"price_max": 250000}, "prefs": []}}
+{"input": "xa phong tam doussy savon marseille", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "shop oi co may choi game microsoft xbox chi co 15 tr thoi bo nho toi thieu 256gb khong a", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0, "price_max": 15000000}, "prefs": []}}
+{"input": "shop co mu bao hiem xe dap the thao co 790k khong", "output": {"category": "Mũ bảo hiểm", "slots": {"price_min": 553000.0, "price_max": 1027000.0}, "prefs": []}}
+{"input": "co ban xe day chay bo cho be jogging stroller khong shop", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "mua xa phong", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "mi samyang artificial spicy chicken gia bao nhieu", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "ban co hat dinh fami nuts k", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "minh can nuoc giai coca cola 10 ngan gi do", "output": {"category": "Đồ uống", "slots": {"price_min": 7000.0, "price_max": 13000.0}, "prefs": []}}
+{"input": "cho mk xem bo do khong muon qua 820 nghin", "output": {"category": "Quần áo thể thao", "slots": {"price_max": 820000}, "prefs": []}}
+{"input": "kiem snack lay s wavy cheddar cheese co 20k", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 14000.0, "price_max": 26000.0}, "prefs": []}}
+{"input": "can mua may choi game microsoft xbox series x 9 trieu den 18 tr ssd tu 512gb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 512.0, "price_min": 9000000.0, "price_max": 18000000}, "prefs": []}}
+{"input": "may anh mirrorless sony alpha khong muon qua 14 trieu gia bao nhieu", "output": {"category": "Máy ảnh", "slots": {"price_max": 14000000}, "prefs": []}}
+{"input": "shop co cui go cho be khong", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "vali nhom rimowa original cabin it hon 19 cu", "output": {"category": "Vali & Túi du lịch", "slots": {"price_max": 19000000}, "prefs": []}}
+{"input": "cho mk xem nuoc sot hon 50 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 50000}, "prefs": []}}
+{"input": "shop oi co sach ngoai van harry potter and the philosopher khong a", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "goi y lan khu mui voi", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "may choi trong khoang 9.5 toi 15tr gia bao nhieu", "output": {"category": "Máy chơi game", "slots": {"price_min": 9500000.0, "price_max": 15000000}, "prefs": []}}
+{"input": "kiem tuong ca remia tomato ketchup", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "can mua van phong pham co 940 k", "output": {"category": "Văn phòng phẩm", "slots": {"price_min": 658000.0, "price_max": 1222000.0}, "prefs": []}}
+{"input": "cadum nao tot", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "shop co bo lap rap 2tr5 gi do khong", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {"price_min": 1750000.0, "price_max": 3250000.0}, "prefs": []}}
+{"input": "tu van oni super degraissant giup minh", "output": {"category": "Nước rửa chén", "slots": {}, "prefs": []}}
+{"input": "ban co dia su trang tron bo 6 chiec loanh quanh 100 k k", "output": {"category": "Nhà bếp", "slots": {"price_min": 70000.0, "price_max": 130000.0}, "prefs": []}}
+{"input": "shop oi co khan giay khong a", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "tu van vifon pho giup minh", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "goi y quan voi", "output": {"category": "Quần", "slots": {}, "prefs": []}}
+{"input": "dam xam dang suong chi co 1.000.000 thoi", "output": {"category": "Váy đầm", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "thuc an cho thu cung eatable mais souffle gia bao nhieu", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "kiem may anh mirrorless camera chinh 20mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 20.0}, "prefs": []}}
+{"input": "can mua tra chi co 40 k thoi", "output": {"category": "Đồ uống", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "mua le petit marseillais gel douche it hon 160k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 160000}, "prefs": []}}
+{"input": "may tao it hon 890 ngan", "output": {"category": "Máy lọc không khí & Quạt", "slots": {"price_max": 890000}, "prefs": []}}
+{"input": "ban co mi tanoshi nouilles japonaises udon khong muon qua 20k k", "output": {"category": "Đồ khô", "slots": {"price_max": 20000}, "prefs": []}}
+{"input": "shop co may tinh laptop luu tru 1tb ram it nhat 8g khong", "output": {"category": "Máy tính & Laptop", "slots": {"storage_gb": 1024.0, "ram_gb": 8.0}, "prefs": []}}
+{"input": "co nuoc giai sparkling co 10k ko", "output": {"category": "Đồ uống", "slots": {"price_min": 7000.0, "price_max": 13000.0}, "prefs": []}}
+{"input": "tim may choi game microsoft xbox bo nho toi thieu 256 giga", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0}, "prefs": []}}
+{"input": "vali nhom rimowa original cabin hon 18.000.000", "output": {"category": "Vali & Túi du lịch", "slots": {"price_min": 18000000}, "prefs": []}}
+{"input": "tim dau an olivoila extra virgin olive oil", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "goi y khan uot action voi", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "khan uot em be loai nao ngon", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "shop co camera chong it hon 7tr khong", "output": {"category": "Camera hành trình & Action cam", "slots": {"price_max": 7000000.0}, "prefs": []}}
+{"input": "sach ngoi 280 k gi do gia bao nhieu", "output": {"category": "Sách", "slots": {"price_min": 196000.0, "price_max": 364000.0}, "prefs": []}}
+{"input": "affinity ultma gia bao nhieu", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "snack con hang khong", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "minh can quan jeans levi s 501", "output": {"category": "Quần", "slots": {}, "prefs": []}}
+{"input": "tu van apple macbook pro mau xam dung luong ram 16gb man hinh rong 14 inch giup minh", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 14.0, "ram_gb": 16.0}, "prefs": []}}
+{"input": "shop co xa phonng rua tay attitude super leaves trong khoang 160k toi 260k khong", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 160000, "price_max": 260000}, "prefs": []}}
+{"input": "mua nuoc hoa nu trong khoang 1,5tr toi 2.5tr", "output": {"category": "Nước hoa", "slots": {"price_min": 1500000.0, "price_max": 2500000.0}, "prefs": []}}
+{"input": "shop oi co kem danh rang khong a", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "kem chong nang la rosee lait solaire spf co 460 ngan gia bao nhieu", "output": {"category": "Chăm sóc da", "slots": {"price_min": 322000.0, "price_max": 598000.0}, "prefs": []}}
+{"input": "goi y dau an voi", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "shop oi co thung rac inox dap chan loanh quanh 350 k khong a", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_min": 244999.99999999997, "price_max": 455000.0}, "prefs": []}}
+{"input": "cho minh xem nuoc giai khat sparkling gold khong muon qua 10 nghin", "output": {"category": "Đồ uống", "slots": {"price_max": 10000}, "prefs": []}}
+{"input": "thuc pham loanh quanh 390 nghin nao tot", "output": {"category": "Thực phẩm chức năng", "slots": {"price_min": 273000.0, "price_max": 507000.0}, "prefs": []}}
+{"input": "tu van dao bao vo rau cu it hon 160 giup minh", "output": {"category": "Nhà bếp", "slots": {"price_max": 160000}, "prefs": []}}
+{"input": "tim may huy tu 1tr5 tro len", "output": {"category": "Văn phòng phẩm", "slots": {"price_min": 1500000.0}, "prefs": []}}
+{"input": "muon mua nuoc giat", "output": {"category": "Nước giặt & Nước xả", "slots": {}, "prefs": []}}
+{"input": "goi y sach ngoai voi", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "shop co nuoc xa khong muon qua 170k khong", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_max": 170000}, "prefs": []}}
+{"input": "do an vat trong khoang 10 nghin toi 20 con hang khong", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 10000, "price_max": 20000}, "prefs": []}}
+{"input": "co ban sua chua hipp tu 30k tro len khong shop", "output": {"category": "Đồ uống", "slots": {"price_min": 30000}, "prefs": []}}
+{"input": "cho mk xem dong ho fashion co", "output": {"category": "Đồng hồ nữ", "slots": {}, "prefs": []}}
+{"input": "khan giay rut hop khong muon qua 60k con hang khong", "output": {"category": "Giấy & Khăn giấy", "slots": {"price_max": 60000}, "prefs": []}}
+{"input": "tim sua tam olay ultra moisture bo hat mo", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "tim mu bao hiem crickeet co", "output": {"category": "Dụng cụ tập luyện", "slots": {}, "prefs": []}}
+{"input": "dang tim may choi game microsoft xbox series s it hon 8.5 trieu", "output": {"category": "Máy chơi game", "slots": {"price_max": 8500000.0}, "prefs": []}}
+{"input": "can mua quan jeans levi s 501 original hon 990 k", "output": {"category": "Quần", "slots": {"price_min": 990000}, "prefs": []}}
+{"input": "dang tim camera chong rung cam tay dji osmo pocket camera sau 45 mp it hon 7 trieu", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 45.0, "price_max": 7000000.0}, "prefs": []}}
+{"input": "kiiem kem chong nang", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "co gang tay cao su rua chen ko", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "cho minh xem kem duong da mixa la creme khong muon qua 240 k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 240000}, "prefs": []}}
+{"input": "muon mua chat tay unilever 80 nghin gi do", "output": {"category": "Chất tẩy rửa", "slots": {"price_min": 56000.0, "price_max": 104000.0}, "prefs": []}}
+{"input": "xa phong tam bioderma sebium gel mousse loai nao ngon", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "cui go loanh quanh 3 tr loai nao ngon", "output": {"category": "Đồ dùng cho bé", "slots": {"price_min": 2100000.0, "price_max": 3900000.0}, "prefs": []}}
+{"input": "minh can son duong moi vaseline aloe vera lippenbalsem", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "may choi game microsoft xbox 512 gb bo nho 8.000.000 gi do con hang khong", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 512.0, "price_min": 5600000.0, "price_max": 10400000.0}, "prefs": []}}
+{"input": "ban co kem duong da it hon 150 ngan k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "tu van sach hon 190 k giup minh", "output": {"category": "Sách", "slots": {"price_min": 190000}, "prefs": []}}
+{"input": "shop co may tao do am phun suong hon 550 k khong", "output": {"category": "Máy lọc không khí & Quạt", "slots": {"price_min": 550000}, "prefs": []}}
+{"input": "shop co nha bep loanh quanh 530 k khong", "output": {"category": "Nhà bếp", "slots": {"price_min": 371000.0, "price_max": 689000.0}, "prefs": []}}
+{"input": "dang tim hat dinh duong hon 90 k", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 90000}, "prefs": []}}
+{"input": "minh can gang tay cao su rua chen 30k gi do", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "dep nao tot", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "cho minh xem thuoc cuon", "output": {"category": "Dụng cụ cầm tay", "slots": {}, "prefs": []}}
+{"input": "muon mua cong tac dien am tuong khong muon qua 80 ngan", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {"price_max": 80000}, "prefs": []}}
+{"input": "cho minh xem xa phong attitude trong khoang 170 toi 290 k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 170000, "price_max": 290000}, "prefs": []}}
+{"input": "tim dong ho chay bo gps it hon 3,5tr", "output": {"category": "Đồng hồ thông minh", "slots": {"price_max": 3500000.0}, "prefs": []}}
+{"input": "co tra suntory ko", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "dang tim gat mua o to silicon loanh quanh 340 k", "output": {"category": "Phụ kiện ô tô", "slots": {"price_min": 237999.99999999997, "price_max": 442000.0}, "prefs": []}}
+{"input": "ban co quat dung 5 canh dieu khien tu xa khong muon qua 980 ngan k", "output": {"category": "Máy lọc không khí & Quạt", "slots": {"price_max": 980000}, "prefs": []}}
+{"input": "ban co sua tam olay ultra moisture bo hat mo trong khoang 240 ngan toi 400 k k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 240000, "price_max": 400000}, "prefs": []}}
+{"input": "can mua hat dinh duong simple whole cashews", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "minh can dt pin it nhat 6000 mah", "output": {"category": "Điện thoại", "slots": {"battery_mah": 6000.0}, "prefs": []}}
+{"input": "ban co kem danh rang daily sensitivity 50 k gi do k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 35000.0, "price_max": 65000.0}, "prefs": []}}
+{"input": "muon mua donng ho chay bo gps garmin forerunner chi co 4.000.000 thoi", "output": {"category": "Đồng hồ thông minh", "slots": {"price_max": 4000000.0}, "prefs": []}}
+{"input": "goi y choi phat tran long 40k den 70 voi", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_min": 40000, "price_max": 70000}, "prefs": []}}
+{"input": "kiem nha bep", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "ban co dien thoai iphone 5s co 6 tr k", "output": {"category": "Điện thoại", "slots": {"price_min": 4200000.0, "price_max": 7800000.0}, "prefs": []}}
+{"input": "muon mua chaam soc da khong muon qua 240 nghin", "output": {"category": "Chăm sóc da", "slots": {"price_max": 240000}, "prefs": []}}
+{"input": "tim nuoc tuong nam duong con it hon 40 k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "shop oi co may anh camera chinh 20mp khong a", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 20.0}, "prefs": []}}
+{"input": "shop co dong ho van nang fluke khong", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {}, "prefs": []}}
+{"input": "kem duong da it hon 190 k nao tot", "output": {"category": "Chăm sóc da", "slots": {"price_max": 190000}, "prefs": []}}
+{"input": "dang tim sach ngoai van hrry potter and the philosopher", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "danng tim dau an olivoila extra virgin trong khoang 60 ngan toi 120 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 60000, "price_max": 120000}, "prefs": []}}
+{"input": "tu van gia vi hon 20 giup minh", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "mua dau an tragata extra virgin 70 ngan den 110", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 70000, "price_max": 110000}, "prefs": []}}
+{"input": "nuoc tuong con meo den khong muon qua 40k con hang khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "mo let con hang khong", "output": {"category": "Dụng cụ cầm tay", "slots": {}, "prefs": []}}
+{"input": "co ban xe mo hinh hot wheels chi co 260 thoi khong shop", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {"price_max": 260000}, "prefs": []}}
+{"input": "minh can gia vi ricola alpin fresh sugar free mints", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "mua nuoc xa vai khong muon qua 150k", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "xa phong tam labell savon doux vegetale au chi co 60k thoi gia bao nhieu", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 60000}, "prefs": []}}
+{"input": "minh can gat mua", "output": {"category": "Phụ kiện ô tô", "slots": {}, "prefs": []}}
+{"input": "ban co dong ho van nang chi co 5 cu thoi k", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {"price_max": 5000000.0}, "prefs": []}}
+{"input": "goi y hop xoay dong ho co voi", "output": {"category": "Phụ kiện đồng hồ", "slots": {}, "prefs": []}}
+{"input": "dang tim may anh chup lay lien fujifilm instax mini trong khoang 1tr toi 2 cu chup 24mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0, "price_min": 1000000.0, "price_max": 2000000.0}, "prefs": []}}
+{"input": "goi y camera chong trong khoang 5 tr toi 8.5tr camera sau 45 mp voi", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 45.0, "price_min": 5000000.0, "price_max": 8500000.0}, "prefs": []}}
+{"input": "tim giam sempio apple vinegar", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "simpkins bonbons de gia bao nhieu", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "goi y giay dep hon 2tr voi", "output": {"category": "Giày dép", "slots": {"price_min": 2000000.0}, "prefs": []}}
+{"input": "can mua kem duong da kalos chi co 190 thoi", "output": {"category": "Chăm sóc da", "slots": {"price_max": 190000}, "prefs": []}}
+{"input": "shop oi co sensilis senstive skin khong a", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "goi y may anh mirrorless sony alpha a6000 kem lens camera chinh 24mp voi", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0}, "prefs": []}}
+{"input": "minh can dau chan may chi co 1,5tr thoi", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "co ban apple ssd tu 512 gb chi co 61 trieu thoi kich thuoc man hinh 14 inch khong shop", "output": {"category": "Máy tính & Laptop", "slots": {"storage_gb": 512.0, "screen_inch": 14.0, "price_max": 61000000}, "prefs": []}}
+{"input": "kieem gia vi weight watchers trong khoang 30k toi 40 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 30000, "price_max": 40000}, "prefs": []}}
+{"input": "nuoc rua maison verte it hon 80 k gia bao nhieu", "output": {"category": "Nước rửa chén", "slots": {"price_max": 80000}, "prefs": []}}
+{"input": "kiem giay dinh bong chay 1tr5 den 2.5tr", "output": {"category": "Giày dép", "slots": {"price_min": 1500000.0, "price_max": 2500000.0}, "prefs": []}}
+{"input": "can mua kinnh thuc ssd tu 1 tb khong muon qua 8,5 tr", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 1024.0, "price_max": 8500000.0}, "prefs": []}}
+{"input": "co ban sua lemon square choochoo cheesy milk it hon 30k khong shop", "output": {"category": "Đồ uống", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "can mua giay converse chuck taylor all star co cao", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "co ban tui xach prada khong shop", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "cho minh xem nuoc giat chi co 250 nghin thoi", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_max": 250000}, "prefs": []}}
+{"input": "ban co nuoc hoa nu gucci bloom eau de parfum k", "output": {"category": "Nước hoa", "slots": {}, "prefs": []}}
+{"input": "tim dau goi head shoulders anti loanh quanh 190 ngan", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 133000.0, "price_max": 247000.0}, "prefs": []}}
+{"input": "ban co sua tam le petit marseillais k", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "vali nhom rimowa original cabin loanh quanh 19 cu gia bao nhieu", "output": {"category": "Vali & Túi du lịch", "slots": {"price_min": 13300000.0, "price_max": 24700000.0}, "prefs": []}}
+{"input": "ban co apple macbook pro mau xam tu 34tr tro len kich thuoc man hinh 15.6 inch k", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 15.6, "price_min": 34000000}, "prefs": []}}
+{"input": "ban co sach ngoai van the subtle art of not 160 ngan den 320 nghin k", "output": {"category": "Sách", "slots": {"price_min": 160000, "price_max": 320000}, "prefs": []}}
+{"input": "can mua dong ho fashion co it hon 3tr5", "output": {"category": "Đồng hồ nữ", "slots": {"price_max": 3500000.0}, "prefs": []}}
+{"input": "dang tim do uong it hon 10 nghin", "output": {"category": "Đồ uống", "slots": {"price_max": 10000}, "prefs": []}}
+{"input": "sua tuoi tiet trung ko duong hop khong muon qua 80 nghin gia bao nhieu", "output": {"category": "Đồ uống", "slots": {"price_max": 80000}, "prefs": []}}
+{"input": "co dien thoai samsung co 20.000.000 ko", "output": {"category": "Điện thoại", "slots": {"price_min": 14000000.0, "price_max": 26000000.0}, "prefs": []}}
+{"input": "ban co camera chong 8 tr gi do camera sau 24 mp k", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 24.0, "price_min": 5600000.0, "price_max": 10400000.0}, "prefs": []}}
+{"input": "dang tim gay cricket hon 480 nghin", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_min": 480000}, "prefs": []}}
+{"input": "do an vat 10k den 20 k nao tot", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 10000, "price_max": 20000}, "prefs": []}}
+{"input": "cho mk xem gat mua o to silicon loanh quanh 320k", "output": {"category": "Phụ kiện ô tô", "slots": {"price_min": 224000.0, "price_max": 416000.0}, "prefs": []}}
+{"input": "shop co sach ngoai van diary of a wimpy kid khong", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "tu van gia vi flackers multi seed it hon 40k giup minh", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "shop co may xay chi co 14 tr thoi khong", "output": {"category": "Đồ điện nhà bếp", "slots": {"price_max": 14000000}, "prefs": []}}
+{"input": "danng tim tuong ot chin su chili sauce", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "muon mua tui da nu heshe chi co 3.5tr thoi", "output": {"category": "Túi xách", "slots": {"price_max": 3500000.0}, "prefs": []}}
+{"input": "dien thoai chi co 15tr thoi ram it nhat 12g", "output": {"category": "Điện thoại", "slots": {"ram_gb": 12.0, "price_max": 15000000}, "prefs": []}}
+{"input": "xe mo hinh 150k den 260 k loai nao ngon", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {"price_min": 150000, "price_max": 260000}, "prefs": []}}
+{"input": "shop oi co cham soc toc khong a", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "kiem sach khong muon qua 240 ngan", "output": {"category": "Sách", "slots": {"price_max": 240000}, "prefs": []}}
+{"input": "dang tim kem chong nang sensilis senstive skin trong khoang 220 k toi 450k", "output": {"category": "Chăm sóc da", "slots": {"price_min": 220000, "price_max": 450000}, "prefs": []}}
+{"input": "dang tim may chi game", "output": {"category": "Máy chơi game", "slots": {}, "prefs": []}}
+{"input": "co tuong ca 30 ngan gi do ko", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "cho minh xem may choi game microsoft xbox series x", "output": {"category": "Máy chơi game", "slots": {}, "prefs": []}}
+{"input": "tu van may choi game co 12 trieu bo nho toi thieu 1tb giup minh", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 1024.0, "price_min": 8400000.0, "price_max": 15600000.0}, "prefs": []}}
+{"input": "co ban den flash trong khoang 2 tr toi 2tr5 khong shop", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_min": 2000000.0, "price_max": 2500000.0}, "prefs": []}}
+{"input": "shop co jaouda perly trong khoang 120 nghin toi 220k khong", "output": {"category": "Chăm sóc da", "slots": {"price_min": 120000, "price_max": 220000}, "prefs": []}}
+{"input": "ban co so co la poulain chocolat 30k den 50 ngan k", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 30000, "price_max": 50000}, "prefs": []}}
+{"input": "sach ngoai van", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "minh can may tao do am phun suong", "output": {"category": "Máy lọc không khí & Quạt", "slots": {}, "prefs": []}}
+{"input": "tim kem duong da 200k gi do", "output": {"category": "Chăm sóc da", "slots": {"price_min": 140000.0, "price_max": 260000.0}, "prefs": []}}
+{"input": "co melitta kaffeefilter 1x4 hon 30 nghin ko", "output": {"category": "Nhà bếp", "slots": {"price_min": 30000}, "prefs": []}}
+{"input": "thuc an con hang khong", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "kem duong kalos co 190 nghin gia bao nhieu", "output": {"category": "Chăm sóc da", "slots": {"price_min": 133000.0, "price_max": 247000.0}, "prefs": []}}
+{"input": "shop oi co ong cau long long vu 12 qua khong muon qua 150 khong a", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_max": 150000}, "prefs": []}}
+{"input": "dang tim sach ngoai van zero to khong muon qua 320", "output": {"category": "Sách", "slots": {"price_max": 320000}, "prefs": []}}
+{"input": "cho mk xem lan khu mui 100 nghin gi do", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 70000.0, "price_max": 130000.0}, "prefs": []}}
+{"input": "nuc giat gia bao nhieu", "output": {"category": "Nước giặt & Nước xả", "slots": {}, "prefs": []}}
+{"input": "mua nuoc sot sacla basil pesto 40 k den 90 ngan", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 40000, "price_max": 90000}, "prefs": []}}
+{"input": "co ban herbal essences coconut milk khong shop", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "tu van thuc pham narta 400 k gi do giup minh", "output": {"category": "Thực phẩm chức năng", "slots": {"price_min": 280000.0, "price_max": 520000.0}, "prefs": []}}
+{"input": "dang tim chao gang chong dinh sau long", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "goi y choi phat tran long tu 50 k tro len voi", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_min": 50000}, "prefs": []}}
+{"input": "muon mua taous khong muon qua 50k", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_max": 50000}, "prefs": []}}
+{"input": "muon mua kinh mat fashion shades", "output": {"category": "Kính mắt", "slots": {}, "prefs": []}}
+{"input": "co ban man hinh may tinh trong khoang 3.5 trieu toi 5.5tr khong shop", "output": {"category": "Máy tính & Laptop", "slots": {"price_min": 3500000.0, "price_max": 5500000.0}, "prefs": []}}
+{"input": "shop oi co dien thoai apple khong a", "output": {"category": "Điện thoại", "slots": {}, "prefs": []}}
+{"input": "tui xaach con hang khong", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "ban co bep dien don mat kinh cam ung 1.5 tr gi do k", "output": {"category": "Đồ điện nhà bếp", "slots": {"price_min": 1050000.0, "price_max": 1950000.0}, "prefs": []}}
+{"input": "kem danh rang colgate palmolive tu 40 ngan tro len loai nao ngon", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 40000}, "prefs": []}}
+{"input": "co sach ngoai van ko", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "mua kem danh", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "gang tay cao su rua chen gia bao nhieu", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "ban co co ve sinh toilet kem k", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "kiem that lung da nam khoa", "output": {"category": "Túi ví & Phụ kiện", "slots": {}, "prefs": []}}
+{"input": "tuong ca remia loai nao ngon", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "can mua chao gang chong dinh sau co 550k", "output": {"category": "Nhà bếp", "slots": {"price_min": 385000.0, "price_max": 715000.0}, "prefs": []}}
+{"input": "muon mua kem danh", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "may bao khoc co camera cho be loai nao ngon", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "co sach ngoai loanh quanh 330k ko", "output": {"category": "Sách", "slots": {"price_min": 230999.99999999997, "price_max": 429000.0}, "prefs": []}}
+{"input": "thuc an cho thu cung eatable mais souffle it hon 220 k nao tot", "output": {"category": "Thức ăn thú cưng", "slots": {"price_max": 220000}, "prefs": []}}
+{"input": "cho minh xem do uong 10k gi do", "output": {"category": "Đồ uống", "slots": {"price_min": 7000.0, "price_max": 13000.0}, "prefs": []}}
+{"input": "co tui xach tu 3 cu tro len ko", "output": {"category": "Túi xách", "slots": {"price_min": 3000000.0}, "prefs": []}}
+{"input": "can mua dong ho van nang it hon 5,5 cu", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {"price_max": 5500000.0}, "prefs": []}}
+{"input": "cho minh xem cong tac", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {}, "prefs": []}}
+{"input": "tu van van phong pham it hon 2.5 tr giup minh", "output": {"category": "Văn phòng phẩm", "slots": {"price_max": 2500000.0}, "prefs": []}}
+{"input": "mua maggi oyster sauce co 40 k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 28000.0, "price_max": 52000.0}, "prefs": []}}
+{"input": "tim thanh nang luong nutrify barra co 30k", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "mk can snack", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "apple bo nho toi thieu 256g man hinh rong 16 inch", "output": {"category": "Máy tính & Laptop", "slots": {"storage_gb": 256.0, "screen_inch": 16.0}, "prefs": []}}
+{"input": "shop co nuoc giat persil khong", "output": {"category": "Nước giặt & Nước xả", "slots": {}, "prefs": []}}
+{"input": "shop co thuc an cho thu cung eatable mais souffle khong", "output": {"category": "Thức ăn thú cưng", "slots": {}, "prefs": []}}
+{"input": "tim may anh mirrorless it hon 13 trieu chup 20mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 20.0, "price_max": 13000000}, "prefs": []}}
+{"input": "kiem snack lay s wavy cheddar cheese", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "co dao xep da nang ko", "output": {"category": "Dụng cụ cầm tay", "slots": {}, "prefs": []}}
+{"input": "co ban kem chong nang la rosee lait soaire spf chi co 410 thoi khong shop", "output": {"category": "Chăm sóc da", "slots": {"price_max": 410000}, "prefs": []}}
+{"input": "goi y kem chong nang sensilis senstive voi", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "shop co nha bep khong", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "may tinh laptop man hinh bu loai nao ngon", "output": {"category": "Máy tính & Laptop", "slots": {}, "prefs": ["screen_inch"]}}
+{"input": "co sua tam olay ultra moisture bo hat mo hon 180 k ko", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 180000}, "prefs": []}}
+{"input": "mua thuc pham swanson trong khoang 300 ngan toi 510 nghin", "output": {"category": "Thực phẩm chức năng", "slots": {"price_min": 300000, "price_max": 510000}, "prefs": []}}
+{"input": "goi y may xay sinh to cong suat lon vitamix co 18tr voi", "output": {"category": "Đồ điện nhà bếp", "slots": {"price_min": 12600000.0, "price_max": 23400000.0}, "prefs": []}}
+{"input": "dong ho tu 2 cu tro len nao tot", "output": {"category": "Đồng hồ nam", "slots": {"price_min": 2000000.0}, "prefs": []}}
+{"input": "shop co man hinh may tinh ips it hon 5 tr khong", "output": {"category": "Máy tính & Laptop", "slots": {"price_max": 5000000.0}, "prefs": []}}
+{"input": "son duong moi loai nao ngon", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "dang tim vo lang choi game logitech khong muon qua 11 cu", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {"price_max": 11000000}, "prefs": []}}
+{"input": "dau an loai nao ngon", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "shop oi co persil bouquet de khong muon qua 160 ngan khong a", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_max": 160000}, "prefs": []}}
+{"input": "dang tim uncle tobys oat crisp loanh quanh 90k", "output": {"category": "Đồ khô", "slots": {"price_min": 62999.99999999999, "price_max": 117000.0}, "prefs": []}}
+{"input": "goi y may choi game microsoft xbox series s voi", "output": {"category": "Máy chơi game", "slots": {}, "prefs": []}}
+{"input": "mua may choi game", "output": {"category": "Máy chơi game", "slots": {}, "prefs": []}}
+{"input": "ban co pantene champoings k", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "tim thuoc cuon trong khoang 70 toi 100k", "output": {"category": "Dụng cụ cầm tay", "slots": {"price_min": 70000, "price_max": 100000}, "prefs": []}}
+{"input": "shop oi co thanh nang khong a", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "giay khan giay", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "cho minh xem mu bao hiem cricket co tu 850 nghin tro len", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_min": 850000}, "prefs": []}}
+{"input": "co ban xa phong tam taous savon liquide au lait khong shop", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "kiem choi phat tran long it hon 70 ngan", "output": {"category": "Dụng cụ vệ sinh", "slots": {"price_max": 70000}, "prefs": []}}
+{"input": "ban co dong ho van nang fluke k", "output": {"category": "Thiết bị điện & Ổ cắm", "slots": {}, "prefs": []}}
+{"input": "muon mua giay", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "kinh mat nao tot", "output": {"category": "Kính mắt", "slots": {}, "prefs": []}}
+{"input": "co ban do uong khong shop", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "can mua tui xach nu den elegance", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "co may choi ssd tu 1tb 8,5 cu gi do ko", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 1024.0, "price_min": 5950000.0, "price_max": 11050000.0}, "prefs": []}}
+{"input": "ban co do uong k", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "do kho it hon 10 nghin con hang khong", "output": {"category": "Đồ khô", "slots": {"price_max": 10000}, "prefs": []}}
+{"input": "co ban sach ngoai van charlotte s web charlotte va it hon 210 nghin khong shop", "output": {"category": "Sách", "slots": {"price_max": 210000}, "prefs": []}}
+{"input": "co ban thuoc cuon thep khong shop", "output": {"category": "Dụng cụ cầm tay", "slots": {}, "prefs": []}}
+{"input": "shop oi co giay dep khong a", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "shop oi co so co poulain trong khoang 40 nghin toi 50 k khong a", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 40000, "price_max": 50000}, "prefs": []}}
+{"input": "co ban camera chong rung cam tay dji osmo pocket chup 20mp khong shop", "output": {"category": "Camera hành trình & Action cam", "slots": {"camera_mp": 20.0}, "prefs": []}}
+{"input": "co ban thuc pham bo sung the hinh nutrabolics 100 khong muon qua 1,5 tr khong shop", "output": {"category": "Thực phẩm chức năng", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "goi y sach ngoai van how to win friends and chi co 270 nghin thoi voi", "output": {"category": "Sách", "slots": {"price_max": 270000}, "prefs": []}}
+{"input": "shop co ca hoi phi le cat khuc co 450 nghin khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 315000.0, "price_max": 585000.0}, "prefs": []}}
+{"input": "tim dau xa herbal essences coconut", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "can mua khan uot action trong khoang 50 ngan toi 80 ngan", "output": {"category": "Đồ dùng cho bé", "slots": {"price_min": 50000, "price_max": 80000}, "prefs": []}}
+{"input": "ban co tui xach 2 tr gi do k", "output": {"category": "Túi xách", "slots": {"price_min": 1400000.0, "price_max": 2600000.0}, "prefs": []}}
+{"input": "cho minh xem vivo x21 trong khoang 9tr5 toi 18tr", "output": {"category": "Điện thoại", "slots": {"price_min": 9500000.0, "price_max": 18000000}, "prefs": []}}
+{"input": "co ban kem duong le petit marseillais khong shop", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "cho mk xem knh thuc te ao luu tru 512gb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 512.0}, "prefs": []}}
+{"input": "chao xao", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "shop co dao xep 550k den 790k khong", "output": {"category": "Dụng cụ cầm tay", "slots": {"price_min": 550000, "price_max": 790000}, "prefs": []}}
+{"input": "may bao 1.5 cu gi do con hang khong", "output": {"category": "Đồ dùng cho bé", "slots": {"price_min": 1050000.0, "price_max": 1950000.0}, "prefs": []}}
+{"input": "goi y fashion shades tu 650 tro len voi", "output": {"category": "Kính mắt", "slots": {"price_min": 650000}, "prefs": []}}
+{"input": "shop co thuc pham chuuc nang trong khoang 300 toi 490 k khong", "output": {"category": "Thực phẩm chức năng", "slots": {"price_min": 300000, "price_max": 490000}, "prefs": []}}
+{"input": "mua tay cam xbox one wireless controller chi co 1tr5 thoi", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {"price_max": 1500000.0}, "prefs": []}}
+{"input": "co ban dau goi co 180 k khong shop", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 125999.99999999999, "price_max": 234000.0}, "prefs": []}}
+{"input": "dang tim hat dinh", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "co ban cui go khong shop", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "tim may tinh laptop ram it nhat 16g trong khoang 3tr5 toi 5,5 trieu 1 tb bo nho", "output": {"category": "Máy tính & Laptop", "slots": {"ram_gb": 16.0, "storage_gb": 1024.0, "price_min": 3500000.0, "price_max": 5500000.0}, "prefs": []}}
+{"input": "so co la poulaiin chocolat con hang khong", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "minh can giay nen chi co 70 thoi", "output": {"category": "Nhà bếp", "slots": {"price_max": 70000}, "prefs": []}}
+{"input": "shop oi co xa phong taous 50 nghin gi do khong a", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 35000.0, "price_max": 65000.0}, "prefs": []}}
+{"input": "can mua thuc pham chuc nang swanson full spectrum milk it hon 400k", "output": {"category": "Thực phẩm chức năng", "slots": {"price_max": 400000}, "prefs": []}}
+{"input": "kiem bep den don mat kinh", "output": {"category": "Đồ điện nhà bếp", "slots": {}, "prefs": []}}
+{"input": "co ban cham soc da khong shop", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "minh can nha bep it hon 890k", "output": {"category": "Nhà bếp", "slots": {"price_max": 890000}, "prefs": []}}
+{"input": "pantene champoings con hang khong", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "kinh thuc ssd tu 512gb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 512.0}, "prefs": []}}
+{"input": "cho minh xem giay nen auchan", "output": {"category": "Nhà bếp", "slots": {}, "prefs": []}}
+{"input": "cho mk xem cham soc toc chi co 240 thoi", "output": {"category": "Chăm sóc tóc", "slots": {"price_max": 240000}, "prefs": []}}
+{"input": "shop co chat tay rua da nang chi co 110 k thoi khong", "output": {"category": "Chất tẩy rửa", "slots": {"price_max": 110000}, "prefs": []}}
+{"input": "sua chua hipp fruit yoghurt it hon 40 k con hang khong", "output": {"category": "Đồ uống", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "mua nha bep tu 120 nghin tro len", "output": {"category": "Nhà bếp", "slots": {"price_min": 120000}, "prefs": []}}
+{"input": "shop oi co bo lap khong a", "output": {"category": "Mô hình & Đồ sưu tầm", "slots": {}, "prefs": []}}
+{"input": "sach gia bao nhieu", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "tim tui xach", "output": {"category": "Túi xách", "slots": {}, "prefs": []}}
+{"input": "muon mua thung rac inox dap chan", "output": {"category": "Dụng cụ vệ sinh", "slots": {}, "prefs": []}}
+{"input": "cho mk xem mi thit trong khoang 10 toi 20", "output": {"category": "Đồ khô", "slots": {"price_min": 10000, "price_max": 20000}, "prefs": []}}
+{"input": "co ban may anh camera sau 24 mp co 2.000.000 khong shop", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 24.0, "price_min": 1400000.0, "price_max": 2600000.0}, "prefs": []}}
+{"input": "can mua khan giay leader price mouchoir douceur", "output": {"category": "Giấy & Khăn giấy", "slots": {}, "prefs": []}}
+{"input": "dang tim do kho chi co 10 thoi", "output": {"category": "Đồ khô", "slots": {"price_max": 10000}, "prefs": []}}
+{"input": "ban co do uong 260 k gi do k", "output": {"category": "Đồ uống", "slots": {"price_min": 182000.0, "price_max": 338000.0}, "prefs": []}}
+{"input": "minh can bep dien don mat kinh cam ung", "output": {"category": "Đồ điện nhà bếp", "slots": {}, "prefs": []}}
+{"input": "nuoc xa vai 170 nghin gi do con hang khong", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_min": 118999.99999999999, "price_max": 221000.0}, "prefs": []}}
+{"input": "goi y kem danh rang colgate palmolive voi", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "cho minh xem simply mayonnaise 50 k gi do", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 35000.0, "price_max": 65000.0}, "prefs": []}}
+{"input": "tim gucci bloom eau", "output": {"category": "Nước hoa", "slots": {}, "prefs": []}}
+{"input": "minh can may anh chup 26mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 26.0}, "prefs": []}}
+{"input": "cho minh xem giam it hon 40k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 40000}, "prefs": []}}
+{"input": "dang tim do an vat", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "muon mua hanh tim", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "can mua thuc pham bo sung the hinh nutrabolics 100", "output": {"category": "Thực phẩm chức năng", "slots": {}, "prefs": []}}
+{"input": "ban co vivo x21 kich thuoc man hinh 6.5 inch k", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.5}, "prefs": []}}
+{"input": "may tinh laptp it hon 54.000.000", "output": {"category": "Máy tính & Laptop", "slots": {"price_max": 54000000}, "prefs": []}}
+{"input": "co ban cham soc da khong shop", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "mua but chi kim staedtler 925 25 190 k gi do", "output": {"category": "Dụng cụ học tập", "slots": {"price_min": 133000.0, "price_max": 247000.0}, "prefs": []}}
+{"input": "co ban may anh full frame canon chup 20mp 37 tr den 69 cu khong shop", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 20.0, "price_min": 37000000, "price_max": 69000000}, "prefs": []}}
+{"input": "kiem tuong ot chin su chili sauce loanh quanh 30k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "muon mua thanh nang co 40 nghin", "output": {"category": "Đồ ăn vặt", "slots": {"price_min": 28000.0, "price_max": 52000.0}, "prefs": []}}
+{"input": "co ban ngu coc uncle tobys oat khong muon qua 100 k khong shop", "output": {"category": "Đồ khô", "slots": {"price_max": 100000}, "prefs": []}}
+{"input": "cho minh xem trang diem", "output": {"category": "Trang điểm", "slots": {}, "prefs": []}}
+{"input": "shoop oi co giam hon 30 ngan khong a", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 30000}, "prefs": []}}
+{"input": "goi y dt bo nho toi thieu 512 giga camera chinh 108mp voi", "output": {"category": "Điện thoại", "slots": {"camera_mp": 108.0, "storage_gb": 512.0}, "prefs": []}}
+{"input": "goi y hat dinh duong voi", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "dang tim may anh chup lay lien loanh quanh 2 trieu camera chinh 20mp", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 20.0, "price_min": 1400000.0, "price_max": 2600000.0}, "prefs": []}}
+{"input": "amy seasoning powder hon 20 ngan nao tot", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "mua ban ui hon 470 k", "output": {"category": "Bàn ủi & Máy may", "slots": {"price_min": 470000}, "prefs": []}}
+{"input": "tay cam loai nao ngon", "output": {"category": "Tay cầm & Phụ kiện game", "slots": {}, "prefs": []}}
+{"input": "dong ho chay bo gps trong khoang 2,5 tr toi 5 tr gia bao nhieu", "output": {"category": "Đồng hồ thông minh", "slots": {"price_min": 2500000.0, "price_max": 5000000.0}, "prefs": []}}
+{"input": "mua nuoc giai coca cola khong muon qua 10", "output": {"category": "Đồ uống", "slots": {"price_max": 10000}, "prefs": []}}
+{"input": "simply nature coconut oil nao tot", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "kem ghe an dam", "output": {"category": "Đồ dùng cho bé", "slots": {}, "prefs": []}}
+{"input": "dang tim cham soc da khong muon qua 410k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 410000}, "prefs": []}}
+{"input": "shop oi co kinh thuc te ao luu tru 512g it hon 9tr5 khong a", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 512.0, "price_max": 9500000.0}, "prefs": []}}
+{"input": "co dong ho it hon 322.000.000 ko", "output": {"category": "Đồng hồ nữ", "slots": {"price_max": 322000000}, "prefs": []}}
+{"input": "dang tim gay cricket loanh quanh 890k", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_min": 623000.0, "price_max": 1157000.0}, "prefs": []}}
+{"input": "mu bao loanh quanh 1 cu loai nao ngon", "output": {"category": "Dụng cụ tập luyện", "slots": {"price_min": 700000.0, "price_max": 1300000.0}, "prefs": []}}
+{"input": "shop co xa phong khong", "output": {"category": "Chăm sóc cá nhân", "slots": {}, "prefs": []}}
+{"input": "vivo x21 khong muon qua 13 cu dung luong ram 4gb con hang khong", "output": {"category": "Điện thoại", "slots": {"ram_gb": 4.0, "price_max": 13000000}, "prefs": []}}
+{"input": "dt samsung galaxy z flip3 man hinh bu khong muon qua 22 trieu pin it nhat 5000 mah gia bao nhieu", "output": {"category": "Điện thoại", "slots": {"battery_mah": 5000.0, "price_max": 22000000}, "prefs": ["screen_inch"]}}
+{"input": "ban co phytamine gel nettoyant it hon 180k k", "output": {"category": "Chăm sóc da", "slots": {"price_max": 180000}, "prefs": []}}
+{"input": "mk can banh trang choysco palmtree rice chi co 30 ngan thoi", "output": {"category": "Đồ khô", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "muon mua den flash trong khoang 2 toi 2,5 tr", "output": {"category": "Ống kính & Phụ kiện máy ảnh", "slots": {"price_min": 2000000.0, "price_max": 2500000.0}, "prefs": []}}
+{"input": "mi gia bao nhieu", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "dau goi co 210 nghin nao tot", "output": {"category": "Chăm sóc tóc", "slots": {"price_min": 147000.0, "price_max": 273000.0}, "prefs": []}}
+{"input": "shop co apple man hinh rong 6.8 inch ram tren 12 gb khong", "output": {"category": "Điện thoại", "slots": {"screen_inch": 6.8, "ram_gb": 12.0}, "prefs": []}}
+{"input": "ban co nuoc giai coca cola k", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "chao gang lodge hon 510 nghin con hang khong", "output": {"category": "Nhà bếp", "slots": {"price_min": 510000}, "prefs": []}}
+{"input": "dang tim dien thoai samsung bo nho toi thieu 64 gb selfie dep", "output": {"category": "Điện thoại", "slots": {"storage_gb": 64.0}, "prefs": ["camera_mp"]}}
+{"input": "nuuoc sot chi co 70k thoi con hang khong", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_max": 70000}, "prefs": []}}
+{"input": "ban co dau an tragata k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "man hinh man to loanh quanh 5tr5 man 15.6 inches 16 gb ram tro len", "output": {"category": "Máy tính & Laptop", "slots": {"screen_inch": 15.6, "ram_gb": 16.0, "price_min": 3849999.9999999995, "price_max": 7150000.0}, "prefs": ["screen_inch"]}}
+{"input": "mk can mggi oyster sauce loanh quanh 30k", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 21000.0, "price_max": 39000.0}, "prefs": []}}
+{"input": "tim vanh ro", "output": {"category": "Dụng cụ tập luyện", "slots": {}, "prefs": []}}
+{"input": "tim cui go khong muon qua 2tr5", "output": {"category": "Đồ dùng cho bé", "slots": {"price_max": 2500000.0}, "prefs": []}}
+{"input": "cadum loai nao ngon", "output": {"category": "Chăm sóc tóc", "slots": {}, "prefs": []}}
+{"input": "sach ngooai van diary of chi co 160 ngan thoi con hang khong", "output": {"category": "Sách", "slots": {"price_max": 160000}, "prefs": []}}
+{"input": "may choi game microsoft xbox series s chi co 10tr thoi loai nao ngon", "output": {"category": "Máy chơi game", "slots": {"price_max": 10000000}, "prefs": []}}
+{"input": "may anh mirrorless sony alpha a6000 kem lenns loai nao ngon", "output": {"category": "Máy ảnh", "slots": {}, "prefs": []}}
+{"input": "shop oi co ghe an dam 6.5 den 9.5 tr khong a", "output": {"category": "Đồ dùng cho bé", "slots": {"price_min": 6500000.0, "price_max": 9500000.0}, "prefs": []}}
+{"input": "co ban chanh khang food vietnamese rice tu 20 ngan tro len khong shop", "output": {"category": "Đồ khô", "slots": {"price_min": 20000}, "prefs": []}}
+{"input": "mua may choi game microsoft xbox 10tr den 17 cu luu tru 256 gb", "output": {"category": "Máy chơi game", "slots": {"storage_gb": 256.0, "price_min": 10000000, "price_max": 17000000}, "prefs": []}}
+{"input": "minh can longdan instant fish", "output": {"category": "Gia vị & Nguyên liệu", "slots": {}, "prefs": []}}
+{"input": "tim kem chong tu 230 ngan tro len", "output": {"category": "Chăm sóc da", "slots": {"price_min": 230000}, "prefs": []}}
+{"input": "tim dep it hon 3.5 cu", "output": {"category": "Giày dép", "slots": {"price_max": 3500000.0}, "prefs": []}}
+{"input": "minh can xa phong tam bioderma sebium gel mousse trong khoang 30 toi 40", "output": {"category": "Chăm sóc cá nhân", "slots": {"price_min": 30000, "price_max": 40000}, "prefs": []}}
+{"input": "ban co xeng xao it hon 210 nghin k", "output": {"category": "Nhà bếp", "slots": {"price_max": 210000}, "prefs": []}}
+{"input": "kiem hop xoay dong ho co trong khoang 1 trieu toi 1.5tr", "output": {"category": "Phụ kiện đồng hồ", "slots": {"price_min": 1000000.0, "price_max": 1500000.0}, "prefs": []}}
+{"input": "minh can kem duong da tay le petit marseillais creme", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "day chuyen bac mat da loai nao ngon", "output": {"category": "Dây chuyền & Vòng cổ", "slots": {}, "prefs": []}}
+{"input": "may tinh laptop tu 4.000.000 tro len 2 tb bo nho man hinh bu 8 gb ram tro len", "output": {"category": "Máy tính & Laptop", "slots": {"storage_gb": 2048.0, "ram_gb": 8.0, "price_min": 4000000.0}, "prefs": ["screen_inch"]}}
+{"input": "kiem kem chong nang svr eau khong muon qua 400", "output": {"category": "Chăm sóc da", "slots": {"price_max": 400000}, "prefs": []}}
+{"input": "sua lemon square khong muon qua 30k", "output": {"category": "Đồ uống", "slots": {"price_max": 30000}, "prefs": []}}
+{"input": "co ban may anh mirrorless chi co 12tr thoi camera chinh 26mp khong shop", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 26.0, "price_max": 12000000}, "prefs": []}}
+{"input": "tim tanoshi nouilles japonaises", "output": {"category": "Đồ khô", "slots": {}, "prefs": []}}
+{"input": "minh can nuoc xa vai cajoline ecologique assouplissant liquide douceur tu 90 nghin tro len", "output": {"category": "Nước giặt & Nước xả", "slots": {"price_min": 90000}, "prefs": []}}
+{"input": "ban co may anh full frame canon eos 5d mark trong khoang 32 cu toi 74tr k", "output": {"category": "Máy ảnh", "slots": {"price_min": 32000000, "price_max": 74000000}, "prefs": []}}
+{"input": "co ban ly thuy 80 ngan den 170 k khong shop", "output": {"category": "Nhà bếp", "slots": {"price_min": 80000, "price_max": 170000}, "prefs": []}}
+{"input": "goi y kem duong le petit marseillais voi", "output": {"category": "Chăm sóc da", "slots": {}, "prefs": []}}
+{"input": "shop co kem duong 120 k den 220 ngan khong", "output": {"category": "Chăm sóc da", "slots": {"price_min": 120000, "price_max": 220000}, "prefs": []}}
+{"input": "sparkling gold lime con hang khong", "output": {"category": "Đồ uống", "slots": {}, "prefs": []}}
+{"input": "nuoc sot hon 30k loai nao ngon", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 30000}, "prefs": []}}
+{"input": "minh can dao xep it hon 940k", "output": {"category": "Dụng cụ cầm tay", "slots": {"price_max": 940000}, "prefs": []}}
+{"input": "vong deo tay thong minh nao tot", "output": {"category": "Đồng hồ thông minh", "slots": {}, "prefs": []}}
+{"input": "cho mk xem sach ngoai van diary of a wimpy kid", "output": {"category": "Sách", "slots": {}, "prefs": []}}
+{"input": "co that lng ko", "output": {"category": "Túi ví & Phụ kiện", "slots": {}, "prefs": []}}
+{"input": "can mua dan guitar dien", "output": {"category": "Nhạc cụ", "slots": {}, "prefs": []}}
+{"input": "dau an 140k gi do nao tot", "output": {"category": "Gia vị & Nguyên liệu", "slots": {"price_min": 98000.0, "price_max": 182000.0}, "prefs": []}}
+{"input": "can mua may anh chup lay lien", "output": {"category": "Máy ảnh", "slots": {}, "prefs": []}}
+{"input": "may anh full frame trong khoang 40.000.000 toi 70tr camera sau 20 mp loai nao ngon", "output": {"category": "Máy ảnh", "slots": {"camera_mp": 20.0, "price_min": 40000000, "price_max": 70000000}, "prefs": []}}
+{"input": "ban co banh k", "output": {"category": "Đồ ăn vặt", "slots": {}, "prefs": []}}
+{"input": "muon mua giay dep", "output": {"category": "Giày dép", "slots": {}, "prefs": []}}
+{"input": "dang tim dam xanh la dang xoe khong muon qua 1 cu", "output": {"category": "Váy đầm", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "sop oi co a one a one tu 10k tro len khong a", "output": {"category": "Đồ khô", "slots": {"price_min": 10000}, "prefs": []}}
+{"input": "tu van thuc pam bo sung the it hon 1 tr giup minh", "output": {"category": "Thực phẩm chức năng", "slots": {"price_max": 1000000.0}, "prefs": []}}
+{"input": "dang tim sach ngoai van ikigai ikigai bi mat song khong muon qua 260 ngan", "output": {"category": "Sách", "slots": {"price_max": 260000}, "prefs": []}}

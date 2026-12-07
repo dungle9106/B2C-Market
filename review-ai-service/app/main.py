@@ -17,6 +17,9 @@
   GET  /vision/status        whether the photo -> category model is trained, its test scores
   POST /vision/category      {image: base64} -> the most likely categories and industries of a product photo
   POST /vision/embed         {image: base64} -> the photo's MobileNetV2 vector (image search) and likely categories
+  GET  /nlu/status           whether the question / description models are trained, their test scores, the policy chosen
+  POST /nlu/parse            {text} -> category asked (+ probability), slots (RAM, storage, price...), preferences
+  POST /specs/extract        {name, description} -> the specs stated in a product description
   POST /reload               reads the model files again (after training with train_from_db.py)
 
 Run:  uvicorn app.main:app --port 8000      (the backend calls it when REVIEW_AI_URL=http://localhost:8000)
@@ -26,7 +29,7 @@ from pydantic import BaseModel, Field
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from . import lexicon, model, recommender, return_risk, tabular, vision
+from . import lexicon, model, nlu, recommender, return_risk, tabular, vision
 
 app = FastAPI(title="Shoppi Review AI", version="1.0.0")
 
@@ -253,13 +256,18 @@ def risk_score(kind: str, req: RiskScore):
 
 @app.post("/reload")
 def reload_models():
-    """train_from_db.py trains in its own process and saves the files: this makes the running service use them."""
-    recommender.reload()
-    model.reload()
-    vision.reload()
-    for m in RISK_MODELS.values():
-        m.reload()
-    return {"vision": vision.info().get("trained"), "reviews": model.info().get("trained"), "reco": recommender.info().get("trained"), "churn": tabular.churn.info().get("trained"), "fraud": tabular.fraud.info().get("trained")}
+    """Every model file read again; one that cannot be read (saved by another scikit-learn) does not stop the others."""
+    out = {}
+    for name, reload, info in (("vision", vision.reload, vision.info), ("reviews", model.reload, model.info),
+                               ("reco", recommender.reload, recommender.info),
+                               ("churn", tabular.churn.reload, tabular.churn.info), ("fraud", tabular.fraud.reload, tabular.fraud.info),
+                               ("nlu", nlu.reload, lambda: nlu.info()["queries"]), ("specs", lambda: None, lambda: nlu.info()["specs"])):
+        try:
+            reload()
+            out[name] = info().get("trained")
+        except Exception as e:  # noqa: BLE001 - reported, the service keeps running
+            out[name] = f"error: {type(e).__name__}: {e}"
+    return out
 
 
 # ==================== computer vision (app/vision.py) ====================
@@ -302,4 +310,34 @@ def vision_embed(req: EmbedRequest):
     out = {"embedding": base64.b64encode(vec.tobytes()).decode(), "dim": int(vec.shape[0]), "categories": []}
     if req.categories:
         out["categories"] = vision.predict(data, req.categories, vec).get("categories", [])
+    return out
+
+
+class ParseRequest(BaseModel):
+    text: str = Field(max_length=1000)
+
+
+class ExtractRequest(BaseModel):
+    name: str | None = Field(default="", max_length=300)
+    description: str | None = Field(default="", max_length=20000)
+
+
+@app.get("/nlu/status")
+def nlu_status():
+    return nlu.info()
+
+
+@app.post("/nlu/parse")
+def nlu_parse(req: ParseRequest):
+    out = nlu.parse(req.text)
+    if out is None:
+        raise HTTPException(status_code=503, detail="question model not trained (python train_from_db.py nlu)")
+    return out
+
+
+@app.post("/specs/extract")
+def specs_extract(req: ExtractRequest):
+    out = nlu.extract(req.name or "", req.description or "")
+    if out is None:
+        raise HTTPException(status_code=503, detail="description model not trained (python train_from_db.py specs)")
     return out

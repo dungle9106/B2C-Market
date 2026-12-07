@@ -3,6 +3,7 @@ package com.marketplace.backend.controller;
 import com.marketplace.backend.dto.response.PageResponse;
 import com.marketplace.backend.service.MembershipService;
 import com.marketplace.backend.service.ShoppiPayService;
+import com.marketplace.backend.service.WalletTopUpService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,7 @@ public class ShoppiPayController {
 
     private final ShoppiPayService walletService;
     private final MembershipService membershipService;
+    private final WalletTopUpService topUpService;
 
     @GetMapping("/wallet")
     public ResponseEntity<Map<String, Object>> wallet() {
@@ -28,6 +30,18 @@ public class ShoppiPayController {
     @PostMapping("/wallet/top-up")
     public ResponseEntity<Map<String, Object>> topUp(@RequestBody Map<String, BigDecimal> body) {
         return ResponseEntity.ok(walletService.topUp(body.get("amount")));
+    }
+
+    // body: { amount } -> { url, txnRef, amount, expiresAt }: the VNPay page; the wallet is credited when VNPay confirms
+    @PostMapping("/wallet/top-up/vnpay")
+    public ResponseEntity<Map<String, Object>> topUpVnpay(@RequestBody Map<String, BigDecimal> body) {
+        return ResponseEntity.ok(topUpService.start(body.get("amount")));
+    }
+
+    // the buyer's top-up: { status: PENDING | PAID | FAILED | EXPIRED, amount, message... }
+    @GetMapping("/wallet/top-ups/{txnRef}")
+    public ResponseEntity<Map<String, Object>> topUpStatus(@PathVariable String txnRef) {
+        return ResponseEntity.ok(topUpService.mine(txnRef));
     }
 
     @GetMapping("/wallet/history")

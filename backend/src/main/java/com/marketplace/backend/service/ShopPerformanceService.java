@@ -66,7 +66,8 @@ public class ShopPerformanceService {
         long cancelled = orderRepository.countSellerCancelled(shop.getId(), from, to);
         List<Object[]> shipped = orderRepository.shippingTimes(shop.getId(), from, to);
         int handling = shop.getHandlingDays() != null ? shop.getHandlingDays() : 1;
-        long late = shipped.stream().filter(r -> isLate((LocalDateTime) r[0], (LocalDateTime) r[1], handling)).count();
+        long late = shipped.stream().filter(r -> isLate((LocalDateTime) r[0], (LocalDateTime) r[1],
+                r.length > 2 && r[2] != null ? (Integer) r[2] : handling)).count();
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("orders", orders);
         m.put("sellerCancelled", cancelled);

@@ -61,7 +61,10 @@
               <span v-if="m.type === 'video'" class="play">▶</span>
             </button>
           </div>
-          <div class="gallery-actions"><LikeButton :product-id="product.id" /><PriceWatchButton v-if="!auth.isSeller && !auth.isAdmin" :product-id="product.id" :price="Number(product.price)" /></div>
+          <div class="gallery-actions"><LikeButton :product-id="product.id" /><PriceWatchButton v-if="!auth.isSeller && !auth.isAdmin" :product-id="product.id" :price="Number(product.price)" />
+            <button type="button" class="compare-btn" :class="{ on: compare.has(product.id) }" @click="toggleCompare">
+              {{ compare.has(product.id) ? '✓ Đang so sánh' : '⇄ So sánh' }}
+            </button></div>
         </div>
 
         <!-- ===== info ===== -->
@@ -104,6 +107,21 @@
             <span v-if="displayOriginal" class="old-price">{{ formatVnd(displayOriginal) }}</span>
             <span class="price-big">{{ formatVnd(displayPrice) }}</span>
             <span v-if="product.discountPercent" class="off">{{ product.discountPercent }}% GIẢM</span>
+          </div>
+
+          <div v-if="product.preOrder" class="preorder-note">
+            <span class="preorder-tag">Hàng đặt trước</span>
+            Shop cần {{ product.preOrderDays }} ngày chuẩn bị hàng trước khi giao cho đơn vị vận chuyển
+          </div>
+
+          <div v-if="product.wholesaleTiers?.length && !product.flashSale" class="wholesale">
+            <div class="wholesale-title">Mua nhiều giảm giá</div>
+            <div class="wholesale-tiers">
+              <div v-for="(t, i) in product.wholesaleTiers" :key="i" class="wholesale-tier" :class="{ on: activeTier === t }">
+                <span class="w-qty">Từ {{ t.minQty }} sản phẩm</span>
+                <strong>{{ formatVnd(Number(t.price) + (selectedVariant?.extraPrice || 0)) }}</strong>
+              </div>
+            </div>
           </div>
 
           <ShopVoucherStrip :shop-id="product.shopId" :product-id="product.id" label="Mã Giảm Giá" class="voucher-strip" />
@@ -301,6 +319,8 @@
           </template>
           <dt>Kho</dt><dd>{{ product.stock }}</dd>
           <template v-if="product.province"><dt>Gửi Từ</dt><dd>{{ product.province }}</dd></template>
+          <!-- "Thông số kỹ thuật" (Product.specs) -->
+          <template v-for="s in product.specList || []" :key="s.key"><dt>{{ s.label }}</dt><dd>{{ s.value }}</dd></template>
         </dl>
 
         <h2 class="block-title">MÔ TẢ SẢN PHẨM</h2>
@@ -368,10 +388,12 @@ import { useCartStore } from '../../stores/cart'
 import { useCountdown } from '../../composables/useCountdown'
 import { extractError } from '../../utils/apiError'
 import { formatVnd, formatCount } from '../../utils/format'
+import { useCompareStore, MAX_COMPARE } from '../../stores/compare'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const compare = useCompareStore()
 const cart = useCartStore()
 const addOnDeals = ref([])
 const addedDeal = ref(null)
@@ -510,6 +532,15 @@ const displayOriginal = computed(() => {
   const extra = selectedVariant.value?.extraPrice || 0
   return Number(p.originalPrice) + Number(extra)
 })
+// the wholesale tier the chosen quantity reaches (shown highlighted)
+const activeTier = computed(() => {
+  if (!product.value?.wholesaleTiers?.length || product.value.flashSale) return null
+  return [...product.value.wholesaleTiers].reverse().find(t => quantity.value >= t.minQty) || null
+})
+function toggleCompare() {
+  if (compare.has(product.value.id)) compare.remove(product.value.id)
+  else if (!compare.add(product.value)) actionError.value = `Chỉ so sánh tối đa ${MAX_COMPARE} sản phẩm. Bỏ bớt một sản phẩm ở thanh so sánh bên dưới.`
+}
 const availableStock = computed(() => selectedVariant.value ? selectedVariant.value.stock : product.value.stock)
 const isOwnProduct = computed(() => auth.isSeller && myShopId.value != null && myShopId.value === product.value?.shopId)
 
@@ -630,6 +661,8 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
 .ship-list { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--color-text-muted); }
 .discount-badge { position: absolute; top: 0; right: 0; background: #ffe97a; color: var(--color-primary); font-weight: 700; padding: 4px 8px; }
 .fav-badge { background: var(--color-primary); color: white; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 2px; margin-left: 6px; }
+.compare-btn { background: none; border: none; cursor: pointer; font-size: 14px; color: var(--color-text); padding: 0; }
+.compare-btn.on { color: var(--color-primary); }
 .gallery-actions { display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-top: 12px; }
 .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
 .thumb { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid transparent; background: #f5f5f5; cursor: pointer; overflow: hidden; }
@@ -688,6 +721,15 @@ watch(() => route.params.id, (id) => { if (id) load(id) }, { immediate: true })
 .variant:disabled { color: #bbb; background: #fafafa; cursor: not-allowed; text-decoration: line-through; }
 .variant { display: inline-flex; align-items: center; gap: 6px; }
 .opt-thumb { width: 24px; height: 24px; object-fit: cover; border-radius: 2px; }
+.preorder-note { margin: 10px 0 0; font-size: 13px; color: #8a5a00; background: #fff8e6; border: 1px solid #ffe2a8; border-radius: 4px; padding: 8px 12px; }
+.preorder-tag { background: #f5a623; color: #fff; font-size: 12px; padding: 1px 6px; border-radius: 2px; margin-right: 6px; }
+.wholesale { display: flex; gap: 20px; align-items: flex-start; margin: 14px 0 0; padding: 0 20px; }
+.wholesale-title { color: var(--color-text-muted); font-size: 14px; min-width: 110px; padding-top: 8px; }
+.wholesale-tiers { display: flex; flex-wrap: wrap; gap: 8px; }
+.wholesale-tier { border: 1px solid var(--color-border); border-radius: 4px; padding: 6px 12px; display: flex; flex-direction: column; font-size: 13px; }
+.wholesale-tier strong { color: var(--color-primary); font-size: 15px; }
+.wholesale-tier.on { border-color: var(--color-primary); background: var(--color-primary-light); }
+.w-qty { color: var(--color-text-muted); }
 .qty-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .stepper button:disabled { opacity: 0.4; cursor: not-allowed; }
 

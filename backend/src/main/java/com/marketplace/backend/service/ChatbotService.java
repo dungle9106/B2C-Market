@@ -45,6 +45,8 @@ public class ChatbotService {
 
     private static final int MAX_CONTEXT_PRODUCTS = 5;
     private static final int HISTORY_TURNS = 6;
+    // candidates searched before the specification filter ("laptop RAM 16GB": every laptop, then the filter)
+    private static final int SPEC_POOL = 40;
 
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
@@ -54,11 +56,16 @@ public class ChatbotService {
     private final TransactionTemplate readTx;
     private final com.marketplace.backend.service.search.SemanticSearchService semanticSearch;
     private final ShoppingAgent agent;
+    private final ChatAnswerCache answerCache;
+    private final com.marketplace.backend.service.spec.NluModelClient nluModel;
 
     public ChatbotService(ProductRepository productRepository, OrderRepository orderRepository,
                           ChatHistoryRepository chatHistoryRepository, UserRepository userRepository,
                           AIService aiService, PlatformTransactionManager txManager,
-                          com.marketplace.backend.service.search.SemanticSearchService semanticSearch, ShoppingAgent agent) {
+                          com.marketplace.backend.service.search.SemanticSearchService semanticSearch, ShoppingAgent agent,
+                          ChatAnswerCache answerCache, com.marketplace.backend.service.spec.NluModelClient nluModel) {
+        this.answerCache = answerCache;
+        this.nluModel = nluModel;
         this.semanticSearch = semanticSearch;
         this.agent = agent;
         this.productRepository = productRepository;
@@ -74,11 +81,14 @@ public class ChatbotService {
     // (slow) LLM call below doesn't hold a database connection
     // the catalogue's words (typo correction), rebuilt every 10 minutes
     private volatile Set<String> vocabulary = Set.of();
+    // the same words with their accents, from the product names (ChatCatalog)
+    private volatile ChatCatalog catalog = ChatCatalog.EMPTY;
     private volatile long vocabularyAt;
 
     private record Context(String normalized, List<Product> products, List<ProductResponse> productCards,
                           List<Order> orders, List<ChatbotResponse.OrderRef> orderRefs,
-                          String ordersText, List<ChatHistory> history, Topic topic, boolean wantsHuman, PriceRange price) {}
+                          String ordersText, List<ChatHistory> history, Topic topic, boolean wantsHuman, PriceRange price,
+                          String notSold, com.marketplace.backend.service.spec.SpecQuery spec, boolean specMiss) {}
 
     public ChatbotResponse chat(String userMessage) {
         Long userId = CurrentUser.id();
@@ -100,9 +110,16 @@ public class ChatbotService {
 
         Context ctx = readTx.execute(s -> retrieve(userId, message));
 
-        String reply = aiService.isConfigured()
-                ? aiService.complete(buildSystemPrompt(ctx), message)
-                : ruleBasedReply(ctx);
+        String reply = null;
+        if (aiService.isConfigured()) {
+            String system = buildSystemPrompt(ctx);
+            // same prompt + same question = same answer: from the cache (ChatAnswerCache), no paid call. Never an
+            // answer about the buyer's own orders
+            reply = ctx.orders().isEmpty()
+                    ? answerCache.get(system, message, () -> aiService.completeOrNull(system, message))
+                    : aiService.completeOrNull(system, message);
+        }
+        if (reply == null) reply = ruleBasedReply(ctx);   // AI off, over budget or failing: the rules answer
 
         ChatHistory saved = save(userId, message, reply);
         boolean couldNotHelp = ctx.products().isEmpty() && ctx.orders().isEmpty() && ctx.topic() == null;
@@ -127,8 +144,20 @@ public class ChatbotService {
     /** The agent's search_products tool: the same keyword + meaning search as below, with an explicit price range. */
     private List<Product> searchForAgent(String query, BigDecimal min, BigDecimal max, int limit) {
         String raw = TextNormalizer.normalize(query);
+        Map<String, String> typed = ChatCatalog.typedAccents(query);
         PriceRange price = min == null && max == null ? parsePrice(raw) : new PriceRange(min, max);
-        List<Product> products = findProducts(stripPrice(understand(raw)), price, null, limit);
+        // "laptop ram 16gb ssd 512gb": the specs filter, the rest is searched
+        var spec = com.marketplace.backend.service.spec.SpecQuery.parse(raw);
+        String q = stripPrice(understand(spec.isEmpty() ? raw : spec.rest(), typed));
+        if (!spec.isEmpty()) {
+            List<Product> found = findProducts(q, price, null, SPEC_POOL, false, typed);
+            return spec.order(found.stream().filter(p -> spec.matches(p.getSpecs())).toList(), Product::getSpecs)
+                    .stream().limit(limit).toList();
+        }
+        List<Product> products = findProducts(q, price, null, limit, false, typed);
+        // "máy giặt" with only "máy xay" on sale: tell the model there is none rather than hand it a blender
+        List<String> asked = productWords(q, typed);
+        if (catalog().notSold(asked, typed) && catalog().compoundMissing(asked, typed)) return List.of();
         if (products.size() < limit) {
             Map<Long, Product> merged = new LinkedHashMap<>();
             products.forEach(p -> merged.put(p.getId(), p));
@@ -167,10 +196,24 @@ public class ChatbotService {
 
         // how buyers type: prices read first ("200 k"), then abbreviations, change-of-mind fillers and typos (ChatQuery)
         String raw = TextNormalizer.normalize(message);
+        Map<String, String> typed = ChatCatalog.typedAccents(message);
         PriceRange price = parsePrice(raw);
-        String norm = understand(raw);
+        // "RAM 16GB", "pin trâu", "học lập trình": filters / ordering by specifications; the rest is searched
+        var ruleSpec = com.marketplace.backend.service.spec.SpecQuery.parse(raw);
+        // Shoppi's own question model, when trained and better than the rules on data it never saw (its policy):
+        // the specs and the price the rules missed ("pin 5 nghìn mAh", "ram8gb rom256", "tầm 5tr5"), and the
+        // category asked, to put those products first
+        var nlu = nluModel.parse(message).orElse(null);
+        var spec = nlu == null ? ruleSpec : ruleSpec.withModel(nlu.slots(), nlu.policy(), nlu.prefs(), nlu.prefsPolicy(), nlu.strip());
+        if (nlu != null) price = joinPrice(price, nlu);
+        String norm = understand(spec.isEmpty() ? raw : spec.rest(), typed);
         Topic topic = Topic.detect(norm);
-        boolean offTopic = ChatQuery.offTopic(raw) || ChatQuery.offTopic(norm);
+        // small talk, unless the phrase is a product on sale ("bóng đá": a football, not the match results)
+        java.util.function.Predicate<String> onSale = phrase -> {
+            String[] w = phrase.split(" ");
+            return w.length == 2 && catalog().bigram(w[0], w[1]);
+        };
+        boolean offTopic = ChatQuery.offTopic(raw, onSale) || ChatQuery.offTopic(norm, onSale);
 
         // topic phrases are not product words: "don hang dang o dau" must not match "dau goi"
         String query = Topic.strip(stripPrice(norm));
@@ -178,26 +221,81 @@ public class ChatbotService {
         // a follow-up with no product of its own ("dưới 5 triệu thôi", "có cái nào rẻ hơn 1tr ko", "tầm 2 triệu"):
         // the product is the one of the previous message, the price is the new one
         if (topic == null && !offTopic && productWords(query).isEmpty() && !history.isEmpty()
-                && (price != null || ChatQuery.rewrite(query).matches(".*\\b(loai|cai nao|re hon|mau|size)\\b.*"))) {
-            String before = understand(TextNormalizer.normalize(history.get(history.size() - 1).getMessage()));
+                && (price != null || !spec.isEmpty() || ChatQuery.rewrite(query).matches(".*\\b(loai|cai nao|re hon|mau|size)\\b.*"))) {
+            String previousMessage = history.get(history.size() - 1).getMessage();
+            Map<String, String> previousTyped = ChatCatalog.typedAccents(previousMessage);
+            String before = understand(TextNormalizer.normalize(previousMessage), previousTyped);
             String previous = Topic.strip(stripPrice(before));
             if (Topic.detect(before) == null && !productWords(previous).isEmpty()) {
                 query = previous;
+                typed = previousTyped;
                 if (price == null) price = parsePrice(TextNormalizer.normalize(history.get(history.size() - 1).getMessage()));
                 followUp = true;
             }
         }
         // "gợi ý vài món đi" (ChatQuery drops "gợi ý" so it can't match "dầu gội"): best sellers, as before
         if (!followUp && productWords(query).isEmpty() && containsAny(raw, "goi y")) query = query + " ban chay";
-        List<Product> products = offTopic ? List.of() : findProducts(query, price, topic, MAX_CONTEXT_PRODUCTS, followUp);
+        List<Product> products = offTopic ? List.of()
+                : findProducts(query, price, topic, spec.isEmpty() ? MAX_CONTEXT_PRODUCTS : SPEC_POOL, followUp, typed);
+        boolean specMiss = false;
+        if (!spec.isEmpty() && !products.isEmpty()) {
+            List<Product> meet = spec.order(products.stream().filter(p -> spec.matches(p.getSpecs())).toList(), Product::getSpecs);
+            if (meet.isEmpty()) {
+                // none meets them all: the closest ones, said plainly (never presented as a match)
+                specMiss = true;
+                List<Product> closest = new ArrayList<>(spec.order(products, Product::getSpecs).stream()
+                        .sorted(Comparator.comparingInt((Product p) -> spec.met(p.getSpecs())).reversed()).limit(2).toList());
+                if (price != null) {
+                    // within the budget nothing has the specs: also those that do, at the prices closest to the budget
+                    BigDecimal target = price.max() != null ? price.max() : price.min();
+                    findProducts(query, null, topic, SPEC_POOL, followUp, typed).stream()
+                            .filter(p -> spec.matches(p.getSpecs()) && !closest.contains(p))
+                            .sorted(Comparator.comparing((Product p) -> p.getEffectivePrice().subtract(target).abs()))
+                            .limit(3).forEach(closest::add);
+                }
+                meet = closest;
+            }
+            products = meet.stream().limit(MAX_CONTEXT_PRODUCTS).toList();
+        } else if (!spec.isEmpty() && products.isEmpty() && price != null && !offTopic) {
+            // "laptop RAM 16GB khoảng 15 triệu" and every such laptop costs more: the closest prices, said plainly
+            List<Product> any = findProducts(query, null, topic, SPEC_POOL, followUp, typed);
+            List<Product> meet = any.stream().filter(p -> spec.matches(p.getSpecs())).toList();
+            BigDecimal target = price.max() != null ? price.max() : price.min();
+            products = (meet.isEmpty() ? any : meet).stream()
+                    .sorted(Comparator.comparing((Product p) -> p.getEffectivePrice().subtract(target).abs()))
+                    .limit(3).toList();
+            specMiss = !products.isEmpty();
+        }
+        // the category the question model is sure of first ("tai nghe gaming": headphones before game controllers)
+        if (nlu != null && nlu.confident() && products.size() > 1 && !specMiss) {
+            Long wanted = nlu.categoryId();
+            if (products.stream().anyMatch(p -> inCategory(p, wanted)))
+                products = products.stream().sorted(Comparator.comparingInt((Product p) -> inCategory(p, wanted) ? 0 : 1)).toList();
+        }
+        // asked for a kind of product the shop does not sell ("máy giặt", "quạt điện"): said plainly, no look-alikes
+        List<String> asked = productWords(query, typed);
+        boolean notOnSale = !offTopic && topic == null && catalog().notSold(asked, typed);
+        // no keyword matched but the model is sure of the category ("tai phone", a typo the catalogue never wrote):
+        // that category's best sellers, within the price and the specs
+        if (products.isEmpty() && nlu != null && nlu.confident() && !offTopic && topic == null && !notOnSale && !followUp) {
+            PriceRange range = price;
+            products = productRepository.findTop20ByCategory_IdAndActiveTrueOrderBySoldCountDesc(nlu.categoryId()).stream()
+                    .filter(p -> p.getShop().isActive() && (range == null || range.contains(p.getEffectivePrice()))
+                            && (spec.isEmpty() || spec.matches(p.getSpecs())))
+                    .limit(MAX_CONTEXT_PRODUCTS).toList();
+        }
+        String notSold = notOnSale ? phrase(asked, typed) : null;
         // RAG, step 2: too few keyword matches ("quà cho mẹ", "đồ đi biển"): add the products closest in meaning
-        // (embeddings + pgvector), still within the price range
-        if (products.size() < MAX_CONTEXT_PRODUCTS && topic == null && !offTopic) {
+        // (embeddings + pgvector), still within the price range. Not when the head word says it is not on sale
+        // ("máy giặt": the closest in meaning would be a blender)
+        if (products.size() < MAX_CONTEXT_PRODUCTS && topic == null && !offTopic && !specMiss
+                && !(notOnSale && catalog().compoundMissing(asked, typed))) {
             Map<Long, Product> merged = new LinkedHashMap<>();
             products.forEach(p -> merged.put(p.getId(), p));
             for (Product p : semanticSearch.nearestProducts(message, 10)) {
                 if (merged.size() >= MAX_CONTEXT_PRODUCTS) break;
-                if (price == null || price.contains(p.getEffectivePrice())) merged.putIfAbsent(p.getId(), p);
+                if ((price == null || price.contains(p.getEffectivePrice())) && (spec.isEmpty() || spec.matches(p.getSpecs())))
+                    merged.putIfAbsent(p.getId(), p);
             }
             products = List.copyOf(merged.values());
         }
@@ -212,17 +310,42 @@ public class ChatbotService {
                 .toList();
 
         boolean wantsHuman = containsAny(norm, "nhan vien", "gap nguoi", "tong dai", "khieu nai", "to cao", "lua dao", "ho tro truc tiep");
+        if (!products.isEmpty()) notSold = null;
         return new Context(norm, products, products.stream().map(ProductResponse::from).toList(),
-                orders, refs, ordersText, history, topic, wantsHuman, price);
+                orders, refs, ordersText, history, topic, wantsHuman, price, notSold, spec, specMiss);
     }
 
-    /** Abbreviations, fillers and typos fixed (ChatQuery); prices are kept as typed. */
-    private String understand(String norm) {
+    private static boolean inCategory(Product p, Long categoryId) {
+        return p.getCategory() != null && categoryId.equals(p.getCategory().getId());
+    }
+
+    /** The price range joined with the question model's, as its policy says (the rules' first for "rules+model"). */
+    private static PriceRange joinPrice(PriceRange rules, com.marketplace.backend.service.spec.NluModelClient.Parse nlu) {
+        BigDecimal min = nlu.slots().get("price_min"), max = nlu.slots().get("price_max");
+        if ((min == null && max == null) || !nlu.uses(nlu.policy())) return rules;
+        if ("rules+model".equals(nlu.policy()) && rules != null) return rules;
+        return new PriceRange(min, max);
+    }
+
+    /** The product words as the buyer typed them ("máy giặt"), for the answer. */
+    private static String phrase(List<String> words, Map<String, String> typed) {
+        return String.join(" ", words.stream().map(w -> typed.getOrDefault(w, w)).toList());
+    }
+
+    /**
+     * Abbreviations, fillers and typos fixed (ChatQuery); prices are kept as typed. typed: the words the buyer wrote
+     * with accents (ChatCatalog.typedAccents), so "giặt" is not "corrected" into "giày".
+     */
+    private String understand(String norm, Map<String, String> typed) {
         String r = ChatQuery.rewrite(norm);
         Set<String> keep = new HashSet<>(STOPWORDS);
         for (Topic t : Topic.values()) for (String k : t.keys) keep.addAll(Arrays.asList(k.split(" ")));
         keep.addAll(List.of("khong", "duoc", "minh", "bao", "nhieu", "nhan", "vien", "khieu", "thoi", "tiet", "chuyen", "trieu"));
-        return ChatQuery.correct(r, vocabulary(), keep);
+        Set<String> words = vocabulary();
+        // the pairs of the catalogue first ("giu nhiec" -> "giu nhiet", not the "nhien" the word alone is closest to),
+        // then the closest catalogue word
+        String inContext = catalog.fixByContext(r, words, keep, typed);   // also "tai nge" -> "tai nghe"
+        return ChatQuery.correct(inContext, words, keep, typed, catalog.forms());
     }
 
     private Set<String> vocabulary() {
@@ -232,15 +355,38 @@ public class ChatbotService {
                 for (String w : t.split("[^a-z0-9]+")) if (w.length() >= 2) words.add(w);
             }
             vocabulary = words;
+            catalog = ChatCatalog.of(productRepository.activeProductNames());
             vocabularyAt = System.currentTimeMillis();
         }
         return vocabulary;
+    }
+
+    private ChatCatalog catalog() {
+        vocabulary();
+        return catalog;
     }
 
     private static List<String> productWords(String norm) {
         return Arrays.stream(norm.split("[^a-z0-9]+"))
                 .filter(w -> !w.isBlank() && !STOPWORDS.contains(w) && !w.matches("\\d+"))
                 .distinct().limit(6).toList();
+    }
+
+    /** The same, keeping a common word that opens a pair of the catalogue: "giày thể thao" keeps "the" (ChatCatalog). */
+    private List<String> productWords(String norm, Map<String, String> typed) {
+        String[] t = norm.split("[^a-z0-9]+");
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < t.length && out.size() < 6; i++) {
+            String w = t[i];
+            if (w.isBlank() || w.matches("\\d+") || out.contains(w)) continue;
+            if (STOPWORDS.contains(w)) {
+                String previous = out.isEmpty() ? null : out.get(out.size() - 1);
+                String next = i + 1 < t.length ? t[i + 1] : null;
+                if (!catalog().keepStopWord(previous, w, next, typed)) continue;
+            }
+            out.add(w);
+        }
+        return out;
     }
 
     // common words that say nothing about *which* product is wanted (accent-free). Words whose
@@ -255,13 +401,16 @@ public class ChatbotService {
             "tr", "vnd", "dong", "d", "con", "khac", "them", "nua", "lam", "ai", "o", "nen", "hon", "ma", "thich",
             "phu", "ok", "oke", "uh", "roi", "chua", "gium", "dum", "lay", "chay", "moi", "don");
 
-    private List<Product> findProducts(String norm, PriceRange price, Topic topic, int limit) {
-        return findProducts(norm, price, topic, limit, false);
-    }
-
-    /** relaxed: a follow-up on an earlier subject, one matching word is enough (ChatQuery.enough). */
-    private List<Product> findProducts(String norm, PriceRange price, Topic topic, int limit, boolean relaxed) {
-        List<String> words = productWords(norm);
+    /**
+     * relaxed: a follow-up on an earlier subject, one matching word is enough (ChatQuery.enough). typed: the words
+     * typed with accents, matched with their accents ("đỏ" is not "đồ").
+     */
+    private List<Product> findProducts(String norm, PriceRange price, Topic topic, int limit, boolean relaxed,
+                                       Map<String, String> typed) {
+        List<String> asked = productWords(norm, typed);
+        // "bình giữ nhiệt": no "bình" on sale, the "giữ nhiệt" cup is searched; "máy giặt": nothing
+        List<String> words = catalog().searchable(asked, typed);
+        if (!asked.isEmpty() && words.isEmpty()) return List.of();
 
         if (words.isEmpty()) {
             // "goi y vai mon duoi 200k", "san pham ban chay": best sellers within the range
@@ -272,16 +421,17 @@ public class ChatbotService {
                     .limit(limit).toList();
         }
 
-        // candidates: every product containing at least one keyword as a whole word
-        Map<Long, Product> candidates = new LinkedHashMap<>();
-        for (String w : words) {
-            for (Product p : productRepository.findForChatbot("%" + w + "%", PageRequest.of(0, 40))) {
-                candidates.putIfAbsent(p.getId(), p);
-            }
-        }
         // score: matched words, plus a bonus for adjacent pairs ("ao thun" beats "ao" + "thun" apart)
         List<String> pairs = new ArrayList<>();
         for (int i = 0; i + 1 < words.size(); i++) pairs.add(words.get(i) + " " + words.get(i + 1));
+        // candidates: products containing an adjacent pair, then a keyword, as whole words
+        Map<Long, Product> candidates = new LinkedHashMap<>();
+        for (String w : pairs) {
+            for (Product p : productRepository.findForChatbot("% " + w + " %", PageRequest.of(0, 40))) candidates.putIfAbsent(p.getId(), p);
+        }
+        for (String w : words) {
+            for (Product p : productRepository.findForChatbot("% " + w + " %", PageRequest.of(0, 40))) candidates.putIfAbsent(p.getId(), p);
+        }
 
         record Scored(Product p, int score, int matched) {}
         return candidates.values().stream()
@@ -289,9 +439,18 @@ public class ChatbotService {
                 .map(p -> {
                     String text = " " + (p.getSearchText() != null ? p.getSearchText() : TextNormalizer.normalize(p.getName())) + " ";
                     int score = 0, matched = 0;
-                    for (String w : words) if (text.contains(" " + w + " ")) { score += 2; matched++; }
+                    for (int i = 0; i < words.size(); i++) {
+                        String w = words.get(i);
+                        boolean hit = has(p, text, w, typed);
+                        // a common word kept for its pair ("thể" of "thể thao") only counts within that pair:
+                        // "giày thể thao" is not "sữa dưỡng thể"
+                        if (hit && STOPWORDS.contains(w)) {
+                            hit = i + 1 < words.size() && text.contains(" " + w + " " + words.get(i + 1) + " ");
+                        }
+                        if (hit) { score += 2; matched++; }
+                    }
                     // the first word is usually the kind of product ("túi xách nữ": a bag, not anything "nữ")
-                    if (text.contains(" " + words.get(0) + " ")) score += 2;
+                    if (has(p, text, words.get(0), typed)) score += 2;
                     for (String pair : pairs) if (text.contains(" " + pair + " ")) score += 3;
                     return new Scored(p, score, matched);
                 })
@@ -302,6 +461,10 @@ public class ChatbotService {
                 .limit(limit)
                 .map(Scored::p)
                 .toList();
+    }
+
+    private static boolean has(Product p, String text, String word, Map<String, String> typed) {
+        return text.contains(" " + word + " ") && ChatCatalog.nameHas(p.getName(), word, typed.get(word));
     }
 
     // ---- price understanding: "duoi 200k", "tu 1 den 2 trieu", "tam 500 nghin" ----
@@ -344,9 +507,10 @@ public class ChatbotService {
     }
 
     private static BigDecimal amount(String number, String unit) {
-        boolean grouped = unit == null && number.matches("\\d{1,3}([.,]\\d{3})+");
+        // "2.000.000" is grouped even with a unit typed after it ("dưới 2.000.000 k" threw NumberFormatException)
+        boolean grouped = number.matches("\\d{1,3}([.,]\\d{3}){2,}") || (unit == null && number.matches("\\d{1,3}([.,]\\d{3})+"));
         BigDecimal n = new BigDecimal(grouped ? number.replaceAll("[.,]", "") : number.replace(',', '.'));
-        if (unit == null) {
+        if (unit == null || grouped) {
             // a bare "duoi 200" almost always means thousands of VND
             return n.compareTo(BigDecimal.valueOf(1000)) < 0 ? n.multiply(BigDecimal.valueOf(1000)) : n;
         }
@@ -426,6 +590,11 @@ public class ChatbotService {
         POLICY.values().forEach(p -> sb.append("- ").append(p).append("\n"));
         sb.append("\n");
 
+        if (ctx.spec() != null && !ctx.spec().isEmpty()) {
+            sb.append(ctx.specMiss()
+                    ? "LƯU Ý: KHÔNG có sản phẩm nào đáp ứng đủ yêu cầu (" + ctx.spec().describe() + "). Các sản phẩm dưới đây chỉ là lựa chọn gần nhất: nói rõ điều này với khách.\n"
+                    : "Khách yêu cầu: " + ctx.spec().describe() + ". Các sản phẩm dưới đây đã được lọc theo thông số kỹ thuật thật.\n");
+        }
         if (ctx.products().isEmpty()) {
             sb.append("SẢN PHẨM: không tìm thấy sản phẩm nào phù hợp với câu hỏi này.\n");
         } else {
@@ -440,6 +609,8 @@ public class ChatbotService {
                                 ? " - Đánh giá: " + String.format("%.1f", p.getRatingAvg()) + "/5" : "")
                         .append(p.getStock() != null && p.getStock() <= 0 ? " - HẾT HÀNG" : "")
                         .append(p.isFreeShipping() ? " - Freeship" : "")
+                        .append(p.getSpecs() != null && !p.getSpecs().isEmpty()
+                                ? " - Thông số: " + com.marketplace.backend.service.spec.SpecCatalog.summary(p.getSpecs(), 6) : "")
                         .append(" - Shop: ").append(p.getShop().getName())
                         .append(p.getShop().getProvince() != null ? " (" + p.getShop().getProvince() + ")" : "")
                         .append(" - Mô tả: ").append(shorten(p.getDescription()))
@@ -501,13 +672,27 @@ public class ChatbotService {
         if (!ctx.products().isEmpty()) {
             if (!sb.isEmpty()) sb.append("\n");
             PriceRange price = ctx.price();
-            sb.append("Mình tìm được ").append(ctx.products().size()).append(" sản phẩm phù hợp")
-                    .append(price != null ? " (giá " + price.describe() + ")" : "").append(":\n");
+            boolean withSpecs = ctx.spec() != null && !ctx.spec().isEmpty();
+            if (ctx.specMiss()) {
+                sb.append("Hiện chưa có sản phẩm nào đáp ứng đủ yêu cầu (").append(ctx.spec().describe())
+                        .append(price != null ? ", giá " + price.describe() : "").append("). Các lựa chọn gần nhất:\n");
+            } else {
+                sb.append("Mình tìm được ").append(ctx.products().size()).append(" sản phẩm phù hợp")
+                        .append(withSpecs ? " (" + ctx.spec().describe() + ")" : "")
+                        .append(price != null ? " (giá " + price.describe() + ")" : "").append(":\n");
+            }
             for (Product p : ctx.products()) {
+                String specs = withSpecs ? com.marketplace.backend.service.spec.SpecCatalog.summary(p.getSpecs(), 4) : "";
                 sb.append("• ").append(p.getName()).append(" – ").append(NotificationService.vnd(p.getEffectivePrice()))
+                        .append(specs.isEmpty() ? "" : " · " + specs)
                         .append(" (").append(p.getShop().getName()).append(")\n");
             }
             sb.append("Bấm vào thẻ sản phẩm bên dưới để xem chi tiết nhé!");
+        }
+        if (sb.isEmpty() && ctx.notSold() != null) {
+            return "Hiện Shoppi chưa có sản phẩm \"" + ctx.notSold() + "\" đang bán. Bạn thử tìm loại hàng khác, "
+                    + "hoặc bật thông báo khi có hàng mới trong mục yêu thích. Nếu cần người hỗ trợ trực tiếp, "
+                    + "bạn có thể gửi yêu cầu tại Trung tâm hỗ trợ.";
         }
         if (sb.isEmpty()) {
             return "Mình chưa tìm thấy thông tin phù hợp. Bạn thử mô tả cụ thể hơn, ví dụ: \"áo thun nam dưới 200k\", "

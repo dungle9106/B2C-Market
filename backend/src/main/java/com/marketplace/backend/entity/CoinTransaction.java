@@ -21,7 +21,8 @@ public class CoinTransaction {
         ORDER_EARN,    // reward of a completed order; ref = order code
         ORDER_SPEND,   // used at checkout; ref = checkout code
         ORDER_REFUND,  // given back: order cancelled (ref = order code) or returned (ref = RT + request id)
-        LUCKY_SPIN     // prize of "Vong quay may man"; ref = LS + spin id
+        LUCKY_SPIN,    // prize of "Vong quay may man"; ref = LS + spin id
+        REFERRAL       // "Mời bạn bè": reward of an invitation whose friend completed a first order; ref = RF + referral id
     }
 
     @Id

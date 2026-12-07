@@ -1,6 +1,7 @@
 package com.marketplace.backend.controller;
 
 import com.marketplace.backend.service.PaymentService;
+import com.marketplace.backend.service.WalletTopUpService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +16,7 @@ public class PaymentController {
 
     private final PaymentService paymentService;
     private final com.marketplace.backend.service.VnpayService vnpay;
+    private final WalletTopUpService topUpService;
 
     // ---- VNPay (real gateway) ----
 
@@ -33,12 +35,15 @@ public class PaymentController {
     // the buyer's browser comes back with VNPay's (signed) query string; the frontend forwards it here (public)
     @GetMapping("/vnpay/return")
     public ResponseEntity<Map<String, Object>> vnpayReturn(@RequestParam Map<String, String> params) {
+        // the merchant has one return / IPN address: wallet top-ups ("NAP...") and orders ("CK...") share it
+        if (WalletTopUpService.isTopUp(params.get("vnp_TxnRef"))) return ResponseEntity.ok(topUpService.handleReturn(params));
         return ResponseEntity.ok(vnpay.handleReturn(params));
     }
 
     // VNPay's server-to-server confirmation (public; must answer {RspCode, Message})
     @GetMapping("/vnpay/ipn")
     public ResponseEntity<Map<String, String>> vnpayIpn(@RequestParam Map<String, String> params) {
+        if (WalletTopUpService.isTopUp(params.get("vnp_TxnRef"))) return ResponseEntity.ok(topUpService.handleIpn(params));
         return ResponseEntity.ok(vnpay.handleIpn(params));
     }
 

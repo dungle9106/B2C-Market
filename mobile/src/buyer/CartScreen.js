@@ -44,8 +44,9 @@ export default function CartScreen({ navigation }) {
         }])
         return
       }
-      const updated = await patch(`/cart/${it.id}`, { quantity: q })
-      setData(d => d.map(x => (x.id === it.id ? updated : x)))
+      await patch(`/cart/${it.id}`, { quantity: q })
+      // whole cart again: wholesale prices depend on every line of the same product
+      setData(await get('/cart'))
     } catch (e) {
       Alert.alert('Không cập nhật được', errorText(e))
     }
@@ -73,6 +74,13 @@ export default function CartScreen({ navigation }) {
                   <View style={{ flex: 1 }}>
                     <Text numberOfLines={2}>{it.productName}</Text>
                     {it.variantName ? <Text style={styles.muted}>Phân loại: {it.variantName}</Text> : null}
+                    {it.preOrder ? <Text style={{ color: '#8a5a00', fontSize: 12 }}>⏳ Đặt trước · chuẩn bị {it.preOrderDays} ngày</Text> : null}
+                    {it.wholesale ? <Text style={{ color: C.primary, fontSize: 12 }}>Đã áp dụng giá sỉ</Text> : null}
+                    {!it.wholesale && it.nextTierQty && it.available ? (
+                      <Text style={{ color: C.danger, fontSize: 12 }}>
+                        Mua thêm {Math.max(1, it.nextTierQty - data.filter(x => x.productId === it.productId).reduce((n, x) => n + x.quantity, 0))} để được giá {formatVnd(it.nextTierPrice)}
+                      </Text>
+                    ) : null}
                     {!it.available ? <Text style={{ color: C.danger, fontSize: 12 }}>Sản phẩm không còn bán / hết hàng</Text> : null}
                     <Row style={{ justifyContent: 'space-between', marginTop: 6 }}>
                       <Text style={{ color: C.primary }}>{formatVnd(it.unitPrice)}</Text>

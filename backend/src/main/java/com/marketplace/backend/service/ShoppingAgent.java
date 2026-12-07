@@ -25,7 +25,7 @@ import java.util.*;
  * The shopping assistant that can act ("agent", LLM function calling), used by ChatbotService when the AI provider
  * supports tools (OpenAI, Claude). Instead of being handed a fixed context, the model decides which tools to call:
  *
- *   search_products, get_product, recommend_for_me (the trained recommendation model), similar_products,
+ *   search_products, get_product, recommend_for_me (the trained recommendation model), similar_products, compare_products,
  *   my_orders, my_vouchers, add_to_cart, propose_cancel_order, handoff_to_human
  *
  * Every tool works only on the signed-in buyer's own data, with the same services (and rules) as the app.
@@ -47,6 +47,8 @@ public class ShoppingAgent {
     private final VoucherWalletService walletService;
     private final RecommendationService recommendationService;
     private final TransactionTemplate readTx;
+    // set by Spring (setter, so the unit tests can build the agent without it)
+    private ProductCompareService compareService;
     private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
 
     public ShoppingAgent(AIService ai, ProductRepository productRepository, OrderRepository orderRepository, CartService cartService,
@@ -105,6 +107,11 @@ public class ShoppingAgent {
         return null;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setCompareService(ProductCompareService compareService) {
+        this.compareService = compareService;
+    }
+
     // ==================== the tools offered to the model ====================
 
     private static Map<String, Object> schema(Map<String, Object> properties, String... required) {
@@ -123,7 +130,13 @@ public class ShoppingAgent {
                             "min_price", prop("number", "Giá thấp nhất (VND), bỏ trống nếu không có"),
                             "max_price", prop("number", "Giá cao nhất (VND), bỏ trống nếu không có"),
                             "sort", Map.of("type", "string", "enum", List.of("relevance", "price_asc", "price_desc", "best_selling", "rating"),
-                                    "description", "Cách sắp xếp, mặc định relevance")), "query")),
+                                    "description", "Cách sắp xếp, mặc định relevance"),
+                            "min_ram_gb", prop("number", "RAM tối thiểu (GB), khi khách yêu cầu"),
+                            "min_storage_gb", prop("number", "Bộ nhớ trong / SSD tối thiểu (GB; 1TB = 1024)"),
+                            "min_battery_mah", prop("number", "Dung lượng pin tối thiểu (mAh)"),
+                            "min_camera_mp", prop("number", "Camera chính tối thiểu (MP)"),
+                            "prefer", Map.of("type", "string", "enum", List.of("battery", "camera", "screen", "ram"),
+                                    "description", "Ưu tiên khi khách nói chung chung: pin trâu, camera đẹp, màn hình lớn, máy mạnh (lập trình, chơi game)")), "query")),
             new Agent.Tool("get_product",
                     "Xem chi tiết một sản phẩm: mô tả, các phân loại (màu/size) với giá và tồn kho riêng, thời hạn đổi trả.",
                     schema(Map.of("product_id", prop("integer", "id sản phẩm lấy từ kết quả công cụ khác")), "product_id")),
@@ -134,6 +147,11 @@ public class ShoppingAgent {
             new Agent.Tool("similar_products",
                     "Sản phẩm thường được cùng nhóm người quan tâm / mua kèm với một sản phẩm, và sản phẩm cùng loại.",
                     schema(Map.of("product_id", prop("integer", "id sản phẩm")), "product_id")),
+            new Agent.Tool("compare_products",
+                    "So sánh 2-4 sản phẩm: giá, đánh giá, lượt bán, vận chuyển, đổi trả, shop, điều khách khen/chê trong đánh giá, "
+                            + "và sản phẩm tốt nhất theo từng tiêu chí. Dùng khi khách muốn so sánh hoặc phân vân giữa các sản phẩm.",
+                    schema(Map.of("product_ids", Map.of("type", "array", "items", Map.of("type", "integer"),
+                            "description", "id các sản phẩm (2-4), lấy từ kết quả công cụ khác")), "product_ids")),
             new Agent.Tool("my_orders",
                     "Các đơn hàng gần đây của khách: mã đơn, sản phẩm, trạng thái, mã vận đơn, ngày giao dự kiến, có hủy được không.",
                     schema(Map.of("status", Map.of("type", "string",
@@ -159,10 +177,17 @@ public class ShoppingAgent {
                             + "khách bức xúc, khiếu nại hoặc muốn gặp người thật.",
                     schema(Map.of("reason", prop("string", "lý do ngắn gọn")))));
 
-    private static final Map<String, String> STEP_NAMES = Map.of(
-            "search_products", "Tìm sản phẩm", "get_product", "Xem chi tiết sản phẩm", "recommend_for_me", "Gợi ý bằng mô hình AI",
-            "similar_products", "Tìm sản phẩm tương tự", "my_orders", "Xem đơn hàng", "my_vouchers", "Kiểm tra Kho Voucher",
-            "add_to_cart", "Thêm vào giỏ hàng", "propose_cancel_order", "Chuẩn bị hủy đơn", "handoff_to_human", "Chuyển nhân viên hỗ trợ");
+    private static final Map<String, String> STEP_NAMES = Map.ofEntries(
+            Map.entry("search_products", "Tìm sản phẩm"),
+            Map.entry("get_product", "Xem chi tiết sản phẩm"),
+            Map.entry("recommend_for_me", "Gợi ý bằng mô hình AI"),
+            Map.entry("similar_products", "Tìm sản phẩm tương tự"),
+            Map.entry("compare_products", "So sánh sản phẩm"),
+            Map.entry("my_orders", "Xem đơn hàng"),
+            Map.entry("my_vouchers", "Kiểm tra Kho Voucher"),
+            Map.entry("add_to_cart", "Thêm vào giỏ hàng"),
+            Map.entry("propose_cancel_order", "Chuẩn bị hủy đơn"),
+            Map.entry("handoff_to_human", "Chuyển nhân viên hỗ trợ"));
 
     private String systemPrompt() {
         StringBuilder sb = new StringBuilder();
@@ -172,6 +197,10 @@ public class ShoppingAgent {
         sb.append("- Mọi thông tin về sản phẩm, giá, tồn kho, đơn hàng, voucher phải lấy từ công cụ; không bịa tên, giá hay tính năng.\n");
         sb.append("- Khách tìm một loại hàng: search_products (có thể gọi vài lần với từ khóa khác nhau, ví dụ khi tìm quà). "
                 + "Khách nhờ gợi ý chung chung (\"có gì hợp với tôi\", \"gợi ý cho tôi\"): recommend_for_me.\n");
+        sb.append("- Khách nêu thông số (RAM, bộ nhớ, pin, camera) hoặc nhu cầu (pin trâu, chơi game, học lập trình): truyền vào min_ram_gb / min_storage_gb / "
+                + "min_battery_mah / min_camera_mp / prefer của search_products; chỉ khẳng định thông số có trong trường specs của sản phẩm.\n");
+        sb.append("- Khách muốn so sánh hoặc phân vân giữa vài sản phẩm: compare_products (tìm id bằng search_products trước nếu cần), "
+                + "rồi tóm tắt điểm mạnh từng sản phẩm và gợi ý nên chọn cái nào theo nhu cầu.\n");
         sb.append("- Thêm vào giỏ chỉ khi khách yêu cầu rõ. Sản phẩm có phân loại mà khách chưa chọn: gọi get_product rồi hỏi khách chọn, "
                 + "không tự chọn. \"Cái thứ hai\", \"cái rẻ nhất\" là theo danh sách vừa đưa ra; không chắc thì hỏi lại.\n");
         sb.append("- Hủy đơn: luôn dùng propose_cancel_order, rồi nói khách bấm nút xác nhận bên dưới. Không bao giờ nói là đã hủy.\n");
@@ -226,6 +255,7 @@ public class ShoppingAgent {
                     case "get_product" -> getProduct(longArg(a, "product_id"));
                     case "recommend_for_me" -> recommend();
                     case "similar_products" -> similar(longArg(a, "product_id"));
+                    case "compare_products" -> compare(a.get("product_ids"));
                     case "my_orders" -> myOrders(str(a, "status"));
                     case "my_vouchers" -> myVouchers();
                     case "add_to_cart" -> addToCart(longArg(a, "product_id"), optLong(a, "variant_id"), optLong(a, "quantity"));
@@ -250,8 +280,24 @@ public class ShoppingAgent {
             if (query == null || query.isBlank()) throw new IllegalArgumentException("Thiếu từ khóa tìm kiếm");
             BigDecimal min = decimal(a, "min_price"), max = decimal(a, "max_price");
             String sort = Objects.requireNonNullElse(str(a, "sort"), "relevance");
+            // specification filters, in the words the search reads (spec.SpecQuery)
+            StringBuilder specText = new StringBuilder();
+            BigDecimal ram = decimal(a, "min_ram_gb"), rom = decimal(a, "min_storage_gb"), bat = decimal(a, "min_battery_mah"), cam = decimal(a, "min_camera_mp");
+            if (ram != null) specText.append(" ram ").append(ram.intValue()).append("gb");
+            if (rom != null) specText.append(" bo nho ").append(rom.intValue()).append("gb");
+            if (bat != null) specText.append(" pin ").append(bat.intValue()).append("mah");
+            if (cam != null) specText.append(" camera ").append(cam.intValue()).append("mp");
+            String prefer = str(a, "prefer");
+            if (prefer != null) specText.append(switch (prefer) {
+                case "battery" -> " pin trau";
+                case "camera" -> " camera dep";
+                case "screen" -> " man hinh lon";
+                case "ram" -> " choi game";
+                default -> "";
+            });
+            String fullQuery = query + specText;
             return readTx.execute(st -> {
-                List<Product> found = new ArrayList<>(search.search(query, min, max, 12));
+                List<Product> found = new ArrayList<>(search.search(fullQuery, min, max, 12));
                 Comparator<Product> order = switch (sort) {
                     case "price_asc" -> Comparator.comparing(Product::getEffectivePrice);
                     case "price_desc" -> Comparator.comparing(Product::getEffectivePrice).reversed();
@@ -301,6 +347,16 @@ public class ShoppingAgent {
                 show(list);
                 return Map.of("products", list.stream().map(ShoppingAgent::brief).toList());
             });
+        }
+
+        Object compare(Object rawIds) {
+            if (compareService == null) return Map.of("error", "Chưa hỗ trợ so sánh");
+            List<Long> ids = rawIds instanceof List<?> l ? l.stream().filter(Number.class::isInstance).map(n -> ((Number) n).longValue()).toList() : List.of();
+            Map<String, Object> out = compareService.compare(ids, false);
+            @SuppressWarnings("unchecked") List<Map<String, Object>> items = (List<Map<String, Object>>) out.get("products");
+            readTx.executeWithoutResult(st -> show(items.stream().map(m -> productRepository.findById((Long) m.get("id")))
+                    .flatMap(Optional::stream).map(ProductResponse::from).toList()));
+            return out;
         }
 
         Object myOrders(String status) {
@@ -391,7 +447,10 @@ public class ShoppingAgent {
     // ==================== what the model sees ====================
 
     static Map<String, Object> brief(Product p) {
-        return brief(ProductResponse.from(p));
+        Map<String, Object> m = brief(ProductResponse.from(p));
+        String specs = com.marketplace.backend.service.spec.SpecCatalog.summary(p.getSpecs(), 8);
+        if (!specs.isEmpty()) m.put("specs", specs);
+        return m;
     }
 
     static Map<String, Object> brief(ProductResponse p) {

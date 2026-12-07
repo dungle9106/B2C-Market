@@ -20,8 +20,9 @@ import java.util.*;
 
 /**
  * "Vi ShoppiPay": a stored balance the buyer pays checkouts with, in one step and without a gateway.
- * Refunds of orders paid this way come back to the wallet at once. Top-ups are simulated, like the
- * other test payment methods (PaymentService), so no real money moves.
+ * Refunds of orders paid this way come back to the wallet at once. Top-ups go through VNPay when the admin has
+ * connected it (WalletTopUpService: credited only when VNPay confirms); without VNPay they are simulated, like the
+ * other test payment methods (PaymentService), so the demo still works.
  */
 @Service
 @Transactional
@@ -34,6 +35,7 @@ public class ShoppiPayService {
 
     private final ShoppiPayWalletRepository walletRepository;
     private final ShoppiPayTransactionRepository transactionRepository;
+    private final VnpayService vnpay;
 
     @Transactional(readOnly = true)
     public BigDecimal balance(Long userId) {
@@ -63,11 +65,17 @@ public class ShoppiPayService {
         return view(balance(CurrentUser.id()));
     }
 
-    public Map<String, Object> topUp(BigDecimal amount) {
+    static void checkTopUpAmount(BigDecimal amount) {
         if (amount == null || amount.stripTrailingZeros().scale() > 0) throw bad("Số tiền nạp không hợp lệ");
         if (amount.compareTo(MIN_TOP_UP) < 0 || amount.compareTo(MAX_TOP_UP) > 0) {
             throw bad("Mỗi lần nạp từ " + NotificationService.vnd(MIN_TOP_UP) + " đến " + NotificationService.vnd(MAX_TOP_UP));
         }
+    }
+
+    /** Simulated top-up, only while VNPay is not connected (then the money must really go through VNPay). */
+    public Map<String, Object> topUp(BigDecimal amount) {
+        if (vnpay.available()) throw bad("Ví ShoppiPay đã nạp qua cổng VNPay, vui lòng chọn nạp qua VNPay");
+        checkTopUpAmount(amount);
         Long userId = CurrentUser.id();
         walletRepository.credit(userId, BigDecimal.ZERO); // makes sure the wallet exists
         if (walletRepository.topUp(userId, amount, MAX_BALANCE) == 0) {
@@ -91,9 +99,10 @@ public class ShoppiPayService {
         });
     }
 
-    private static Map<String, Object> view(BigDecimal balance) {
+    private Map<String, Object> view(BigDecimal balance) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("balance", balance);
+        m.put("vnpay", vnpay.available());   // true: top-ups go through VNPay; false: simulated
         m.put("minTopUp", MIN_TOP_UP);
         m.put("maxTopUp", MAX_TOP_UP);
         m.put("maxBalance", MAX_BALANCE);
