@@ -10,6 +10,8 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     port: 5173,
+    // the public ngrok domain (scripts/chay-ngrok.bat) reaches this dev server: web + app on one address
+    allowedHosts: ['.ngrok-free.dev', '.ngrok-free.app', '.ngrok.app'],
     proxy: {
       '/api': {
         target: backend,
@@ -24,7 +26,12 @@ export default defineConfig({
       '/uploads': {
         target: backend,
         changeOrigin: true
-      }
+      },
+      // social sign-in and API docs, also served by Spring Boot (xfwd: it sees the public https address)
+      '/oauth2': { target: backend, xfwd: true },
+      '/login/oauth2': { target: backend, xfwd: true },
+      '/swagger-ui': { target: backend, changeOrigin: true },
+      '/v3/api-docs': { target: backend, changeOrigin: true }
     }
   }
 })
