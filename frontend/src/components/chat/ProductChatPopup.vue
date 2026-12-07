@@ -169,8 +169,10 @@ onMounted(async () => {
   try {
     conv.value = (await startChat(props.product.shopId)).data
     messages.value = (await chatMessages('buyer', conv.value.id)).data
-    // already sent this product in the latest messages: no need to attach it again
-    attach.value = !messages.value.slice(-10).some(m => m.product?.id === props.product.id)
+    // the shop (and its AI assistant) answers about the latest product sent in the thread:
+    // attach this one unless it already is that latest product
+    const lastProduct = [...messages.value].reverse().find(m => m.product)?.product
+    attach.value = lastProduct?.id !== props.product.id
     markChatRead('buyer', conv.value.id).then(() => store.refresh()).catch(() => {})
   } catch (e) {
     error.value = extractError(e)

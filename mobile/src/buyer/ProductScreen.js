@@ -119,7 +119,9 @@ export default function ProductScreen({ route, navigation }) {
   async function chat() {
     try {
       const c = await post('/buyer/chats', { shopId: p.shopId })
-      navigation.navigate('ChatThread', { id: c.id, title: p.shopName })
+      // the product rides along with the first message, so the shop (and its AI assistant) knows what is asked about
+      navigation.navigate('ChatThread', { id: c.id, title: p.shopName,
+        product: { id: p.id, name: p.name, thumbnailUrl: p.thumbnailUrl, price: p.price } })
     } catch (e) {
       Alert.alert('Không mở được chat', errorText(e))
     }

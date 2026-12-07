@@ -6,6 +6,8 @@ import { formatDateTime, formatVnd } from '../format'
 import { BottomBar, Button, C, Empty, Img, Loading, Row, styles, useLoad } from '../ui'
 
 // "câu hỏi soạn sẵn": one tap sends it; the shop's AI assistant (if on) answers at once
+const PRODUCT_QUESTIONS = ['Sản phẩm này còn hàng không shop?', 'Có những phân loại nào?', 'Bao lâu thì giao tới?', 'Sản phẩm có đổi trả không?', 'Mua nhiều có giảm giá không?']
+const ORDER_QUESTIONS = ['Khi nào đơn của tôi được giao?', 'Đơn của tôi đang ở đâu?', 'Tôi muốn hủy đơn này', 'Shop kiểm tra giúp tôi đơn này nhé']
 const BUYER_QUESTIONS = ['Sản phẩm còn hàng không shop?', 'Có những phân loại nào?', 'Bao lâu thì giao tới?', 'Shop có đổi trả không?', 'Shop đang có mã giảm giá nào?', 'Đơn hàng của tôi đến đâu rồi?']
 
 const base = (side) => (side === 'seller' ? '/seller/chats' : '/buyer/chats')
@@ -50,6 +52,9 @@ export function ChatThreadScreen({ route, side }) {
   const [error, setError] = useState('')
   const last = useRef(0)
   const [conv, setConv] = useState(null)
+  // the product / order the buyer came from: sent with the next message (the AI assistant answers about it)
+  const [attach, setAttach] = useState(() => route.params?.product ? { kind: 'product', ...route.params.product }
+    : route.params?.order ? { kind: 'order', ...route.params.order } : null)
   const [typing, setTyping] = useState(false)
   const typingTimer = useRef(null)
 
@@ -62,6 +67,8 @@ export function ChatThreadScreen({ route, side }) {
       if (fresh.length) {
         last.current = fresh[fresh.length - 1].id
         setMessages(m => [...(m || []), ...fresh])
+        const lastProduct = [...fresh].reverse().find(m => m.product)?.product
+        setAttach(a => (a?.kind === 'product' && lastProduct?.id === a.id ? null : a))
         const other = side === 'seller' ? 'BUYER' : 'SHOP'
         if (fresh.some(m => m.senderSide === other)) setTyping(false)
         if (fresh.some(m => m.aiReply) || (side === 'seller' && fresh.some(m => m.senderSide === other))) loadConv()
@@ -84,8 +91,12 @@ export function ChatThreadScreen({ route, side }) {
     if (!content.trim()) return
     setBusy(true)
     try {
-      await post(`${base(side)}/${id}/messages`, { content })
+      const body = { content }
+      if (attach?.kind === 'product') body.productId = attach.id
+      if (attach?.kind === 'order') body.orderId = attach.id
+      await post(`${base(side)}/${id}/messages`, body)
       setText('')
+      setAttach(null)
       if (side === 'buyer' && conv?.aiActive) {
         setTyping(true)
         clearTimeout(typingTimer.current)
@@ -170,10 +181,20 @@ export function ChatThreadScreen({ route, side }) {
                 }} />
       {typing ? <Text style={{ color: '#6b5bd2', fontStyle: 'italic', fontSize: 12, paddingHorizontal: 12, paddingBottom: 4 }}>🤖 Trợ lý AI đang trả lời...</Text> : null}
       {error ? <Text style={{ color: C.danger, paddingHorizontal: 12 }}>{error}</Text> : null}
+      {attach ? (
+        <Row style={{ backgroundColor: 'white', borderTopWidth: 1, borderTopColor: C.border, paddingHorizontal: 12, paddingVertical: 8, gap: 10 }}>
+          {attach.kind === 'product' ? <Img uri={attach.thumbnailUrl} style={{ width: 40, height: 40, borderRadius: 4 }} /> : null}
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ fontSize: 13 }}>{attach.kind === 'product' ? attach.name : `Đơn hàng ${attach.code}`}</Text>
+            <Text style={{ fontSize: 11, color: C.faint }}>{attach.kind === 'product' && attach.price ? formatVnd(attach.price) + ' · ' : ''}Đang hỏi về {attach.kind === 'product' ? 'sản phẩm' : 'đơn'} này, gửi kèm tin nhắn</Text>
+          </View>
+          <Pressable onPress={() => setAttach(null)} hitSlop={10}><Text style={{ fontSize: 18, color: C.faint }}>×</Text></Pressable>
+        </Row>
+      ) : null}
       {side === 'buyer' ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
                     style={{ flexGrow: 0, backgroundColor: 'white' }} contentContainerStyle={{ gap: 6, paddingHorizontal: 10, paddingTop: 8 }}>
-          {BUYER_QUESTIONS.map(q => (
+          {(attach?.kind === 'product' ? PRODUCT_QUESTIONS : attach?.kind === 'order' ? ORDER_QUESTIONS : BUYER_QUESTIONS).map(q => (
             <Pressable key={q} disabled={busy} onPress={() => send(q)}
                        style={{ borderWidth: 1, borderColor: C.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
               <Text style={{ fontSize: 12, color: C.muted }}>{q}</Text>

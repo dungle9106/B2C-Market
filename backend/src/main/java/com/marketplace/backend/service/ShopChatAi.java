@@ -5,6 +5,7 @@ import com.marketplace.backend.realtime.RealtimeEvent;
 import com.marketplace.backend.repository.ChatMessageRepository;
 import com.marketplace.backend.repository.ConversationRepository;
 import com.marketplace.backend.repository.OrderRepository;
+import com.marketplace.backend.repository.ProductRepository;
 import com.marketplace.backend.util.TextNormalizer;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
@@ -45,6 +46,7 @@ public class ShopChatAi {
     private final ConversationRepository conversations;
     private final ChatMessageRepository messages;
     private final OrderRepository orders;
+    private final ProductRepository products;
     private final ReplySuggestService replies;
     private final NotificationService notifications;
     private final ApplicationEventPublisher events;
@@ -56,11 +58,12 @@ public class ShopChatAi {
     });
 
     public ShopChatAi(ConversationRepository conversations, ChatMessageRepository messages, OrderRepository orders,
-                      ReplySuggestService replies, NotificationService notifications, ApplicationEventPublisher events,
+                      ProductRepository products, ReplySuggestService replies, NotificationService notifications, ApplicationEventPublisher events,
                       PlatformTransactionManager txManager) {
         this.conversations = conversations;
         this.messages = messages;
         this.orders = orders;
+        this.products = products;
         this.replies = replies;
         this.notifications = notifications;
         this.events = events;
@@ -182,7 +185,14 @@ public class ShopChatAi {
                     + ". Bạn cần hỏi về sản phẩm, tồn kho, giao hàng hay đổi trả cứ nhắn mình nhé. Muốn trao đổi trực tiếp với người bán, bạn bấm \"Gặp người bán\".");
             return;
         }
-        ReplySuggestService.AutoAnswer a = replies.autoAnswer(question, product, c.getShop(), c.getBuyer().getFullName(), order, history);
+        // no product sent in the thread: find the shop's products the question names ("áo thun còn size L không?")
+        List<Product> candidates = List.of();
+        if (product == null) {
+            List<Product> ranked = matchProducts(question, products.findByShopId(c.getShop().getId()).stream().filter(Product::isActive).toList());
+            if (ranked.size() == 1) product = ranked.get(0);
+            else candidates = ranked.stream().limit(5).toList();
+        }
+        ReplySuggestService.AutoAnswer a = replies.autoAnswer(question, product, c.getShop(), c.getBuyer().getFullName(), order, history, candidates);
         if (a.handOff()) {
             say(c, "Câu này cần người bán trả lời trực tiếp. " + HANDOFF_TEXT);
             c.setHumanRequested(true);
@@ -209,5 +219,32 @@ public class ShopChatAi {
         c.setBuyerUnread(c.getBuyerUnread() + 1);
         events.publishEvent(new RealtimeEvent(List.of(c.getBuyer().getId(), c.getShop().getSeller().getId()), "chat",
                 Map.of("conversationId", c.getId(), "messageId", m.getId())));
+    }
+
+    private static final Set<String> COMMON = Set.of("con", "hang", "khong", "shop", "cho", "minh", "toi", "ban", "san", "pham", "nay", "may",
+            "bao", "nhieu", "gia", "the", "nao", "co", "ko", "k", "a", "oi", "vay", "nhe", "duoc", "mua", "muon", "hoi", "giao", "ship",
+            "size", "mau", "loai", "cai", "chiec", "doi", "tra", "giam", "ma", "voucher", "lau", "ngay", "khi", "nua", "roi", "la", "va", "cua");
+
+    /**
+     * The shop's products a question names, best first: whole accent-free words of the question found in the product name.
+     * One clear winner -> a single product (the assistant answers about it); several close -> up to the 5 best.
+     */
+    static List<Product> matchProducts(String question, List<Product> shopProducts) {
+        List<String> words = Arrays.stream(TextNormalizer.normalize(question == null ? "" : question).split("[^a-z0-9]+"))
+                .filter(w -> w.length() >= 2 && !COMMON.contains(w)).distinct().toList();
+        if (words.isEmpty()) return List.of();
+        record Hit(Product p, int score) {}
+        List<Hit> hits = new ArrayList<>();
+        for (Product p : shopProducts) {
+            String name = " " + TextNormalizer.normalize(p.getName()).replaceAll("[^a-z0-9]+", " ").trim() + " ";
+            int score = 0;
+            for (String w : words) if (name.contains(" " + w + " ")) score++;
+            if (score > 0) hits.add(new Hit(p, score));
+        }
+        hits.sort(Comparator.comparingInt(Hit::score).reversed().thenComparing(h -> -Optional.ofNullable(h.p().getSoldCount()).orElse(0)));
+        if (hits.isEmpty()) return List.of();
+        if (hits.size() == 1 || hits.get(0).score() > hits.get(1).score()) return List.of(hits.get(0).p());
+        int best = hits.get(0).score();
+        return hits.stream().filter(h -> h.score() >= best - 1).map(Hit::p).limit(5).toList();
     }
 }

@@ -71,8 +71,18 @@ public class ReplySuggestService {
      * rules answer what they recognise; the rest goes to the seller.
      */
     public AutoAnswer autoAnswer(String question, Product product, Shop shop, String customerName, Order order, List<String> history) {
+        return autoAnswer(question, product, shop, customerName, order, history, List.of());
+    }
+
+    /** candidates: when the buyer named no product, the shop's products the question may be about (name, price, stock). */
+    public AutoAnswer autoAnswer(String question, Product product, Shop shop, String customerName, Order order, List<String> history,
+                                 List<Product> candidates) {
         if (aiService.isConfigured()) {
             List<String> facts = facts(product, shop);
+            if (product == null && candidates != null && !candidates.isEmpty())
+                facts.add("Khách chưa gửi kèm sản phẩm. Sản phẩm của shop có thể liên quan: " + candidates.stream()
+                        .map(c -> c.getName() + " (giá " + vnd(c.getEffectivePrice()) + ", " + (c.getStock() == null || c.getStock() <= 0 ? "hết hàng" : "còn " + c.getStock()) + ")")
+                        .collect(Collectors.joining("; ")) + ". Nếu không rõ khách hỏi sản phẩm nào, hỏi lại khách hoặc mời khách gửi sản phẩm");
             if (order != null) facts.add(orderFact(order));
             String system = "Bạn là trợ lý AI trả lời tin nhắn thay cho shop \"" + shop.getName() + "\" trên sàn thương mại điện tử Shoppi. "
                     + "Trả lời khách bằng tiếng Việt, thân thiện, ngắn gọn (tối đa 70 từ), xưng \"mình\" và gọi khách là \"bạn\". "

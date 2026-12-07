@@ -160,7 +160,7 @@ export function OrderDetailScreen({ route, navigation }) {
         {['DELIVERED', 'CANCELLED'].includes(o.status) ? <Button title="Mua lại" kind="ghost" onPress={rebuy} disabled={busy} /> : null}
         <Button title="💬 Liên hệ Shop" kind="ghost" onPress={async () => {
           const c = await post('/buyer/chats', { shopId: o.shopId })
-          navigation.navigate('ChatThread', { id: c.id, title: o.shopName })
+          navigation.navigate('ChatThread', { id: c.id, title: o.shopName, order: { id: o.id, code: o.code } })
         }} />
         <Button title="🛟 Cần hỗ trợ với đơn này" kind="ghost" onPress={() => navigation.navigate('NewTicket', { orderId: o.id, category: 'ORDER' })} />
       </View>

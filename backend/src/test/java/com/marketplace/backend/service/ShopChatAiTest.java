@@ -30,7 +30,7 @@ class ShopChatAiTest {
 
     @BeforeEach
     void setUp() {
-        ai = new ShopChatAi(conversations, messages, orders, replies, notifications, mock(ApplicationEventPublisher.class),
+        ai = new ShopChatAi(conversations, messages, orders, mock(com.marketplace.backend.repository.ProductRepository.class), replies, notifications, mock(ApplicationEventPublisher.class),
                 mock(PlatformTransactionManager.class));
         User seller = User.builder().id(2L).fullName("Chủ shop").build();
         User buyer = User.builder().id(3L).fullName("An").build();
@@ -88,7 +88,7 @@ class ShopChatAiTest {
     @Test
     void answersTheQuestionFromTheShopsData() {
         thread("sản phẩm này còn hàng không");
-        when(replies.autoAnswer(anyString(), any(), any(), anyString(), any(), anyList()))
+        when(replies.autoAnswer(anyString(), any(), any(), anyString(), any(), anyList(), anyList()))
                 .thenReturn(new ReplySuggestService.AutoAnswer("Dạ còn hàng bạn nhé!", false, "ai"));
         ai.answer(10L, 1L);
         assertEquals(1, saved.size());
@@ -100,7 +100,7 @@ class ShopChatAiTest {
     @Test
     void handsOverWhatItCannotSettle() {
         thread("hàng bị lỗi, mình muốn hoàn tiền");
-        when(replies.autoAnswer(anyString(), any(), any(), anyString(), any(), anyList()))
+        when(replies.autoAnswer(anyString(), any(), any(), anyString(), any(), anyList(), anyList()))
                 .thenReturn(new ReplySuggestService.AutoAnswer(null, true, "ai"));
         ai.answer(10L, 1L);
         assertTrue(c.isHumanRequested());
@@ -128,5 +128,20 @@ class ShopChatAiTest {
 
         ShopChatAi.sellerAnswered(c);
         assertFalse(c.isHumanRequested());
+    }
+
+    @Test
+    void questionNamingAProductOfTheShopFindsIt() {
+        Product ao = Product.builder().id(1L).name("Áo thun cotton nam").soldCount(5).build();
+        Product quan = Product.builder().id(2L).name("Quần jean nam ống suông").soldCount(9).build();
+        Product non = Product.builder().id(3L).name("Nón lưỡi trai").soldCount(1).build();
+        List<Product> shop = List.of(ao, quan, non);
+
+        assertEquals(List.of(ao), ShopChatAi.matchProducts("áo thun còn size L không shop?", shop));
+        assertEquals(List.of(non), ShopChatAi.matchProducts("non luoi trai bao nhieu vay", shop));
+        // "nam" is in two names, neither wins: both are offered, best seller first
+        assertEquals(List.of(quan, ao), ShopChatAi.matchProducts("đồ nam", shop));
+        // nothing named: no guess
+        assertTrue(ShopChatAi.matchProducts("còn hàng không shop?", shop).isEmpty());
     }
 }
