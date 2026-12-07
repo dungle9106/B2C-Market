@@ -9,7 +9,8 @@ RUN mvn -q -B package -DskipTests
 # ---- run ----
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-COPY --from=build /app/target/backend-*.jar app.jar
+# pom.xml sets <finalName>backend</finalName>
+COPY --from=build /app/target/backend.jar app.jar
 # uploaded images live here: mount a volume (docker-compose) or use a persistent disk (Render)
 RUN mkdir -p /app/uploads
 # the container listens on 8080 (docker-compose, nginx); Render overrides PORT

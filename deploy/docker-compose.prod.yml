@@ -1,0 +1,102 @@
+# Shoppi on one server (Oracle Cloud Always Free, any VPS): https://$DOMAIN
+#   cd deploy && cp .env.example .env  (fill it)  &&  docker compose -f docker-compose.prod.yml up -d --build
+# Only Caddy is reachable from outside (80/443, automatic HTTPS from Let's Encrypt); the database, Redis, RabbitMQ,
+# the backend and the AI service are on the internal network only.
+name: shoppi
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data          # the HTTPS certificates
+      - caddy-config:/config
+    depends_on: [frontend, backend]
+
+  db:
+    image: pgvector/pgvector:pg18   # same major version as the development database (18): its dump restores as is
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: marketplace
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d marketplace"]
+      interval: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+
+  rabbitmq:
+    image: rabbitmq:3.13-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 30
+
+  review-ai:
+    build: ../review-ai-service
+    restart: unless-stopped
+    volumes:
+      - review-model:/app/models
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+      rabbitmq: { condition: service_healthy }
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/marketplace
+      DATABASE_USERNAME: postgres
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JAVA_OPTS: ${JAVA_OPTS:--Xmx2g -XX:+UseG1GC}
+      # behind Caddy: trust X-Forwarded-Proto/Host, so OAuth and VNPay links are built with https://$DOMAIN
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      FRONTEND_URL: https://${DOMAIN}
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN}
+      OAUTH2_PUBLIC_URL: https://${DOMAIN}
+      CACHE_TYPE: redis
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_ENABLED: "true"
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+      REVIEW_AI_URL: http://review-ai:8000
+      UPLOAD_DIR: /app/uploads
+      # optional: everything below can also be entered later on the admin pages
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
+      VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      GHN_TOKEN: ${GHN_TOKEN:-}
+      GHN_SHOP_ID: ${GHN_SHOP_ID:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    volumes:
+      - uploads:/app/uploads
+
+  frontend:
+    build: ../frontend        # Vue build served by nginx (same origin: no VITE_API_BASE_URL)
+    restart: unless-stopped
+    depends_on: [backend]
+
+volumes:
+  caddy-data:
+  caddy-config:
+  db-data:
+  uploads:
+  review-model:
