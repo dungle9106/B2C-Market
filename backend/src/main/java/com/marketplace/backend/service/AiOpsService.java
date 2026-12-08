@@ -222,6 +222,7 @@ public class AiOpsService {
         m.put("geminiModel", s.geminiModel());
         m.put("geminiUrl", s.geminiUrl());
         m.put("geminiKey", keyView(GEMINI_KEY, envGeminiKey));
+        m.put("geminiKeyCount", AiSettings.splitList(s.geminiKey()).size());
         m.put("openaiModel", s.openaiModel());
         m.put("openaiUrl", s.openaiUrl());
         m.put("openaiKey", keyView(OPENAI_KEY, envOpenaiKey));
@@ -282,8 +283,9 @@ public class AiOpsService {
             }
         }
         if (body.get("geminiModel") instanceof String model) {
-            String v = model.trim();
-            if (!v.matches("[A-Za-z0-9._:\\-]{2,60}")) throw bad("Tên model không hợp lệ");
+            // several models allowed, tried in order when one is out of quota: "gemini-3.5-flash, gemini-2.5-flash-lite"
+            String v = String.join(", ", com.marketplace.backend.service.ai.AiSettings.splitList(model));
+            if (v.length() > 300 || !v.matches("[A-Za-z0-9._:\\-]{2,60}(, [A-Za-z0-9._:\\-]{2,60})*")) throw bad("Tên model không hợp lệ");
             if (!v.equals(settings().geminiModel())) {
                 put(GEMINI_MODEL, v);
                 changes.add("Model Gemini: " + v);
@@ -372,6 +374,21 @@ public class AiOpsService {
         }
         if (body.get(field) instanceof String v && !v.isBlank()) {
             String k = v.trim();
+            if (GEMINI_KEY.equals(key)) {
+                // several Gemini keys (other Google projects, each with its own free quota), separated by commas;
+                // "appendGeminiKey" adds the pasted keys to the stored ones instead of replacing them
+                List<String> keys = new java.util.ArrayList<>();
+                if (Boolean.TRUE.equals(body.get("appendGeminiKey")) && secret(key) != null) keys.addAll(AiSettings.splitList(secret(key)));
+                for (String one : AiSettings.splitList(k)) {
+                    if (one.length() < 8 || one.length() > 300) throw bad(label + " không hợp lệ");
+                    if (!keys.contains(one)) keys.add(one);
+                }
+                if (keys.isEmpty() || keys.size() > 10) throw bad(label + " không hợp lệ (tối đa 10 key)");
+                k = String.join(",", keys);
+                put(key, cipher.encrypt(k));
+                changes.add((keys.size() > 1 ? "Đặt " + keys.size() + " Gemini API key" : "Đổi " + label) + " (" + SecretCipher.mask(keys.get(keys.size() - 1)) + ")");
+                return;
+            }
             if (k.length() < 8 || k.length() > 300 || k.contains(" ")) throw bad(label + " không hợp lệ");
             put(key, cipher.encrypt(k));
             changes.add("Đổi " + label + " (" + SecretCipher.mask(k) + ")");   // never the key itself

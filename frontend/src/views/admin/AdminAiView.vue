@@ -65,15 +65,18 @@
         </template>
         <template v-if="form.provider === 'gemini'">
           <div class="key-row">
-            <div><strong>Gemini API key</strong><div class="faint">{{ keyText(cfg.geminiKey) }}</div></div>
+            <div><strong>Gemini API key</strong><div class="faint">{{ keyText(cfg.geminiKey) }}<template v-if="cfg.geminiKeyCount > 1"> · {{ cfg.geminiKeyCount }} key</template></div></div>
             <template v-if="cfg.canEditKeys">
-              <input v-model.trim="form.geminiKey" type="password" autocomplete="new-password" placeholder="Dán key mới (AIza...) để thay" />
+              <input v-model.trim="form.geminiKey" type="password" autocomplete="new-password" placeholder="Dán key (AIza...), nhiều key cách nhau dấu phẩy" />
+              <label v-if="cfg.geminiKey.source === 'ADMIN'" class="faint"><input v-model="form.appendGeminiKey" type="checkbox" /> Thêm vào key đang có</label>
               <button v-if="cfg.geminiKey.source === 'ADMIN'" type="button" class="link danger" @click="clearKey('clearGeminiKey')">Xóa key</button>
             </template>
           </div>
           <div v-if="cfg.canEditKeys" class="grid">
             <label>Endpoint<input v-model.trim="form.geminiUrl" /></label>
           </div>
+          <p class="faint">Có thể nhập nhiều model (cách nhau dấu phẩy, vd "gemini-3.5-flash, gemini-2.5-flash-lite") và nhiều key từ các project Google khác nhau:
+            khi một model/key hết lượt miễn phí (lỗi 429), hệ thống tự chuyển sang cái tiếp theo.</p>
           <p class="faint">Lấy key miễn phí tại Google AI Studio (aistudio.google.com → Get API key). Tìm kiếm ngữ nghĩa vẫn dùng embeddings của OpenAI.</p>
         </template>
         <template v-if="form.provider === 'huggingface'">
@@ -369,7 +372,7 @@ function fill(c) {
   Object.entries(c.pricing).forEach(([m, p]) => { pricing[m] = { input: p.input, output: p.output } })
   form.value = { provider: c.provider, openaiModel: c.openaiModel, openaiUrl: c.openaiUrl, hfUrl: c.hfUrl || '', openaiKey: '', hfToken: '',
     claudeModel: c.claudeModel, claudeUrl: c.claudeUrl, claudeKey: '',
-    geminiModel: c.geminiModel, geminiUrl: c.geminiUrl, geminiKey: '',
+    geminiModel: c.geminiModel, geminiUrl: c.geminiUrl, geminiKey: '', appendGeminiKey: true,
     budgetUsd: c.budgetUsd ?? '', alertPercent: c.alertPercent, hardStop: c.hardStop, usdRate: c.usdRate, pricing }
 }
 
@@ -399,7 +402,7 @@ function saveConnection() {
     body.claudeUrl = f.claudeUrl
     if (f.claudeKey) body.claudeKey = f.claudeKey
     body.geminiUrl = f.geminiUrl
-    if (f.geminiKey) body.geminiKey = f.geminiKey
+    if (f.geminiKey) { body.geminiKey = f.geminiKey; body.appendGeminiKey = !!f.appendGeminiKey }
     body.hfUrl = f.hfUrl
     if (f.openaiKey) body.openaiKey = f.openaiKey
     if (f.hfToken) body.hfToken = f.hfToken

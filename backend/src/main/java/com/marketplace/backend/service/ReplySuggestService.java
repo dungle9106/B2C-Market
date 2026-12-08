@@ -100,8 +100,17 @@ public class ReplySuggestService {
                 return answer.contains(HAND_OFF) ? new AutoAnswer(null, true, "ai") : new AutoAnswer(answer, false, "ai");
             }
         }
+        // without the model: complaints and requests only a person can grant go straight to the seller
+        if (needsPerson(question)) return new AutoAnswer(null, true, "rule");
         String rule = rulesOrNull(question, product, shop, customerName, order);
         return rule == null ? new AutoAnswer(null, true, "rule") : new AutoAnswer(rule, false, "rule");
+    }
+
+    static boolean needsPerson(String question) {
+        String q = " " + TextNormalizer.normalize(question == null ? "" : question).replaceAll("[^a-z0-9]+", " ").trim() + " ";
+        return has(q, "khieu nai", "bi loi", "hang loi", "loi roi", "bi hu", "hu roi", "hong roi", "bi hong", "bi be", "bi vo", "bi nut", "hang gia", "khong giong",
+                "sai hang", "giao sai", "thieu hang", "hoan tien", "tra lai tien", "boi thuong", "lua dao", "te qua", "that vong", "buc minh",
+                "bao cao", "to cao", "giam rieng", "bot cho", "si so luong lon", "dat so luong lon");
     }
 
     // ==================== rule-based draft ====================
@@ -140,11 +149,20 @@ public class ReplySuggestService {
                 parts.add(name + " hiện vẫn còn hàng" + (inStock.isEmpty() ? " (" + product.getStock() + " sản phẩm)" : ", các phân loại còn: " + inStock));
             }
         }
-        if (has(q, "size", "kich thuoc", "kich co", "mac vua", "can nang", "chieu cao", "form", "mau nao", "mau gi", "co mau", "phan loai")) {
-            String options = product == null ? "" : product.getVariants().stream().map(ProductVariant::getName).distinct()
+        // "phân loại / màu nào": list the options; only a fit question (size, mặc vừa, cân nặng...) asks for the buyer's measurements
+        boolean fit = has(q, "size", "kich co", "mac vua", "mac co vua", "can nang", "chieu cao", "form", "so do", "deo vua", "di vua");
+        boolean options = has(q, "phan loai", "loai nao", "loai gi", "may loai", "bao nhieu loai", "mau nao", "mau gi", "co mau", "may mau",
+                "kich thuoc", "mau sac", "lua chon", "option");
+        if (fit || options) {
+            String list = product == null ? "" : product.getVariants().stream().map(ProductVariant::getName).distinct()
                     .collect(Collectors.joining(", "));
-            parts.add((options.isEmpty() ? "Bạn" : "Sản phẩm có các phân loại: " + options + ". Bạn")
-                    + " cho shop xin chiều cao, cân nặng hoặc nhu cầu sử dụng để shop tư vấn chính xác nhé");
+            if (product == null) parts.add("Bạn gửi giúp shop sản phẩm bạn quan tâm để shop báo các phân loại nhé");
+            else if (list.isEmpty()) parts.add(name + " chỉ có một loại như trong ảnh và mô tả sản phẩm");
+            else {
+                String inStock = variantsInStock(product);
+                parts.add(name + " có các phân loại: " + list + (inStock.isEmpty() || inStock.equals(list) ? "" : " (còn hàng: " + inStock + ")"));
+            }
+            if (fit && product != null && !list.isEmpty()) parts.add("Bạn cho shop xin chiều cao, cân nặng hoặc kích thước bạn cần để shop tư vấn phân loại vừa nhất nhé");
         }
         if (has(q, "gia", "giam", "sale", "voucher", "ma giam", "khuyen mai", "mua nhieu", "re hon", "bot", "bao nhieu tien", "gia si", "si")) {
             if (product != null) parts.add("Giá hiện tại của " + name + " là " + vnd(product.getEffectivePrice()));
